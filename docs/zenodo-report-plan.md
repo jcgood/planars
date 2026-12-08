@@ -259,8 +259,9 @@ build.
    (release 0.0.1, `--release-version`; the language's own version is
    0.0.0), report 10.5281/zenodo.24591740. The rebuild check passed on
    the final dataset zip. They were made through Zenodo's deposit API with a
-   token in Keychain that can't publish, by a script kept outside the
-   repository. If a second report needs the same, make it a command then.
+   token in Keychain that can't publish, by a one-off script that was not
+   kept. If the drafts need refilling, or a second report needs the same,
+   make it a command then.
    Report and data are CC0; each zip and the PDF carry a distinctive name
    (`planars-0.1.0a87.zip`, `planars-stan1293-dataset-0.0.1.zip`,
    `planars-report-2026-11.pdf`); README.md and CITATION.cff sit beside
