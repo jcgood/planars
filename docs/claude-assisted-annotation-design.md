@@ -74,6 +74,49 @@ Two gaps:
 7. **The collaborator guide** gets one section: use the command, not a
    free-hand session; Claude drafts, the annotator decides.
 
+## An annotation checker (Jeff, 2026-12-08)
+
+The same machinery, turned on human answers: look for answers that are
+probably wrong, from the patterns in the data, and ask the annotator to
+look again. Like a spell-checker it only flags; it never changes an
+answer. (The research name is *annotation error detection*; Klie, Webber
+and Gurevych 2023 survey it.)
+
+What it looks at, from cheapest to most involved:
+
+1. **Breaks in a span.** A diagnostic picks out a run of neighbouring
+   positions, so a single `n` inside a run of `y`s, or the reverse, is
+   suspect: the span would have a hole. This is specific to planar
+   structures and needs no model.
+2. **Disagreement with related answers.** For each cell, predict it from
+   the rest of the language's answers (the same element in the class's
+   other constructions, criteria that usually go together) with that one
+   cell left out, and flag cells where the prediction is confident and
+   differs. A simple model is enough for a few hundred rows per language;
+   nothing deep.
+3. **Across languages**, once there are enough of them: a criterion whose
+   answers here look unlike its answers everywhere else for comparable
+   positions.
+4. **Claude as a second reader:** Claude answers the cell from the
+   codebook, without seeing the annotator's answer; where it confidently
+   disagrees, flag it. Its measured agreement (above) says how much
+   weight that deserves per criterion.
+
+How it fits the rest:
+
+- It is part of `validate-coding`, as advisory "worth a second look"
+  notes (checkers don't proliferate), not a new command.
+- Flags reach the annotator through the existing `needs-fixing` issue or
+  the sheet's Comments cell, a few at a time, ranked by how sure the
+  checker is, so it costs little annotation time.
+- On import, a flagged cell the annotator changed counts as a **hit**,
+  one they left alone as a **false alarm**. That gives each kind of check
+  a measured precision, and a check that mostly raises false alarms is
+  turned down or off, read from that record.
+- A linguistically surprising answer is often right: the flag asks the
+  annotator to look again, and a note in Comments settles it so it
+  isn't raised again.
+
 ## Open with Jeff
 
 1. **Where drafts land:** in the real tab, marked (as Adam's are), or in a
@@ -82,3 +125,6 @@ Two gaps:
    accepted/corrected record keeps it honest.
 2. **When to build:** recommended before the next annotator starts or the
    next large Claude-assisted fill, whichever comes first.
+3. **The checker's first step:** recommended: breaks in a span (1), which
+   needs no model and can run on English now; then 2 and 4, and 3 when
+   there are several languages.
