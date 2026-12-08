@@ -71,6 +71,7 @@ before they are posted there.
 | Biuniqueness deviations | #254 (body checklist, 2026-10-11 design comment) | built, on English | — | Adam: span/type review, morphs tab, #298 |
 | CCDB charts across languages | `NonCollaborative/docs/CROSS_LANGUAGE_PROGRESS.md` (plan `PLAN_cross_language_charts.md`) | built 2026-09-23 | freeze references for the charts kept; write "what they show" | Jeff's cuts |
 | Progress report on Zenodo (English) | `docs/zenodo-report-plan.md` | everything built; the report volume has every part, all prose drafted by Claude, marked (2026-11-26); Zenodo's GitHub link on | drafts on Zenodo, DOIs reserved, then publish | Jeff: the Zenodo drafts (or a token) and publishing |
+| Claude-assisted annotation and an annotation checker | `docs/claude-assisted-annotation-design.md`, #338 | designed 2026-12-08, not built | the doc's "Open with Jeff" | Jeff: its three decisions |
 | Bundle storage | #333 | full bundles in planars-data for now | move before a third language gets weekly runs | — |
 
 Daily: check the refresh and Sheet validation are green, and any open
