@@ -20,7 +20,13 @@ units 1–20; don't answer from this table alone.
 
 ## Now
 
-**First: the Zenodo progress report** (`docs/zenodo-report-plan.md`).
+**First: Claude-assisted annotation and the annotation checker** (#338,
+`docs/claude-assisted-annotation-design.md`; designed 2026-12-08, nothing
+built). Settle the doc's three "Open with Jeff" decisions with Jeff, then
+build; the recommended first piece is the checker's "breaks in a span",
+which needs no model and runs on English now.
+
+**Also: the Zenodo progress report** (waiting on Jeff to publish) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
 (`.papers/report/`) has every part since 2026-11-26 (summary, intro,
 method, who did what, English, results, status and limits, next steps;
