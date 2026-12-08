@@ -21,6 +21,11 @@ Run from the repo root:
 With --notify (daily, sheet-validation.yml), each language's annotator is
 told about values to fix: coding/annotator_notices.py.
 
+It also runs the annotation checker (``coding/annotation_checks.py``, #338)
+on each element-row tab and prints what is worth a second look. That is
+advisory: it is never an error, never painted, and does not stop a tab
+counting as finished. It reaches no annotator yet (only this output).
+
 Three row shapes are checked, each by its own validator: element rows,
 pair rows (``row_type: pair_rows``) and keyed rows (``row_type: keyed_rows``);
 which constructions have the last two comes from ``diagnostic_classes.yaml``
@@ -74,6 +79,7 @@ from .make_forms import (
     resolve_keystone_active,
     resolve_keystone_na_criteria,
 )
+from .annotation_checks import span_breaks
 from .validate import ValidationIssue
 from .validate_planar import validate_planar_df
 from .validate_diagnostics import validate_diagnostics_yaml
@@ -1087,6 +1093,7 @@ def revalidate_sheets(
     total_blocking = 0
     total_sheets = 0
     total_missing = 0
+    total_second_looks = 0
 
     # Schema-driven, not hardcoded per class name -- a pair-row construction
     # (Element_A/Element_B rows instead of the standard Element/Position_Name/
@@ -1204,6 +1211,18 @@ def revalidate_sheets(
                         if issue.kind == BLANK:
                             print(f"    {issue}")
 
+                # The annotation checker (#338): advisory only, never an error.
+                if (construction not in pair_row_constructions.get(class_name, set())
+                        and not keyed_row_constructions.get(class_name, {}).get(construction)):
+                    looks = span_breaks(_read_tsv_rows(lang_id, class_name, construction),
+                                        info.get("params", []), info.get("values", {}),
+                                        construction)
+                    total_second_looks += len(looks)
+                    if looks:
+                        print(f"    worth a second look ({len(looks)}):")
+                        for look in looks:
+                            print(f"      {look.line()}")
+
             if status_ws is None:
                 print(f"  [{class_name}] no {STATUS_TAB} tab, so nothing was listed for the "
                       f"annotator — python -m coding update-sheets --apply adds it")
@@ -1223,6 +1242,9 @@ def revalidate_sheets(
 
     print(f"\n{'─' * 50}")
     print(f"Validated {total_sheets} sheet(s).  Errors: {total_blocking}")
+    if total_second_looks:
+        print(f"Worth a second look (the annotation checker; advisory, not errors): "
+              f"{total_second_looks}")
     if total_missing:
         print(f"{total_missing} construction(s) skipped — no local TSV. Run `python -m coding import-sheets` first.")
     if total_blocking:

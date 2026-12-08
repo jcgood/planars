@@ -158,7 +158,13 @@ stan1293
   [biuniqueness_deviations/morphemes] no issues
   [biuniqueness_deviations/morphs] 396 blank cell(s) — annotation in progress
   [ciscategorial/general] no issues
+    worth a second look (3):
+      general, N-combines: position 10 v:neg1 (not; row 44) is 'y', but the 2 positions on each side are all 'n'
+      general, N-combines: position 15 v:neg2 (not; row 50) is 'y', but the 2 positions on each side are all 'n'
+      general, N-combines: position 20 v:neg3 (not; row 55) is 'y', but the 2 positions on each side are all 'n'
   [coreference/prescreening] no issues
+    worth a second look (1):
+      prescreening, referential: position 5 v:npsubj1 (he, I, it, NP{S,A}, she, they, we, you; rows 24, 25, 26, 27, 28, 29, 30, 31) is 'y', but the 2 positions on each side are all 'n'
   [coreference/reflexive_coreference] 38 blank cell(s) — annotation in progress
   [coreference/pronoun_coreference] 38 blank cell(s) — annotation in progress
   [coreference/np_coreference] 38 blank cell(s) — annotation in progress
@@ -175,8 +181,12 @@ stan1293
     [WARNING] general row 30 'we': unexpected value '8, 12, 18, 22, 31' in 'dependent-on-right' (write 8|12|18|22|31, not commas: | between positions means any one of them is enough)
   [metrical/stress_domain] 1 issue(s):
     [ERROR] stress_domain row 125 'KEYSTONE': unexpected value 'n' in 'independence' for keystone row (expected 'na')
+    worth a second look (1):
+      stress_domain, independence: position 4 v:frontedauxiliaryinflection ([-n], [-s], [-v]; rows 21, 22, 23) is 'n', but the 2 positions on each side are all 'y'
   [noninterruption/general] no issues
   [nonpermutability/element_prescreening] no issues
+    worth a second look (1):
+      element_prescreening, scopal: position 22 v:progressive (be; row 57) is 'n', but the 2 positions on each side are all 'both'
   [nonpermutability/general] no issues
   [phrasal_accent/prescreening] no issues
   [phrasal_accent/general] 853 blank cell(s) — annotation in progress
@@ -190,20 +200,38 @@ stan1293
   [segmental/aspiration_prominence] no issues
   [segmental/flapping] no issues
   [subspanrepetition/andCoordination] no issues
+    worth a second look (3):
+      andCoordination, widescope_right: position 4 v:frontedauxiliaryinflection ([-n], [-s], [-v]; rows 21, 22, 23) is 'n', but the 2 positions on each side are all 'y'
+      andCoordination, widescope_right: position 13 v:perfectinflection ([-s], [-ve]; rows 47, 48) is 'n', but the 2 positions on each side are all 'y'
+      andCoordination, fillable_botheither_conjunct: position 36 v:ad-VP6 (AD-VP; row 141) is 'n', but the 2 positions on each side are all 'y'
   [subspanrepetition/control] no issues
+    worth a second look (1):
+      control, widescope_left: position 6 v:ad-S1 (AD-S; row 32) is 'y', but the 2 positions on each side are all 'n'
   [subspanrepetition/thatCOMP] no issues
   [subspanrepetition/asyndeticPart] no issues
+    worth a second look (4):
+      asyndeticPart, widescope_right: position 5 v:npsubj1 (he, I, it, NP{S,A}, she, they, we, you; rows 24, 25, 26, 27, 28, 29, 30, 31) is 'y', but the 2 positions on each side are all 'n'
+      asyndeticPart, widescope_left: position 5 v:npsubj1 (he, I, it, NP{S,A}, she, they, we, you; rows 24, 25, 26, 27, 28, 29, 30, 31) is 'y', but the 2 positions on each side are all 'n'
+      asyndeticPart, fillable_botheither_conjunct: position 5 v:npsubj1 (he, I, it, NP{S,A}, she, they, we, you; rows 24, 25, 26, 27, 28, 29, 30, 31) is 'n', but the 2 positions on each side are all 'y'
+      asyndeticPart, fillable_botheither_conjunct: position 32 v:ad-V3 (AD-V; row 129) is 'n', but the 2 positions on each side are all 'y'
 
 synth0001
   [ciscategorial/general] 422 blank cell(s) — annotation in progress
   [coreference/prescreening] 15 blank cell(s) — annotation in progress
+    worth a second look (2):
+      prescreening, referential: position 11 v:ad-VP2 (AD-VP; row 45) is 'y', but the 2 positions on each side are all 'n'
+      prescreening, referential: position 17 v:ad-V1 (AD-V; row 52) is 'y', but the 2 positions on each side are all 'n'
   [coreference/reflexive_coreference] 540 blank cell(s) — annotation in progress
   [coreference/pronoun_coreference] 540 blank cell(s) — annotation in progress
   [coreference/np_coreference] 540 blank cell(s) — annotation in progress
   [free_occurrence/general] 75 blank cell(s) — annotation in progress
+    worth a second look (1):
+      general, free: position 11 v:ad-VP2 (AD-VP; row 45) is 'y', but the 2 positions on each side are all 'n'
   [metrical/stress_domain] 705 blank cell(s) — annotation in progress
   [noninterruption/general] 282 blank cell(s) — annotation in progress
   [nonpermutability/element_prescreening] 15 blank cell(s) — annotation in progress
+    worth a second look (1):
+      element_prescreening, scopal: position 22 v:progressive (be; row 57) is 'y', but the 2 positions on each side are all 'both'
   [nonpermutability/general] 208 blank cell(s) — annotation in progress
   [phrasal_accent/prescreening] 142 blank cell(s) — annotation in progress
   [phrasal_accent/general] no issues
@@ -218,6 +246,7 @@ synth0001
 
 ──────────────────────────────────────────────────
 Validated 50 sheet(s).  Errors: 1
+Worth a second look (the annotation checker; advisory, not errors): 18
 Cell highlighting and each sheet's Status tab updated in Google Sheets.
 Drive door (enforce): checked 117 write(s) to 50 tab(s) or file(s); 0 broke a rule.
 Local-file door: changed 1 file(s), previous versions archived and logged.

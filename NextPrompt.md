@@ -21,10 +21,10 @@ units 1–20; don't answer from this table alone.
 ## Now
 
 **First: Claude-assisted annotation and the annotation checker** (#338,
-`docs/claude-assisted-annotation-design.md`; designed 2026-12-08, nothing
-built). Settle the doc's three "Open with Jeff" decisions with Jeff, then
-build; the recommended first piece is the checker's "breaks in a span",
-which needs no model and runs on English now.
+`docs/claude-assisted-annotation-design.md`, whose "State" and "Open with
+Jeff" are current). The checker's breaks in a span is built and prints
+in `validate-coding`; next is how its flags reach annotators, once Jeff
+answers the doc's "Open with Jeff".
 
 **Also: the Zenodo progress report** (waiting on Jeff to publish) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
@@ -77,7 +77,7 @@ before they are posted there.
 | Biuniqueness deviations | #254 (body checklist, 2026-10-11 design comment) | built, on English | — | Adam: span/type review, morphs tab, #298 |
 | CCDB charts across languages | `NonCollaborative/docs/CROSS_LANGUAGE_PROGRESS.md` (plan `PLAN_cross_language_charts.md`) | built 2026-09-23 | freeze references for the charts kept; write "what they show" | Jeff's cuts |
 | Progress report on Zenodo (English) | `docs/zenodo-report-plan.md` | everything built; the report volume has every part, all prose drafted by Claude, marked (2026-11-26); Zenodo's GitHub link on | drafts on Zenodo, DOIs reserved, then publish | Jeff: the Zenodo drafts (or a token) and publishing |
-| Claude-assisted annotation and an annotation checker | `docs/claude-assisted-annotation-design.md`, #338 | designed 2026-12-08, not built | the doc's "Open with Jeff" | Jeff: its three decisions |
+| Claude-assisted annotation and an annotation checker | `docs/claude-assisted-annotation-design.md`, #338 | checker's breaks in a span built 2026-12-08; drafting command deferred (decided) | how flags reach annotators | Jeff: the doc's "Open with Jeff" |
 | Bundle storage | #333 | full bundles in planars-data for now | move before a third language gets weekly runs | — |
 
 Daily: check the refresh and Sheet validation are green, and any open

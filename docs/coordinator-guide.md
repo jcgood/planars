@@ -930,7 +930,7 @@ Each checker has a defined scope. New validation belongs in one of these tools, 
 |------|------|----------------------|
 | `integrity-check` | Full project health report across all layers | After any major change; an audit's warnings step |
 | `check-codebook` | Schema/module/diagnostics consistency + schema stubs + coverage matrix | When adding a class or criterion; for detailed codebook diagnostics |
-| `validate-coding` | Validates local TSVs + updates pink cell highlights and each Status tab's Needs fixing column in Sheets | Before a review cycle; runs automatically via `sheet-validation.yml`. Requires local TSVs — run `import-sheets` first if missing. |
+| `validate-coding` | Validates local TSVs + updates pink cell highlights and each Status tab's Needs fixing column in Sheets; prints answers worth a second look (the annotation checker, #338; advisory only) | Before a review cycle; runs automatically via `sheet-validation.yml`. Requires local TSVs — run `import-sheets` first if missing. |
 | `check-snapshots` | Snapshot regression against current analysis output | Runs automatically via pre-push hook and CI |
 
 ---

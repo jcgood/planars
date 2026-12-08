@@ -117,14 +117,28 @@ How it fits the rest:
   annotator to look again, and a note in Comments settles it so it
   isn't raised again.
 
+## Decided (Jeff, 2026-12-08)
+
+1. **Drafts land in the real tab**, marked in Source (as Adam's are); the
+   accepted/corrected record keeps it honest.
+2. **The drafting command is built before the next annotator starts or
+   the next large Claude-assisted fill**, whichever comes first.
+
+## State
+
+- **Breaks in a span: built** (2026-12-08; `coding/annotation_checks.py`,
+  whose docstring has the rule). `validate-coding` prints its lines; they
+  reach no annotator yet. On English: 14 positions across 6 classes.
+
 ## Open with Jeff
 
-1. **Where drafts land:** in the real tab, marked (as Adam's are), or in a
-   separate drafts tab the annotator accepts rows from. Recommended: the
-   real tab, since it is what annotators already do and the
-   accepted/corrected record keeps it honest.
-2. **When to build:** recommended before the next annotator starts or the
-   next large Claude-assisted fill, whichever comes first.
-3. **The checker's first step:** recommended: breaks in a span (1), which
-   needs no model and can run on English now; then 2 and 4, and 3 when
-   there are several languages.
+1. **How flags reach the annotator** (a live write): a cell note on the
+   flagged cells (as invalid values get, but not pink), a list in the
+   Status tab, or a line in the `needs-fixing` issue. The hit/false-alarm
+   record is built with whichever is chosen, since it compares what was
+   flagged with what changed on the next import.
+2. **What comes after breaks in a span:** checks 2 and 4 next (3 once
+   there are several languages), or wait for span breaks' hit/false-alarm
+   record first. Claude recommended waiting: check 4 needs the agreement
+   record the deferred drafting command produces, and check 2 on one
+   language risks noisy flags.

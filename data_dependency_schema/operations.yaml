@@ -605,7 +605,10 @@
     Re-validates annotation sheets against the diagnostics YAML's allowed
     values, updates pink cell highlighting, and lists each ready-for-review
     tab's invalid values in its sheet's Status tab (issue #309); exits
-    non-zero on errors (used by the sheet-validation workflow).
+    non-zero on errors (used by the sheet-validation workflow). Also prints
+    the annotation checker's "worth a second look" lines
+    (coding/annotation_checks.py, #338): advisory, never errors, not
+    written anywhere.
   side_effects:
     - "updates highlight_cells/clear_highlights on live tabs to reflect current validation state"
     - "rewrites its own cell notes (from CHECK_NOTE_MARKER on) saying what is wrong with each invalid value, keeping any other note on the cell"
