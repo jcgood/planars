@@ -137,6 +137,14 @@ strict/loose and partial/complete spans, are not). A cell-level classifier
 becomes possible once our own languages, annotated per element, number
 enough to learn from (the planned 30–40).
 
+**Parked (Jeff, 2026-12-08).** As an error check it is not worth Adam's
+time now: English against languages of the Americas would raise mostly
+false alarms, and an edge error large enough to leave CCDB's range usually
+also shows as a break in the span. Build it when the class-to-type
+matching exists for another reason (setting our languages beside the
+CCDB's in the cross-language comparison), or when typologically closer
+languages come in.
+
 How it fits the rest:
 
 - It is part of `validate-coding`, as advisory "worth a second look"
@@ -190,9 +198,7 @@ How it fits the rest:
    Status tab, or a line in the `needs-fixing` issue. The hit/false-alarm
    record is built with whichever is chosen, since it compares what was
    flagged with what changed on the next import.
-2. **Which CCDB type matches which class** (for check 3's reference;
-   Adam's call, then Jeff's go-ahead to build it).
-3. **What comes after breaks in a span:** checks 2 and 4 next (3 once
+2. **What comes after breaks in a span:** checks 2 and 4 next (3 once
    there are several languages), or wait for span breaks' hit/false-alarm
    record first. Claude recommended waiting: check 4 needs the agreement
    record the deferred drafting command produces, and check 2 on one
