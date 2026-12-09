@@ -146,6 +146,37 @@ def test_out_inside_a_repository_is_refused(env):
     assert not (ROOT / "nope").exists()
 
 
-def test_pair_row_tabs_are_refused():
-    with pytest.raises(da.Refused, match="element-row tabs only"):
-        da.load_tab(LANG, "coreference", "np_coreference")
+def test_keyed_row_tabs_are_refused():
+    with pytest.raises(da.Refused, match="tabs only"):
+        da.load_tab(LANG, "biuniqueness_deviations", "morphemes")
+
+
+PAIR_CLS, PAIR_TAB = "coreference", "np_coreference"
+PAIR_ARGS = ["--lang", LANG, "--class", PAIR_CLS, "--construction", PAIR_TAB]
+
+
+def test_a_pair_tab_is_drafted_by_its_pair(env):
+    doorway, run, out = env
+    tab = da.load_tab(LANG, PAIR_CLS, PAIR_TAB)
+    assert tab.to_draft(), "the test needs a pair tab with wholly blank rows"
+    first, row = tab.to_draft()[0]
+    run(*PAIR_ARGS, "--out", str(out))
+    lines = (out / da.ANSWERS_FILE).read_text().splitlines()
+    assert tab.item(row) in lines[1]          # the pair's own cells name the row
+    run(*PAIR_ARGS, "--answers", str(_fill(out, 1, answer="n")),
+        "--model", MODEL, "--by", BY, "--apply")
+    sid = drive_ids.class_sheet_id(FakeDriveDoorway.drive_config(), LANG, PAIR_CLS)
+    live = doorway.spreadsheet(sid).worksheet(PAIR_TAB).get_all_values()
+    header = live[0]
+    assert all(live[first - 1][header.index(c)] == "n" for c in tab.criteria)
+    assert is_claude_draft(live[first - 1][header.index(da.SOURCE_COLUMN)])
+    log = list(csv.DictReader(io.StringIO(file_door.read(file_door.drafts(LANG))), delimiter="\t"))
+    assert {l["item"] for l in log} == {tab.item(row)}
+
+
+def test_claude_drafts_are_not_shown_as_the_annotators_examples():
+    tab = da.load_tab(LANG, PAIR_CLS, PAIR_TAB)
+    tab.rows = [list(r) for r in tab.rows]
+    r = tab.examples()[0]
+    r[tab.header.index(da.SOURCE_COLUMN)] = "Claude draft (Adam, 2026-10-27)"
+    assert r not in tab.examples()

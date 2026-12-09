@@ -9,9 +9,10 @@ one that answers (Jeff, 2026-12-08: no API key, nothing sent anywhere new):
 
 1. **Questions.** ``draft-answers --lang L --class C --construction X --out DIR``
    writes ``DIR/questions.md`` (the class and criterion definitions from
-   ``schemas/diagnostic_criteria.yaml``, the tab's positions and elements,
-   the rows already answered, as examples of how the annotator applies the
-   definitions, and the rows to draft) and ``DIR/answers.tsv``, one line per
+   ``schemas/diagnostic_criteria.yaml``, the planar's positions and
+   elements, the rows the annotator has answered, as examples of how they
+   apply the definitions (Claude's own drafts left out), and the rows to
+   draft) and ``DIR/answers.tsv``, one line per
    cell to draft, for Claude to fill in (``ANSWER_COLUMNS``). DIR must be
    outside both repositories (the annotation is unpublished). Read from the
    local TSV, so run ``import-sheets`` first if the sheet changed today.
@@ -23,10 +24,13 @@ one that answers (Jeff, 2026-12-08: no API key, nothing sent anywhere new):
    (``file_door.drafts``: ``records/drafts.tsv``, ``LOG_COLUMNS``).
    Without ``--apply`` it shows what it would write.
 
-**Which rows.** Element-row tabs only so far; a pair-row or keyed-row tab
-is refused with a message, not guessed at. A row is drafted only whole:
-every criterion blank and Source blank (free-entry criteria aside, which
-may stay blank), and not the keystone's row. Source is per row, and a
+**Which rows.** Element-row and pair-row tabs (``DRAFTED_ROW_TYPES``); a
+keyed-row tab is refused with a message, not guessed at. A row is named
+by its shape's identifying columns (``row_columns``: Element, Position_Name
+and Position_Number; or a pair shape's), joined into one ``item``. A row
+is drafted only whole: every criterion blank and Source blank (free-entry
+criteria aside, which may stay blank), and, on an element-row tab, not the
+keystone's row (a pair naming the keystone is drafted). Source is per row, and a
 row-level mark (``is_claude_draft``) on a row the annotator half-filled
 would call their answers drafts. For the same reason a row in answers.tsv
 is written only if every criterion in it is answered; a row left wholly
@@ -36,7 +40,7 @@ blank is skipped.
 questions' fingerprint, and step 2 rebuilds the questions from today's
 local TSV: if they differ, nothing is written (run step 1 again). Then it
 re-reads the live tab and writes a row only if that row still has the same
-element and position and is still blank; any other row is reported and
+item and is still blank; any other row is reported and
 left alone. The Drive door refuses a change to a filled cell in any case.
 
 **What a drafted row says.** Its Source becomes
@@ -59,8 +63,8 @@ from typing import Dict, List, Optional, Tuple
 
 from planars.languages import get_display_name
 from planars.schema_values import (
-    CLAUDE_DRAFT_SOURCE_PREFIX, ELEMENT_ROW_COLUMNS, ELEMENT_ROWS, TRAILING_COLUMNS,
-    is_keystone, row_type,
+    CLAUDE_DRAFT_SOURCE_PREFIX, ELEMENT_ROW_COLUMNS, ELEMENT_ROWS, PAIR_ROWS, TRAILING_COLUMNS,
+    is_claude_draft, is_keystone, row_columns, row_type,
 )
 
 from . import drive, drive_ids, file_door
@@ -73,17 +77,22 @@ SOURCE_COLUMN = "Source"
 if SOURCE_COLUMN not in TRAILING_COLUMNS:
     raise RuntimeError(f"schemas/planar.yaml's trailing_columns {TRAILING_COLUMNS} have no "
                        f"{SOURCE_COLUMN!r}; draft-answers writes its mark there")
-ELEMENT, POSITION_NAME, POSITION_NUMBER = ELEMENT_ROW_COLUMNS
+# The column that marks the keystone's row on an element-row tab.
+POSITION_NAME = next(c for c in ELEMENT_ROW_COLUMNS if c == "Position_Name")
 
 QUESTIONS_FILE = "questions.md"
 ANSWERS_FILE = "answers.tsv"
 # Filled by the command: questions .. criterion. Filled by Claude: the rest.
-ANSWER_COLUMNS = ("questions", "row", "element", "position", "criterion",
+ANSWER_COLUMNS = ("questions", "row", "item", "criterion",
                   "answer", "confidence", "reasons", "sources")
 CONFIDENCES = ("high", "medium", "low")
 LOG_COLUMNS = ("when (UTC)", "asked by", "model", "questions", "class", "construction",
-               "row", "element", "position", "criterion", "answer", "confidence",
+               "row", "item", "criterion", "answer", "confidence",
                "reasons", "sources", "review")
+# How a row's identifying cells are joined into its ``item``.
+ITEM_SEPARATOR = " | "
+# The row shapes drafted; keyed rows (biuniqueness_deviations) are refused.
+DRAFTED_ROW_TYPES = (ELEMENT_ROWS, PAIR_ROWS)
 
 
 class Refused(Exception):
@@ -99,6 +108,8 @@ class Tab:
     lang_id: str
     class_name: str
     construction: str
+    kind: str                        # the row shape (planars.schema_values.ROW_TYPES)
+    ids: List[str]                   # the columns that say what a row is (row_columns)
     rows: List[List[str]]            # header first, as the TSV holds it
     criteria: List[str]              # the criterion columns drafted
     values: Dict[str, List[str]]     # what each allows
@@ -111,30 +122,47 @@ class Tab:
         i = self.header.index(name)
         return row[i].strip() if i < len(row) else ""
 
+    def item(self, row: List[str]) -> str:
+        """What the row is about, as one line (its identifying cells)."""
+        return ITEM_SEPARATOR.join(self.cell(row, c) for c in self.ids)
+
     def is_blank(self, row: List[str]) -> bool:
         return all(not self.cell(row, c) for c in self.criteria + [SOURCE_COLUMN])
 
     def is_answered(self, row: List[str]) -> bool:
         return all(self.cell(row, c) for c in self.criteria)
 
+    def is_keystone_row(self, row: List[str]) -> bool:
+        # Only an element-row tab has a keystone row; a pair can name the
+        # keystone as one of its elements and is drafted like any other.
+        return self.kind == ELEMENT_ROWS and is_keystone(self.cell(row, POSITION_NAME))
+
     def to_draft(self) -> List[Tuple[int, List[str]]]:
         """(sheet row number, row) for every row to draft."""
         return [(n, r) for n, r in enumerate(self.rows[1:], start=2)
-                if not is_keystone(self.cell(r, POSITION_NAME)) and self.is_blank(r)]
+                if not self.is_keystone_row(r) and self.is_blank(r)]
+
+    def examples(self) -> List[List[str]]:
+        """Rows the annotator has answered: complete, not the keystone's,
+        and not a Claude draft (which shows Claude's judgement, not theirs)."""
+        return [r for r in self.rows[1:]
+                if not self.is_keystone_row(r) and self.is_answered(r)
+                and not is_claude_draft(self.cell(r, SOURCE_COLUMN))]
 
 
 def load_tab(lang_id: str, class_name: str, construction: str) -> Tab:
     from .validate_coding import _load_param_map, _read_tsv_rows
 
     kind = row_type(class_name, construction)
-    if kind != ELEMENT_ROWS:
-        raise Refused(f"{class_name}/{construction} has {kind}; draft-answers drafts element-row "
-                      f"tabs only so far (#338).")
+    if kind not in DRAFTED_ROW_TYPES:
+        raise Refused(f"{class_name}/{construction} has {kind}; draft-answers drafts "
+                      f"{' and '.join(DRAFTED_ROW_TYPES)} tabs only (#338).")
+    ids = row_columns(class_name, construction)
     info = _load_param_map(lang_id).get(class_name, {}).get(construction)
     if info is None:
         raise Refused(f"{class_name}/{construction} is not in diagnostics_{lang_id}.yaml.")
     rows = _read_tsv_rows(lang_id, class_name, construction)
-    missing = [c for c in ELEMENT_ROW_COLUMNS + [SOURCE_COLUMN] if c not in rows[0]]
+    missing = [c for c in ids + [SOURCE_COLUMN] if c not in rows[0]]
     if missing:
         raise Refused(f"the local TSV for {class_name}/{construction} has no {missing} column; "
                       f"run python -m coding import-sheets --lang {lang_id}, then try again.")
@@ -142,7 +170,15 @@ def load_tab(lang_id: str, class_name: str, construction: str) -> Tab:
     criteria = [c for c in info["params"] if c in rows[0] and not free_entry_kind(values.get(c))]
     if not criteria:
         raise Refused(f"{class_name}/{construction} has no criterion to draft.")
-    return Tab(lang_id, class_name, construction, rows, criteria, values)
+    return Tab(lang_id, class_name, construction, kind, ids, rows, criteria, values)
+
+
+def _positions(lang_id: str) -> List[List[str]]:
+    """[number, name, elements] for each position of the language's planar."""
+    import pandas as pd
+    planar = pd.read_csv(file_door.planar(lang_id).path, sep="\t", dtype=str,
+                         keep_default_na=False)
+    return [[r["Position"], r["Position_Name"], r["Elements"]] for _, r in planar.iterrows()]
 
 
 # ---------------------------------------------------------------------------
@@ -172,8 +208,7 @@ def questions_text(tab: Tab) -> str:
     gives the same text: its fingerprint ties answers to it."""
     about, defs = _definitions(tab.class_name)
     trailing = [c for c in TRAILING_COLUMNS if c in tab.header]
-    answered = [r for r in tab.rows[1:]
-                if not is_keystone(tab.cell(r, POSITION_NAME)) and tab.is_answered(r)]
+    answered = tab.examples()
     drafts = tab.to_draft()
     out = [
         f"# Draft answers: {get_display_name(tab.lang_id)}, "
@@ -187,7 +222,8 @@ def questions_text(tab: Tab) -> str:
         "grammar, a corpus, constructed examples). Answer every criterion of a row, or "
         "leave the whole row blank if you cannot: a row is written only when complete. "
         "Answer from the definitions; use the answered rows to see how this annotator "
-        "applies them, not as a pattern to copy. Do not edit the first five columns.",
+        "applies them, not as a pattern to copy (answers already drafted by Claude are left "
+        "out of them). Do not edit the first four columns.",
         "",
         f"## {tab.class_name}",
         "",
@@ -200,21 +236,17 @@ def questions_text(tab: Tab) -> str:
         allowed = ", ".join(tab.values.get(c) or [])
         out.append(f"- **{c}** ({allowed}): "
                    f"{defs.get(c) or '(no definition in schemas/diagnostic_criteria.yaml)'}")
-    out += ["", "## Positions and their elements", ""]
-    by_pos: Dict[str, Tuple[str, List[str]]] = {}
-    for r in tab.rows[1:]:
-        num = tab.cell(r, POSITION_NUMBER)
-        by_pos.setdefault(num, (tab.cell(r, POSITION_NAME), []))[1].append(tab.cell(r, ELEMENT))
-    out.append(_table(["position", "name", "elements"],
-                      [[n, name, ", ".join(els)] for n, (name, els) in by_pos.items()]))
+    out += ["", "## The planar structure: positions and their elements", ""]
+    out.append(_table(["position", "name", "elements"], _positions(tab.lang_id)))
     out += ["", f"## Answered rows ({len(answered)})", ""]
-    shown = [ELEMENT, POSITION_NUMBER] + tab.criteria + trailing
+    shown = tab.ids + tab.criteria + trailing
     out.append(_table(shown, [[tab.cell(r, c) for c in shown] for r in answered])
                if answered else "(none yet)")
-    out += ["", f"## Rows to draft ({len(drafts)})", ""]
-    out.append(_table(["row", ELEMENT, POSITION_NUMBER, POSITION_NAME],
-                      [[str(n), tab.cell(r, ELEMENT), tab.cell(r, POSITION_NUMBER),
-                        tab.cell(r, POSITION_NAME)] for n, r in drafts]))
+    out += ["", f"## Rows to draft ({len(drafts)})", "",
+            f"Each row's `item` in `{ANSWERS_FILE}` is these cells joined by "
+            f"`{ITEM_SEPARATOR.strip()}`.", ""]
+    out.append(_table(["row"] + tab.ids,
+                      [[str(n)] + [tab.cell(r, c) for c in tab.ids] for n, r in drafts]))
     return "\n".join(out) + "\n"
 
 
@@ -224,8 +256,7 @@ def answers_template(tab: Tab, fingerprint: str) -> str:
     w.writerow(ANSWER_COLUMNS)
     for n, r in tab.to_draft():
         for c in tab.criteria:
-            w.writerow([fingerprint, n, tab.cell(r, ELEMENT), tab.cell(r, POSITION_NUMBER), c,
-                        "", "", "", ""])
+            w.writerow([fingerprint, n, tab.item(r), c, "", "", "", ""])
     return buf.getvalue()
 
 
@@ -264,8 +295,7 @@ def write_questions(tab: Tab, out: Path) -> Tuple[int, str]:
 @dataclass
 class Draft:
     row: int
-    element: str
-    position: str
+    item: str
     answers: Dict[str, Tuple[str, str, str, str]]   # criterion: (answer, confidence, reasons, sources)
 
 
@@ -303,10 +333,9 @@ def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]
             problems.append(f"row {n} is not one of the rows to draft")
             continue
         r = targets[n]
-        label = f"row {n} ({tab.cell(r, ELEMENT)})"
-        if (row_lines[0]["element"] != tab.cell(r, ELEMENT)
-                or row_lines[0]["position"] != tab.cell(r, POSITION_NUMBER)):
-            problems.append(f"{label}: element or position edited in {ANSWERS_FILE}")
+        label = f"row {n} ({tab.item(r)})"
+        if any(ln["item"] != tab.item(r) for ln in row_lines):
+            problems.append(f"{label}: its item was edited in {ANSWERS_FILE}")
             continue
         filled = [ln for ln in row_lines if ln["answer"].strip()]
         if not filled:
@@ -336,7 +365,7 @@ def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]
                 continue
             answers[c] = (val, conf, ln["reasons"].strip(), ln["sources"].strip())
         if len(answers) == len(tab.criteria):
-            drafts.append(Draft(n, tab.cell(r, ELEMENT), tab.cell(r, POSITION_NUMBER), answers))
+            drafts.append(Draft(n, tab.item(r), answers))
     return drafts, skipped, problems
 
 
@@ -347,7 +376,7 @@ def source_mark(by: str, today: Optional[datetime.date] = None) -> str:
 def live_check(tab: Tab, drafts: List[Draft], live: List[List[str]]) -> Tuple[List[Draft], List[str]]:
     """The drafts whose live row is still the same row and still blank."""
     header = live[0] if live else []
-    need = ELEMENT_ROW_COLUMNS + tab.criteria + [SOURCE_COLUMN]
+    need = tab.ids + tab.criteria + [SOURCE_COLUMN]
     absent = [c for c in need if c not in header]
     if absent:
         raise Refused(f"the live tab has no {absent} column; it no longer matches the local "
@@ -360,11 +389,11 @@ def live_check(tab: Tab, drafts: List[Draft], live: List[List[str]]) -> Tuple[Li
     ok, left = [], []
     for d in drafts:
         row = live[d.row - 1] if d.row - 1 < len(live) else []
-        if cell(row, ELEMENT) != d.element or cell(row, POSITION_NUMBER) != d.position:
-            left.append(f"row {d.row} ({d.element}): the live row is now a different element; "
+        if ITEM_SEPARATOR.join(cell(row, c) for c in tab.ids) != d.item:
+            left.append(f"row {d.row} ({d.item}): the live row is now a different one; "
                         f"left alone")
         elif any(cell(row, c) for c in tab.criteria + [SOURCE_COLUMN]):
-            left.append(f"row {d.row} ({d.element}): someone has filled it since; left alone")
+            left.append(f"row {d.row} ({d.item}): someone has filled it since; left alone")
         else:
             ok.append(d)
     return ok, left
@@ -384,7 +413,7 @@ def log_text(old: Optional[str], tab: Tab, drafts: List[Draft], *, by: str, mode
             answer, conf, reasons, sources = d.answers[c]
             records.append(dict(zip(LOG_COLUMNS, (
                 when, by, model, fingerprint, tab.class_name, tab.construction, str(d.row),
-                d.element, d.position, c, answer, conf, reasons, sources, ""))))
+                d.item, c, answer, conf, reasons, sources, ""))))
     return file_door.tsv_text(LOG_COLUMNS, records)
 
 
@@ -423,7 +452,7 @@ def apply_answers(tab: Tab, answers_text: str, *, by: str, model: str, apply: bo
         for name, value in cells.items():
             data.append({"range": f"{_quoted(ws.title)}!{rowcol_to_a1(d.row, col[name] + 1)}",
                          "values": [[value]]})
-        print(f"  row {d.row} ({d.element}): "
+        print(f"  row {d.row} ({d.item}): "
               + ", ".join(f"{c}={d.answers[c][0]} ({d.answers[c][1]})" for c in tab.criteria))
     if not apply:
         print(f"\nWould write {len(drafts)} row(s), Source '{mark}'. Nothing written; "

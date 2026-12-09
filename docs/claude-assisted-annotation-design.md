@@ -134,17 +134,19 @@ How it fits the rest:
 - **Breaks in a span: built** (2026-12-08; `coding/annotation_checks.py`,
   whose docstring has the rule). `validate-coding` prints its lines; they
   reach no annotator yet. On English: 14 positions across 6 classes.
-- **`draft-answers`: built for element-row tabs** (2026-12-08;
-  `coding/draft_answers.py`, whose docstring has the steps and rules):
-  questions to a folder, answers checked, whole blank rows written with
-  the Source mark, one line per cell in `records/drafts.tsv`. Not yet run
-  live. English's only tab with blank rows is `proform/vp_ellipsis` (118).
+- **`draft-answers`: built for element-row and pair-row tabs**
+  (2026-12-08; `coding/draft_answers.py`, whose docstring has the steps
+  and rules): questions to a folder, answers checked, whole blank rows
+  written with the Source mark, one line per cell in `records/drafts.tsv`.
+  Not yet run live. English's tabs with blank rows: `proform/vp_ellipsis`
+  (118), the three coreference pair tabs (38 each) and
+  `phrasal_accent/general` (853). The last has no answered row that is not
+  a Claude draft, so its questions show no examples of Adam's own.
 - **Next pieces, in order:** (a) on import, compare each drafted cell with
   the annotator's answer and fill the log's `review` column (accepted,
-  corrected, unchecked); (b) pair-row tabs (where Adam's drafts are);
-  (c) the questions show the class's other constructions' answers for the
-  same element; (d) agreement per criterion from (a); (e) Adam's 1,415
-  drafts into the log (design item 6).
+  corrected, unchecked); (b) the questions show the class's other
+  constructions' answers for the same element; (c) agreement per
+  criterion from (a); (d) Adam's 1,415 drafts into the log (design item 6).
 
 ## Open with Jeff
 
