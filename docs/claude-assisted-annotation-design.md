@@ -114,6 +114,40 @@ element in the class's other constructions" is at the edge of this rule:
 constructions of one class can legitimately differ, so its flags must say
 so and carry less weight.
 
+**Measured on English (2026-12-08; 4,355 answered cells in 37 criterion
+columns of the element-row tabs, Claude drafts left out).**
+- Predicting each cell, held out, from the five rows most alike on every
+  other column: 95% right (always-the-commonest-answer: 80%); 98.6% on the
+  86% of cells where all five agree. But using only the cell's own class:
+  89% (baseline 83%), and its confident disagreements are mostly right
+  answers (nouns that N-combine). The difference is convergence between
+  classes, which is what the project measures: **a filler or checker that
+  learns across classes is ruled out**, however accurate it looks.
+- The same element at different positions has the same answer to the same
+  criterion 91% of the time (21 elements occur at more than one position).
+  Within one criterion, so usable, once each criterion is known to be a
+  property of the element or of its position (Adam's call).
+- 14 of 37 columns change value at most twice along the planar.
+- 3% of answered rows (83 of 2,644) have an example. Almost no answer
+  carries its evidence.
+
+**Proposed from these (not yet decided): test sentences, then judgement.**
+Instead of drafting answers, Claude drafts the test for each row: the
+sentence or minimal pair that applies the criterion to that element (for
+phrasal_accent, the "shared | independent" pair the tab already uses). The
+annotator judges the sentences, which is quicker than building a test and
+keeps every judgement theirs, and the sentence goes into Example. Every
+answer then carries its evidence, which makes three things possible that
+are not now: checking an answer against its own example (Claude reads
+both; nothing circular, since it is one cell's own evidence), a data
+release whose answers can be checked by a reader, and measuring how often
+annotators disagree with Claude's reading of a sentence rather than with
+its guess. For a language whose annotator is not a native speaker, the
+sentences come from the grammar instead, with references, and the same
+check applies. A small double-annotated sample (5% of rows, judged again
+weeks later or by a second linguist) gives the human agreement every other
+measure is compared with.
+
 **A cross-linguistic reference from the CCDB (check 3, before we have
 several languages of our own).** CCDB records one span per test, not
 per-element answers: 463 tests over 21 planar structures, each with its
