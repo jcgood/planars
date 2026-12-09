@@ -1,25 +1,44 @@
-"""`python -m coding draft-answers`: Claude drafts blank answers, the
-annotator decides (#338; design: docs/claude-assisted-annotation-design.md).
+"""`python -m coding draft-answers`: Claude drafts, the annotator decides
+(#338; design: docs/claude-assisted-annotation-design.md).
 
-The sanctioned way for Claude to help fill a class sheet: it writes answer
-cells and Source only, never tabs, columns or sharing, and records every
-drafted cell in a log. Two steps, both run by a Claude Code session (the
-coordinator's, or an annotator's own Claude); the session's Claude is the
-one that answers (Jeff, 2026-12-08: no API key, nothing sent anywhere new):
+The sanctioned way for Claude to help fill a class sheet: it writes only
+blank cells of blank rows, never tabs, columns or sharing, and records
+everything it drafted in a log. Two kinds of help (``--mode``):
 
-1. **Questions.** ``draft-answers --lang L --class C --construction X --out DIR``
-   writes ``DIR/questions.md`` (the class and criterion definitions from
-   ``schemas/diagnostic_criteria.yaml``, the planar's positions and
-   elements, the rows the annotator has answered, as examples of how they
-   apply the definitions (Claude's own drafts left out), and the rows to
-   draft) and ``DIR/answers.tsv``, one line per
-   cell to draft, for Claude to fill in (``ANSWER_COLUMNS``). DIR must be
-   outside both repositories (the annotation is unpublished). Read from the
-   local TSV, so run ``import-sheets`` first if the sheet changed today.
-2. **Answers.** ``draft-answers --lang L --class C --construction X
-   --answers DIR/answers.tsv --model MODEL_ID --by NAME [--apply]`` checks
-   each answer (a value the criterion allows; a confidence; reasons), then,
-   with ``--apply``, writes them into the live tab through the Drive door
+- **answers** (the default): Claude drafts each row's answers. They go
+  into the criterion cells, with ``Claude draft (NAME, YYYY-MM-DD)`` in
+  Source (``CLAUDE_DRAFT_SOURCE_PREFIX``, which chapters and releases
+  already count); the annotator checks each and replaces the mark with
+  their own source.
+- **tests** (a trial with Adam on English, 2026-12-08): Claude writes, for
+  each row, the test sentence or minimal pair that applies the criterion
+  to that element, and it goes into Example; the criterion cells and
+  Source stay blank for the annotator, who judges the sentences. Claude's
+  own expected answer goes only into the log, never the sheet, so it can
+  be compared with the annotator's judgement later without having steered
+  it. Every answer then carries its evidence. Only for a language whose
+  examples are unglossed (``TESTS_STYLES``: English): for any other,
+  Claude would also have to gloss and translate, which it cannot do
+  reliably for most languages; those need examples it adapts from ones the
+  annotator or a grammar supplies (few-shot; the design doc's "Next").
+
+Two steps, both run by a Claude Code session (the coordinator's, or an
+annotator's own Claude); the session's Claude is the one that drafts
+(Jeff, 2026-12-08: no API key, nothing sent anywhere new):
+
+1. **Questions.** ``draft-answers --lang L --class C --construction X
+   [--mode tests] --out DIR`` writes ``DIR/questions.md`` (the class and
+   criterion definitions from ``schemas/diagnostic_criteria.yaml``, the
+   planar's positions and elements, the rows the annotator has answered, as
+   examples of how they apply the definitions (Claude's own drafts left
+   out), and the rows to draft) and ``DIR/answers.tsv``, one line per cell
+   to draft, for Claude to fill in (``COLUMNS[mode]``). DIR must be outside
+   both repositories (the annotation is unpublished). Read from the local
+   TSV, so run ``import-sheets`` first if the sheet changed today.
+2. **Answers.** ``draft-answers ... [--mode tests] --answers DIR/answers.tsv
+   --model MODEL_ID --by NAME [--apply]`` checks each line (an allowed
+   value, a confidence, reasons; in tests mode a sentence too), then, with
+   ``--apply``, writes the rows into the live tab through the Drive door
    and appends one line per cell to the language's drafts log
    (``file_door.drafts``: ``records/drafts.tsv``, ``LOG_COLUMNS``).
    Without ``--apply`` it shows what it would write.
@@ -28,27 +47,24 @@ one that answers (Jeff, 2026-12-08: no API key, nothing sent anywhere new):
 keyed-row tab is refused with a message, not guessed at. A row is named
 by its shape's identifying columns (``row_columns``: Element, Position_Name
 and Position_Number; or a pair shape's), joined into one ``item``. A row
-is drafted only whole: every criterion blank and Source blank (free-entry
-criteria aside, which may stay blank), and, on an element-row tab, not the
-keystone's row (a pair naming the keystone is drafted). Source is per row, and a
-row-level mark (``is_claude_draft``) on a row the annotator half-filled
-would call their answers drafts. For the same reason a row in answers.tsv
-is written only if every criterion in it is answered; a row left wholly
-blank is skipped.
+is drafted only whole: every criterion blank and Source blank (and, in
+tests mode, Example blank; free-entry criteria aside, which may stay
+blank), and, on an element-row tab, not the keystone's row (a pair naming
+the keystone is drafted). Source is per row, and a row-level mark
+(``is_claude_draft``) on a row the annotator half-filled would call their
+answers drafts. For the same reason a row in answers.tsv is written only
+if every criterion in it is drafted; a row left wholly blank is skipped.
 
 **Staying safe against the annotator's own edits.** The answers carry the
 questions' fingerprint, and step 2 rebuilds the questions from today's
 local TSV: if they differ, nothing is written (run step 1 again). Then it
 re-reads the live tab and writes a row only if that row still has the same
-item and is still blank; any other row is reported and
-left alone. The Drive door refuses a change to a filled cell in any case.
+item and is still blank; any other row is reported and left alone. The
+Drive door refuses a change to a filled cell in any case.
 
-**What a drafted row says.** Its Source becomes
-``Claude draft (NAME, YYYY-MM-DD)`` (``CLAUDE_DRAFT_SOURCE_PREFIX``), which
-chapters and releases already count. The annotator checks each answer and
-replaces the mark with their own source. The log's ``review`` column is
-left blank here; comparing drafts with the annotator's final answers on
-import (accepted, corrected, unchecked) is the design's next piece.
+**The log's ``review`` column** is left blank here; comparing what Claude
+drafted (or, in tests mode, expected) with the annotator's final answers
+on import (accepted, corrected, unchecked) is the design's next piece.
 """
 from __future__ import annotations
 
@@ -63,8 +79,9 @@ from typing import Dict, List, Optional, Tuple
 
 from planars.languages import get_display_name
 from planars.schema_values import (
-    CLAUDE_DRAFT_SOURCE_PREFIX, ELEMENT_ROW_COLUMNS, ELEMENT_ROWS, PAIR_ROWS, TRAILING_COLUMNS,
-    is_claude_draft, is_keystone, row_columns, row_type,
+    CLAUDE_DRAFT_SOURCE_PREFIX, ELEMENT_ROW_COLUMNS, ELEMENT_ROWS, EXAMPLE_SEPARATOR,
+    EXAMPLE_STYLES, PAIR_ROWS, TRAILING_COLUMNS, example_style, is_claude_draft, is_keystone,
+    row_columns, row_type,
 )
 
 from . import drive, drive_ids, file_door
@@ -74,20 +91,37 @@ from .schemas import free_entry_kind, load_diagnostic_criteria
 ROOT = Path(__file__).resolve().parent.parent
 
 SOURCE_COLUMN = "Source"
-if SOURCE_COLUMN not in TRAILING_COLUMNS:
-    raise RuntimeError(f"schemas/planar.yaml's trailing_columns {TRAILING_COLUMNS} have no "
-                       f"{SOURCE_COLUMN!r}; draft-answers writes its mark there")
+EXAMPLE_COLUMN = "Example"
+for _col in (SOURCE_COLUMN, EXAMPLE_COLUMN):
+    if _col not in TRAILING_COLUMNS:
+        raise RuntimeError(f"schemas/planar.yaml's trailing_columns {TRAILING_COLUMNS} have no "
+                           f"{_col!r}; draft-answers writes there")
 # The column that marks the keystone's row on an element-row tab.
 POSITION_NAME = next(c for c in ELEMENT_ROW_COLUMNS if c == "Position_Name")
+
+ANSWERS, TESTS = "answers", "tests"
+MODES = (ANSWERS, TESTS)
+# The example styles (schemas/planar.yaml) tests mode can draft for: ones
+# with no gloss or translation for Claude to supply.
+TESTS_STYLES = ("unglossed",)
+for _style in TESTS_STYLES:
+    if _style not in EXAMPLE_STYLES:
+        raise RuntimeError(f"TESTS_STYLES names {_style!r}, not one of planar.yaml's "
+                           f"example_styles {list(EXAMPLE_STYLES)}")
 
 QUESTIONS_FILE = "questions.md"
 ANSWERS_FILE = "answers.tsv"
 # Filled by the command: questions .. criterion. Filled by Claude: the rest.
-ANSWER_COLUMNS = ("questions", "row", "item", "criterion",
-                  "answer", "confidence", "reasons", "sources")
+_GIVEN = ("questions", "row", "item", "criterion")
+COLUMNS = {
+    ANSWERS: _GIVEN + ("answer", "confidence", "reasons", "sources"),
+    TESTS:   _GIVEN + ("test", "expected", "confidence", "reasons"),
+}
+# The column whose being filled means Claude drafted that cell.
+DRAFTED = {ANSWERS: "answer", TESTS: "test"}
 CONFIDENCES = ("high", "medium", "low")
-LOG_COLUMNS = ("when (UTC)", "asked by", "model", "questions", "class", "construction",
-               "row", "item", "criterion", "answer", "confidence",
+LOG_COLUMNS = ("when (UTC)", "asked by", "model", "questions", "mode", "class",
+               "construction", "row", "item", "criterion", "test", "answer", "confidence",
                "reasons", "sources", "review")
 # How a row's identifying cells are joined into its ``item``.
 ITEM_SEPARATOR = " | "
@@ -113,10 +147,16 @@ class Tab:
     rows: List[List[str]]            # header first, as the TSV holds it
     criteria: List[str]              # the criterion columns drafted
     values: Dict[str, List[str]]     # what each allows
+    mode: str = ANSWERS
 
     @property
     def header(self) -> List[str]:
         return self.rows[0]
+
+    @property
+    def must_be_blank(self) -> List[str]:
+        """The cells of a row that must be empty for it to be drafted."""
+        return self.criteria + [SOURCE_COLUMN] + ([EXAMPLE_COLUMN] if self.mode == TESTS else [])
 
     def cell(self, row: List[str], name: str) -> str:
         i = self.header.index(name)
@@ -127,7 +167,7 @@ class Tab:
         return ITEM_SEPARATOR.join(self.cell(row, c) for c in self.ids)
 
     def is_blank(self, row: List[str]) -> bool:
-        return all(not self.cell(row, c) for c in self.criteria + [SOURCE_COLUMN])
+        return all(not self.cell(row, c) for c in self.must_be_blank)
 
     def is_answered(self, row: List[str]) -> bool:
         return all(self.cell(row, c) for c in self.criteria)
@@ -150,19 +190,28 @@ class Tab:
                 and not is_claude_draft(self.cell(r, SOURCE_COLUMN))]
 
 
-def load_tab(lang_id: str, class_name: str, construction: str) -> Tab:
+def load_tab(lang_id: str, class_name: str, construction: str, mode: str = ANSWERS) -> Tab:
     from .validate_coding import _load_param_map, _read_tsv_rows
 
+    if mode not in MODES:
+        raise Refused(f"unknown mode {mode!r}; one of {list(MODES)}")
     kind = row_type(class_name, construction)
     if kind not in DRAFTED_ROW_TYPES:
         raise Refused(f"{class_name}/{construction} has {kind}; draft-answers drafts "
                       f"{' and '.join(DRAFTED_ROW_TYPES)} tabs only (#338).")
+    if mode == TESTS and example_style(lang_id) not in TESTS_STYLES:
+        raise Refused(f"{get_display_name(lang_id)}'s examples are {example_style(lang_id)}: "
+                      f"each test sentence would need a gloss and translation Claude cannot "
+                      f"supply reliably. Tests mode drafts only {list(TESTS_STYLES)} examples "
+                      f"for now; other languages wait on few-shot drafting from examples the "
+                      f"annotator or a grammar supplies (docs/claude-assisted-annotation-design.md).")
     ids = row_columns(class_name, construction)
     info = _load_param_map(lang_id).get(class_name, {}).get(construction)
     if info is None:
         raise Refused(f"{class_name}/{construction} is not in diagnostics_{lang_id}.yaml.")
     rows = _read_tsv_rows(lang_id, class_name, construction)
-    missing = [c for c in ids + [SOURCE_COLUMN] if c not in rows[0]]
+    needed = ids + [SOURCE_COLUMN] + ([EXAMPLE_COLUMN] if mode == TESTS else [])
+    missing = [c for c in needed if c not in rows[0]]
     if missing:
         raise Refused(f"the local TSV for {class_name}/{construction} has no {missing} column; "
                       f"run python -m coding import-sheets --lang {lang_id}, then try again.")
@@ -170,7 +219,7 @@ def load_tab(lang_id: str, class_name: str, construction: str) -> Tab:
     criteria = [c for c in info["params"] if c in rows[0] and not free_entry_kind(values.get(c))]
     if not criteria:
         raise Refused(f"{class_name}/{construction} has no criterion to draft.")
-    return Tab(lang_id, class_name, construction, kind, ids, rows, criteria, values)
+    return Tab(lang_id, class_name, construction, kind, ids, rows, criteria, values, mode)
 
 
 def _positions(lang_id: str) -> List[List[str]]:
@@ -203,6 +252,42 @@ def _table(header: List[str], rows: List[List[str]]) -> str:
     return "\n".join(lines)
 
 
+def _sources_rule(lang_name: str) -> str:
+    return ("Name a reference only if you have it in front of you in this session; never cite "
+            "a grammar, page or example from memory. Otherwise write what it really was: "
+            f"`Claude's knowledge of {lang_name}` or `constructed examples`.")
+
+
+def _instructions(tab: Tab) -> str:
+    lang = get_display_name(tab.lang_id)
+    if tab.mode == ANSWERS:
+        return (
+            "You are drafting answers for the annotator of this language, who will check every "
+            f"one. Fill in `{ANSWERS_FILE}` beside this file: for each line, `answer` (one of "
+            f"the criterion's values below), `confidence` ({', '.join(CONFIDENCES)}), `reasons` "
+            "(a sentence or two: the test you applied, with an example where it helps) and "
+            f"`sources` (what you relied on). {_sources_rule(lang)} Answer every criterion of a "
+            "row, or leave the whole row blank if you cannot: a row is written only when "
+            "complete. Answer from the definitions; use the answered rows to see how this "
+            "annotator applies them, not as a pattern to copy (answers already drafted by "
+            "Claude are left out of them). Do not edit the first four columns.")
+    return (
+        "You are writing test sentences for the annotator of this language, who will judge "
+        "them and give every answer themselves. For each line of "
+        f"`{ANSWERS_FILE}` beside this file, write in `test` the sentence, or a minimal pair "
+        "separated by ` | `, that applies the criterion to that row's element in that "
+        "position: natural sentences a speaker could judge, as short as the test allows, "
+        "with the element where the planar puts it. Write the forms only, without marking "
+        "any as good or bad: the annotator judges them, and a mark would decide for them. "
+        f"Do not use `{EXAMPLE_SEPARATOR}` in a sentence. Then, for the record only (the "
+        "annotator never sees it): `expected`, the answer you expect their judgement to "
+        f"give (one of the criterion's values), `confidence` ({', '.join(CONFIDENCES)}) and "
+        "`reasons` (why the test bears on the criterion, and what judgement you expect). "
+        "Write a test for every criterion of a row, or leave the whole row blank if you "
+        "cannot. Use the answered rows, and their examples where they have them, to see how "
+        "this annotator tests each criterion. Do not edit the first four columns.")
+
+
 def questions_text(tab: Tab) -> str:
     """The questions file. Holds no date or run detail, so the same tab
     gives the same text: its fingerprint ties answers to it."""
@@ -210,23 +295,11 @@ def questions_text(tab: Tab) -> str:
     trailing = [c for c in TRAILING_COLUMNS if c in tab.header]
     answered = tab.examples()
     drafts = tab.to_draft()
+    title = "Draft answers" if tab.mode == ANSWERS else "Test sentences"
     out = [
-        f"# Draft answers: {get_display_name(tab.lang_id)}, "
-        f"{tab.class_name} / {tab.construction}",
+        f"# {title}: {get_display_name(tab.lang_id)}, {tab.class_name} / {tab.construction}",
         "",
-        "You are drafting answers for the annotator of this language, who will check "
-        f"every one. Fill in `{ANSWERS_FILE}` beside this file: for each line, `answer` "
-        "(one of the criterion's values below), `confidence` "
-        f"({', '.join(CONFIDENCES)}), `reasons` (a sentence or two: the test you applied, "
-        "with an example where it helps) and `sources` (what you relied on). Name a "
-        "reference in `sources` only if you have it in front of you in this session; never "
-        "cite a grammar, page or example from memory. Otherwise write what it really was: "
-        f"`Claude's knowledge of {get_display_name(tab.lang_id)}` or `constructed examples`. "
-        "Answer every criterion of a row, or "
-        "leave the whole row blank if you cannot: a row is written only when complete. "
-        "Answer from the definitions; use the answered rows to see how this annotator "
-        "applies them, not as a pattern to copy (answers already drafted by Claude are left "
-        "out of them). Do not edit the first four columns.",
+        _instructions(tab),
         "",
         f"## {tab.class_name}",
         "",
@@ -254,12 +327,13 @@ def questions_text(tab: Tab) -> str:
 
 
 def answers_template(tab: Tab, fingerprint: str) -> str:
+    columns = COLUMNS[tab.mode]
     buf = io.StringIO()
     w = csv.writer(buf, delimiter="\t", lineterminator="\n")
-    w.writerow(ANSWER_COLUMNS)
+    w.writerow(columns)
     for n, r in tab.to_draft():
         for c in tab.criteria:
-            w.writerow([fingerprint, n, tab.item(r), c, "", "", "", ""])
+            w.writerow([fingerprint, n, tab.item(r), c] + [""] * (len(columns) - len(_GIVEN)))
     return buf.getvalue()
 
 
@@ -299,20 +373,47 @@ def write_questions(tab: Tab, out: Path) -> Tuple[int, str]:
 class Draft:
     row: int
     item: str
-    answers: Dict[str, Tuple[str, str, str, str]]   # criterion: (answer, confidence, reasons, sources)
+    # criterion: {"answer", "confidence", "reasons", "sources", "test"}; in
+    # tests mode "answer" is Claude's expected answer (the log's only).
+    cells: Dict[str, Dict[str, str]]
+
+
+def _line_problem(tab: Tab, c: str, ln: dict) -> Tuple[Optional[str], Dict[str, str]]:
+    """What is wrong with one drafted line (None if nothing), and its cell."""
+    from .validate_coding import _ALWAYS_ALLOWED, _POSITION_NUMBER_PLACEHOLDER, _value_problem
+
+    answer_col = "answer" if tab.mode == ANSWERS else "expected"
+    val = ln[answer_col].strip().lower()
+    allowed = {v.lower() for v in tab.values.get(c) or []} | _ALWAYS_ALLOWED
+    if val not in allowed:
+        problem = _value_problem(val, allowed, _POSITION_NUMBER_PLACEHOLDER in allowed,
+                                 tab.lang_id)
+        if problem or not val:
+            return f"{answer_col} '{val}' — {problem or 'blank'}", {}
+    conf = ln["confidence"].strip().lower()
+    if conf not in CONFIDENCES:
+        return f"confidence must be one of {list(CONFIDENCES)}", {}
+    if not ln["reasons"].strip():
+        return "no reasons given", {}
+    test = ln.get("test", "").strip()
+    if tab.mode == TESTS and (EXAMPLE_SEPARATOR in test or "\n" in test):
+        return f"the test may not contain '{EXAMPLE_SEPARATOR}' or a line break", {}
+    return None, {"answer": val, "confidence": conf, "reasons": ln["reasons"].strip(),
+                  "sources": ln.get("sources", "").strip(), "test": test}
 
 
 def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]]:
     """(drafts to write, rows skipped with why, problems that stop everything).
 
-    The fingerprint must match today's questions; every answer must be a
-    value its criterion allows, with a confidence and reasons."""
-    from .validate_coding import _ALWAYS_ALLOWED, _POSITION_NUMBER_PLACEHOLDER, _value_problem
-
+    The fingerprint must match today's questions; every drafted line must
+    pass ``_line_problem``."""
+    columns = COLUMNS[tab.mode]
     reader = csv.DictReader(io.StringIO(text), delimiter="\t")
-    if tuple(reader.fieldnames or ()) != ANSWER_COLUMNS:
-        return [], [], [f"{ANSWERS_FILE} must have the columns {list(ANSWER_COLUMNS)}; "
-                        f"it has {reader.fieldnames}."]
+    if tuple(reader.fieldnames or ()) != columns:
+        other = [m for m in MODES if tuple(reader.fieldnames or ()) == COLUMNS[m]]
+        hint = f" (it is a {other[0]}-mode file: pass --mode {other[0]})" if other else ""
+        return [], [], [f"{ANSWERS_FILE} must have the columns {list(columns)}; "
+                        f"it has {reader.fieldnames}{hint}."]
     lines = list(reader)
     expected = file_door.fingerprint(questions_text(tab))
     stale = {ln["questions"] for ln in lines} - {expected}
@@ -331,6 +432,7 @@ def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]
             problems.append(f"row {ln['row']!r} is not a row number")
     drafts: List[Draft] = []
     skipped: List[str] = []
+    drafted = DRAFTED[tab.mode]
     for n, row_lines in sorted(by_row.items()):
         if n not in targets:
             problems.append(f"row {n} is not one of the rows to draft")
@@ -340,35 +442,24 @@ def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]
         if any(ln["item"] != tab.item(r) for ln in row_lines):
             problems.append(f"{label}: its item was edited in {ANSWERS_FILE}")
             continue
-        filled = [ln for ln in row_lines if ln["answer"].strip()]
+        filled = [ln for ln in row_lines if ln[drafted].strip()]
         if not filled:
             skipped.append(f"{label}: left blank")
             continue
         got = {ln["criterion"] for ln in filled}
         if got != set(tab.criteria):
-            skipped.append(f"{label}: not every criterion answered "
+            skipped.append(f"{label}: not every criterion drafted "
                            f"(missing {sorted(set(tab.criteria) - got)}), so not written")
             continue
-        answers = {}
+        cells = {}
         for ln in filled:
-            c, val = ln["criterion"], ln["answer"].strip().lower()
-            allowed = {v.lower() for v in tab.values.get(c) or []} | _ALWAYS_ALLOWED
-            if val not in allowed:
-                problem = _value_problem(val, allowed, _POSITION_NUMBER_PLACEHOLDER in allowed,
-                                         tab.lang_id)
-                if problem:
-                    problems.append(f"{label}, {c}: '{val}' — {problem}")
-                    continue
-            conf = ln["confidence"].strip().lower()
-            if conf not in CONFIDENCES:
-                problems.append(f"{label}, {c}: confidence must be one of {list(CONFIDENCES)}")
-                continue
-            if not ln["reasons"].strip():
-                problems.append(f"{label}, {c}: no reasons given")
-                continue
-            answers[c] = (val, conf, ln["reasons"].strip(), ln["sources"].strip())
-        if len(answers) == len(tab.criteria):
-            drafts.append(Draft(n, tab.item(r), answers))
+            problem, cell = _line_problem(tab, ln["criterion"], ln)
+            if problem:
+                problems.append(f"{label}, {ln['criterion']}: {problem}")
+            else:
+                cells[ln["criterion"]] = cell
+        if len(cells) == len(tab.criteria):
+            drafts.append(Draft(n, tab.item(r), cells))
     return drafts, skipped, problems
 
 
@@ -376,11 +467,27 @@ def source_mark(by: str, today: Optional[datetime.date] = None) -> str:
     return f"{CLAUDE_DRAFT_SOURCE_PREFIX} ({by}, {(today or datetime.date.today()).isoformat()})"
 
 
+def example_text(tab: Tab, d: Draft) -> str:
+    """The Example cell for a row's tests: the one test, or each criterion's
+    labelled and separated by the schema's example separator."""
+    if len(tab.criteria) == 1:
+        return d.cells[tab.criteria[0]]["test"]
+    return f"{EXAMPLE_SEPARATOR} ".join(f"{c}: {d.cells[c]['test']}" for c in tab.criteria)
+
+
+def written_cells(tab: Tab, d: Draft, mark: str) -> Dict[str, str]:
+    """What a drafted row puts in the sheet, column by column."""
+    if tab.mode == TESTS:
+        return {EXAMPLE_COLUMN: example_text(tab, d)}
+    cells = {c: d.cells[c]["answer"] for c in tab.criteria}
+    cells[SOURCE_COLUMN] = mark
+    return cells
+
+
 def live_check(tab: Tab, drafts: List[Draft], live: List[List[str]]) -> Tuple[List[Draft], List[str]]:
     """The drafts whose live row is still the same row and still blank."""
     header = live[0] if live else []
-    need = tab.ids + tab.criteria + [SOURCE_COLUMN]
-    absent = [c for c in need if c not in header]
+    absent = [c for c in tab.ids + tab.must_be_blank if c not in header]
     if absent:
         raise Refused(f"the live tab has no {absent} column; it no longer matches the local "
                       f"TSV. Run import-sheets, then the first step again.")
@@ -395,7 +502,7 @@ def live_check(tab: Tab, drafts: List[Draft], live: List[List[str]]) -> Tuple[Li
         if ITEM_SEPARATOR.join(cell(row, c) for c in tab.ids) != d.item:
             left.append(f"row {d.row} ({d.item}): the live row is now a different one; "
                         f"left alone")
-        elif any(cell(row, c) for c in tab.criteria + [SOURCE_COLUMN]):
+        elif any(cell(row, c) for c in tab.must_be_blank):
             left.append(f"row {d.row} ({d.item}): someone has filled it since; left alone")
         else:
             ok.append(d)
@@ -413,10 +520,11 @@ def log_text(old: Optional[str], tab: Tab, drafts: List[Draft], *, by: str, mode
         records = list(reader)
     for d in drafts:
         for c in tab.criteria:
-            answer, conf, reasons, sources = d.answers[c]
+            x = d.cells[c]
             records.append(dict(zip(LOG_COLUMNS, (
-                when, by, model, fingerprint, tab.class_name, tab.construction, str(d.row),
-                d.item, c, answer, conf, reasons, sources, ""))))
+                when, by, model, fingerprint, tab.mode, tab.class_name, tab.construction,
+                str(d.row), d.item, c, x["test"], x["answer"], x["confidence"], x["reasons"],
+                x["sources"], ""))))
     return file_door.tsv_text(LOG_COLUMNS, records)
 
 
@@ -450,15 +558,15 @@ def apply_answers(tab: Tab, answers_text: str, *, by: str, model: str, apply: bo
     col = {h: i for i, h in enumerate(live[0])}
     data = []
     for d in drafts:
-        cells = {c: d.answers[c][0] for c in tab.criteria}
-        cells[SOURCE_COLUMN] = mark
+        cells = written_cells(tab, d, mark)
         for name, value in cells.items():
             data.append({"range": f"{_quoted(ws.title)}!{rowcol_to_a1(d.row, col[name] + 1)}",
                          "values": [[value]]})
-        print(f"  row {d.row} ({d.item}): "
-              + ", ".join(f"{c}={d.answers[c][0]} ({d.answers[c][1]})" for c in tab.criteria))
+        print(f"  row {d.row} ({d.item}): " + "; ".join(f"{k}: {v}" for k, v in cells.items()))
+    what = (f"Source '{mark}'" if tab.mode == ANSWERS
+            else f"test sentences in {EXAMPLE_COLUMN}, answers left to the annotator")
     if not apply:
-        print(f"\nWould write {len(drafts)} row(s), Source '{mark}'. Nothing written; "
+        print(f"\nWould write {len(drafts)} row(s), {what}. Nothing written; "
               f"add --apply to write.")
         return len(drafts)
     if not drafts:
@@ -471,9 +579,9 @@ def apply_answers(tab: Tab, answers_text: str, *, by: str, model: str, apply: bo
                                      fingerprint=file_door.fingerprint(questions_text(tab)),
                                      when=when),
                     why=f"{len(drafts)} row(s) of {tab.class_name}/{tab.construction} "
-                        f"drafted by {model} for {by}")
-    print(f"\nWrote {len(drafts)} row(s) to {tab.class_name} / {tab.construction}, Source "
-          f"'{mark}', and logged them in {file_door.drafts(tab.lang_id).relpath}.")
+                        f"drafted ({tab.mode}) by {model} for {by}")
+    print(f"\nWrote {len(drafts)} row(s) to {tab.class_name} / {tab.construction}, {what}, "
+          f"and logged them in {file_door.drafts(tab.lang_id).relpath}.")
     return len(drafts)
 
 
@@ -483,17 +591,21 @@ def apply_answers(tab: Tab, answers_text: str, *, by: str, model: str, apply: bo
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        description="Claude drafts blank answers in one tab; the annotator checks them (#338).")
+        description="Claude drafts answers, or test sentences, in one tab; the annotator "
+                    "decides (#338).")
     ap.add_argument("--lang", required=True, metavar="LANG_ID")
     ap.add_argument("--class", required=True, dest="class_name", metavar="CLASS")
     ap.add_argument("--construction", required=True)
+    ap.add_argument("--mode", choices=MODES, default=ANSWERS,
+                    help="answers (Claude drafts the answers) or tests (Claude writes test "
+                         "sentences into Example; the annotator answers). Same in both steps.")
     step = ap.add_mutually_exclusive_group(required=True)
     step.add_argument("--out", type=Path, metavar="DIR",
                       help=f"step 1: write {QUESTIONS_FILE} and {ANSWERS_FILE} here "
                            f"(outside both repositories)")
     step.add_argument("--answers", type=Path, metavar="FILE",
                       help=f"step 2: the filled-in {ANSWERS_FILE}")
-    ap.add_argument("--model", help="step 2: the model ID of the Claude that answered")
+    ap.add_argument("--model", help="step 2: the model ID of the Claude that drafted")
     ap.add_argument("--by", help="step 2: who asked for the drafts (a name in people.yaml)")
     ap.add_argument("--apply", action="store_true",
                     help="step 2: write to the sheet and the drafts log")
@@ -504,18 +616,19 @@ def main(args: argparse.Namespace | None = None) -> None:
     if args is None:
         args = build_parser().parse_args()
     try:
-        tab = load_tab(args.lang, args.class_name, args.construction)
+        tab = load_tab(args.lang, args.class_name, args.construction, args.mode)
         if args.out:
             n, fp = write_questions(tab, args.out)
+            mode = f" --mode {args.mode}" if args.mode != ANSWERS else ""
             print(f"{n} row(s) to draft in {args.class_name} / {args.construction} "
-                  f"(questions {fp}).\nAnswer {args.out / ANSWERS_FILE} from "
+                  f"(questions {fp}).\nFill in {args.out / ANSWERS_FILE} from "
                   f"{args.out / QUESTIONS_FILE}, then run:\n"
                   f"  python -m coding draft-answers --lang {args.lang} --class "
-                  f"{args.class_name} --construction {args.construction} --answers "
+                  f"{args.class_name} --construction {args.construction}{mode} --answers "
                   f"{args.out / ANSWERS_FILE} --model MODEL_ID --by NAME")
             return
         if not args.model or not args.by:
-            raise Refused("step 2 needs --model (the answering Claude's model ID) and --by "
+            raise Refused("step 2 needs --model (the drafting Claude's model ID) and --by "
                           "(who asked, a name in people.yaml).")
         from .decisions import checked_names
         try:

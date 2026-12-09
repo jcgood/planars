@@ -51,17 +51,22 @@ def _live(doorway):
     return doorway.spreadsheet(sid).worksheet(TAB)
 
 
-def _fill(out: Path, rows: int, answer: str = "y") -> Path:
-    """Answer the first ``rows`` rows of answers.tsv; leave the rest blank."""
+def _fill(out: Path, rows: int, answer: str = "y", mode: str = da.ANSWERS,
+          test: str = "They did. | They did so.") -> Path:
+    """Draft the first ``rows`` rows of answers.tsv; leave the rest blank."""
     path = out / da.ANSWERS_FILE
     lines = list(csv.DictReader(io.StringIO(path.read_text()), delimiter="\t"))
     wanted = sorted({int(ln["row"]) for ln in lines})[:rows]
     for ln in lines:
         if int(ln["row"]) in wanted:
-            ln.update(answer=answer, confidence="medium", reasons="a test reason",
-                      sources="constructed examples")
+            if mode == da.ANSWERS:
+                ln.update(answer=answer, confidence="medium", reasons="a test reason",
+                          sources="constructed examples")
+            else:
+                ln.update(test=test, expected=answer, confidence="medium",
+                          reasons="a test reason")
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=da.ANSWER_COLUMNS, delimiter="\t", lineterminator="\n")
+    w = csv.DictWriter(buf, fieldnames=da.COLUMNS[mode], delimiter="\t", lineterminator="\n")
     w.writeheader()
     w.writerows(lines)
     path.write_text(buf.getvalue())
@@ -180,3 +185,49 @@ def test_claude_drafts_are_not_shown_as_the_annotators_examples():
     r = tab.examples()[0]
     r[tab.header.index(da.SOURCE_COLUMN)] = "Claude draft (Adam, 2026-10-27)"
     assert r not in tab.examples()
+
+
+# --- tests mode: Claude writes the test sentences, the annotator answers ---
+
+TEST_ARGS = ARGS + ["--mode", da.TESTS]
+
+
+def test_tests_mode_writes_only_the_example(env):
+    doorway, run, out = env
+    run(*TEST_ARGS, "--out", str(out))
+    assert "Test sentences" in (out / da.QUESTIONS_FILE).read_text()
+    tab = da.load_tab(LANG, CLS, TAB, da.TESTS)
+    first = tab.to_draft()[0][0]
+    run(*TEST_ARGS, "--answers", str(_fill(out, 1, answer="n", mode=da.TESTS)),
+        "--model", MODEL, "--by", BY, "--apply")
+    live = _live(doorway).get_all_values()
+    header, row = live[0], live[first - 1]
+    assert row[header.index(da.EXAMPLE_COLUMN)] == "They did. | They did so."
+    # The judgement and its source are the annotator's: left blank, no mark.
+    assert all(row[header.index(c)] == "" for c in tab.criteria)
+    assert row[header.index(da.SOURCE_COLUMN)] == ""
+    log = list(csv.DictReader(io.StringIO(file_door.read(file_door.drafts(LANG))), delimiter="\t"))
+    assert [(l["mode"], l["test"], l["answer"]) for l in log] == \
+        [(da.TESTS, "They did. | They did so.", "n")] * len(tab.criteria)
+
+
+def test_tests_mode_refuses_the_example_separator(env):
+    _, run, out = env
+    run(*TEST_ARGS, "--out", str(out))
+    with pytest.raises(SystemExit):
+        run(*TEST_ARGS, "--answers", str(_fill(out, 1, mode=da.TESTS, test="One; two.")),
+            "--model", MODEL, "--by", BY, "--apply")
+    assert file_door.read(file_door.drafts(LANG)) is None
+
+
+def test_an_answers_file_given_to_tests_mode_is_refused(env):
+    _, run, out = env
+    run(*ARGS, "--out", str(out))
+    with pytest.raises(SystemExit):
+        run(*TEST_ARGS, "--answers", str(_fill(out, 1)), "--model", MODEL, "--by", BY)
+
+
+def test_tests_mode_refuses_a_glossed_language(monkeypatch):
+    monkeypatch.setattr(da, "example_style", lambda lang: "glossed")
+    with pytest.raises(da.Refused, match="few-shot"):
+        da.load_tab(LANG, CLS, TAB, da.TESTS)

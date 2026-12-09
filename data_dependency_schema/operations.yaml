@@ -659,9 +659,11 @@
     answers and shows what it would write; with --apply it writes each
     complete row into the live tab (answer cells and Source, marked
     'Claude draft (NAME, DATE)') and one line per cell into the drafts log.
+    With --mode tests (a trial, unglossed languages only) Claude writes
+    test sentences instead, into Example only, and the annotator answers.
   side_effects:
     - "--out: writes questions.md and answers.tsv into DIR (refused inside either repository)"
-    - "--apply: writes answer cells and Source of wholly blank rows in one class sheet tab, through the Drive door"
+    - "--apply: writes answer cells and Source (or, with --mode tests, Example only) of wholly blank rows in one class sheet tab, through the Drive door"
     - "--apply: appends to coded_data/{lang}/records/drafts.tsv through the local-file door (archived, logged, committed and pushed in planars-data)"
   idempotent: true
   idempotency_note: >-

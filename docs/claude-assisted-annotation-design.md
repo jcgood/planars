@@ -131,7 +131,8 @@ columns of the element-row tabs, Claude drafts left out).**
 - 3% of answered rows (83 of 2,644) have an example. Almost no answer
   carries its evidence.
 
-**Proposed from these (not yet decided): test sentences, then judgement.**
+**Test sentences, then judgement (Jeff, 2026-12-08: built as a trial for
+Adam; `draft-answers --mode tests`).**
 Instead of drafting answers, Claude drafts the test for each row: the
 sentence or minimal pair that applies the criterion to that element (for
 phrasal_accent, the "shared | independent" pair the tab already uses). The
@@ -142,9 +143,18 @@ are not now: checking an answer against its own example (Claude reads
 both; nothing circular, since it is one cell's own evidence), a data
 release whose answers can be checked by a reader, and measuring how often
 annotators disagree with Claude's reading of a sentence rather than with
-its guess. For a language whose annotator is not a native speaker, the
-sentences come from the grammar instead, with references, and the same
-check applies. A small double-annotated sample (5% of rows, judged again
+its guess. **It does not scale as built (Jeff, 2026-12-08).** Claude can write good
+test sentences only where it knows the language well and where an example
+needs no gloss or translation: English. For most languages the project
+will take in, it cannot produce correct sentences, glosses or
+translations on its own, so tests mode refuses any language whose examples
+are glossed. Those need **few-shot drafting**: the annotator (or a
+grammar, with references) supplies a handful of glossed, judged examples
+per construction, and Claude adapts them, swapping in the row's element,
+rather than inventing sentences; the annotator then judges each adapted
+sentence as before, and the measured agreement says per language and
+criterion whether the adapted sentences can be trusted. Designing that is
+the step after the English trial. A small double-annotated sample (5% of rows, judged again
 weeks later or by a second linguist) gives the human agreement every other
 measure is compared with.
 
@@ -219,11 +229,17 @@ How it fits the rest:
   (118), the three coreference pair tabs (38 each) and
   `phrasal_accent/general` (853). The last has no answered row that is not
   a Claude draft, so its questions show no examples of Adam's own.
+- **`--mode tests`: built as a trial for Adam** (2026-12-08): Claude's
+  test sentences go into Example, the answers and Source stay blank for
+  him, and Claude's expected answer goes only into the log. English only
+  (unglossed examples); English `proform/vp_ellipsis` has 115 rows for it.
 - **Next pieces, in order:** (a) on import, compare each drafted cell with
   the annotator's answer and fill the log's `review` column (accepted,
   corrected, unchecked); (b) the questions show the class's other
   constructions' answers for the same element; (c) agreement per
-  criterion from (a); (d) Adam's 1,415 drafts into the log (design item 6).
+  criterion from (a); (d) Adam's 1,415 drafts into the log (design item 6);
+  (e) after the trial, few-shot test sentences for glossed languages
+  (above); (f) checking each answer against its own example.
 
 ## Open with Jeff
 

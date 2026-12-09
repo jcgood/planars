@@ -27,7 +27,9 @@ Point him there rather than recapping it here.
 **First: Claude-assisted annotation and the annotation checker** (#338,
 `docs/claude-assisted-annotation-design.md`, whose "State" and "Open with
 Jeff" are current). Built: the checker's breaks in a span (prints in
-`validate-coding`) and `draft-answers` for element-row and pair-row tabs. Next: the
+`validate-coding`) and `draft-answers` for element-row and pair-row tabs,
+with `--mode tests` (Claude writes test sentences, the annotator judges)
+as a trial for Adam on English. Next: the
 doc's "State" lists the drafting pieces in order, starting with the
 import-time accepted/corrected record; how the checker's flags reach
 annotators waits on Jeff (#338).
