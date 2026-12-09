@@ -102,6 +102,41 @@ What it looks at, from cheapest to most involved:
    disagrees, flag it. Its measured agreement (above) says how much
    weight that deserves per criterion.
 
+**What the checker must never use (Jeff and Claude, 2026-12-08).** Any
+measure that relates one diagnostic's span to another's (nesting,
+convergence, agreement between classes) is what the project's three
+hypotheses are about. Flagging a deviation from nesting or convergence as a
+likely error would push annotators toward the tree hypothesis and
+make the data confirm it. The checker looks at one diagnostic at a time:
+holes in its span, its answers against the same criterion elsewhere, its
+span against the same kind of test in other languages. Check 2's "the same
+element in the class's other constructions" is at the edge of this rule:
+constructions of one class can legitimately differ, so its flags must say
+so and carry less weight.
+
+**A cross-linguistic reference from the CCDB (check 3, before we have
+several languages of our own).** CCDB records one span per test, not
+per-element answers: 463 tests over 21 planar structures, each with its
+type (`Abstract_Type`: ciscategorial.selection, free.occurrence,
+noninterruption, nonpermutability, proform, segmental, suprasegmental,
+recursion.based, deviations ...), its edges and size relative to the
+planar, its distance from the root, and whether it is a minimal or maximal
+version. That is too little, and at the wrong grain, to train a classifier
+that predicts cells (about 20 tests per language, a few per type). What it
+does support is a reference distribution: for each of our derived spans,
+where it falls among CCDB spans of the same type (size relative to the
+planar, edges counted from the root), flagging only spans outside
+everything CCDB has seen and naming the cells that set the unusual edge.
+Caveats it must carry: CCDB is languages of the Americas, mostly
+polysynthetic, so an analytic language like English will look unusual
+without being wrong; relative size depends on how finely each planar is
+cut; "unusual" is never "wrong". Which CCDB type matches which of our
+classes is a linguistic call for Adam (most are obvious; recursion.based
+against subspanrepetition, and the minimal/maximal pairs against our
+strict/loose and partial/complete spans, are not). A cell-level classifier
+becomes possible once our own languages, annotated per element, number
+enough to learn from (the planned 30–40).
+
 How it fits the rest:
 
 - It is part of `validate-coding`, as advisory "worth a second look"
@@ -155,7 +190,9 @@ How it fits the rest:
    Status tab, or a line in the `needs-fixing` issue. The hit/false-alarm
    record is built with whichever is chosen, since it compares what was
    flagged with what changed on the next import.
-2. **What comes after breaks in a span:** checks 2 and 4 next (3 once
+2. **Which CCDB type matches which class** (for check 3's reference;
+   Adam's call, then Jeff's go-ahead to build it).
+3. **What comes after breaks in a span:** checks 2 and 4 next (3 once
    there are several languages), or wait for span breaks' hit/false-alarm
    record first. Claude recommended waiting: check 4 needs the agreement
    record the deferred drafting command produces, and check 2 on one
