@@ -83,6 +83,9 @@ NOT_THROUGH_THE_DOOR: Dict[Site, str] = {
         "not in planars-data: sync-overleaf's temporary clone of the Overleaf project",
     ("sync_overleaf.py", "_push", "write_bytes"):
         "not in planars-data: sync-overleaf's temporary clone of the Overleaf project",
+    ("draft_answers.py", "write_questions", "write_text"):
+        "not in planars-data: the questions and answers files for Claude (--out, refused "
+        "inside either repository)",
     ("validation_report.py", "main", "write_text"):
         "not in planars-data: the issue body file the workflow asked for (--out)",
     # export-release stages the release in a temporary folder and copies it

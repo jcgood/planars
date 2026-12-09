@@ -20,11 +20,17 @@ units 1–20; don't answer from this table alone.
 
 ## Now
 
+**What waits on Jeff is `gh issue list --label Jeff`** (since 2026-12-08:
+#338's open questions, #339 Zenodo publishing, #340 laminar ramps, #70).
+Point him there rather than recapping it here.
+
 **First: Claude-assisted annotation and the annotation checker** (#338,
 `docs/claude-assisted-annotation-design.md`, whose "State" and "Open with
-Jeff" are current). The checker's breaks in a span is built and prints
-in `validate-coding`; next is how its flags reach annotators, once Jeff
-answers the doc's "Open with Jeff".
+Jeff" are current). Built: the checker's breaks in a span (prints in
+`validate-coding`) and `draft-answers` for element-row tabs. Next: the
+doc's "State" lists the drafting pieces in order, starting with the
+import-time accepted/corrected record; how the checker's flags reach
+annotators waits on Jeff (#338).
 
 **Also: the Zenodo progress report** (waiting on Jeff to publish) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
@@ -63,8 +69,8 @@ Don't add a new test before he answers.
 **Then:** package charts for the three modules (progress doc, step 2; they
 are in the bundle and the weekly run since 2026-11-25). Only the resolution
 test waits on English's word (#335, Jeff and Adam).
-Chichewa: Jeff to confirm the proposed answers to #70's four questions
-before they are posted there.
+Chichewa: #70's four questions need answers redrafted (the earlier draft
+was never saved), for Jeff to confirm before posting.
 
 | Plan | Owner of its state | Where it stands | Next | Waiting on |
 |---|---|---|---|---|
@@ -77,7 +83,7 @@ before they are posted there.
 | Biuniqueness deviations | #254 (body checklist, 2026-10-11 design comment) | built, on English | — | Adam: span/type review, morphs tab, #298 |
 | CCDB charts across languages | `NonCollaborative/docs/CROSS_LANGUAGE_PROGRESS.md` (plan `PLAN_cross_language_charts.md`) | built 2026-09-23 | freeze references for the charts kept; write "what they show" | Jeff's cuts |
 | Progress report on Zenodo (English) | `docs/zenodo-report-plan.md` | everything built; the report volume has every part, all prose drafted by Claude, marked (2026-11-26); Zenodo's GitHub link on | drafts on Zenodo, DOIs reserved, then publish | Jeff: the Zenodo drafts (or a token) and publishing |
-| Claude-assisted annotation and an annotation checker | `docs/claude-assisted-annotation-design.md`, #338 | checker's breaks in a span built 2026-12-08; drafting command deferred (decided) | how flags reach annotators | Jeff: the doc's "Open with Jeff" |
+| Claude-assisted annotation and an annotation checker | `docs/claude-assisted-annotation-design.md`, #338 | span-break check and `draft-answers` (element rows) built 2026-12-08 | the accepted/corrected record on import | Jeff: the doc's "Open with Jeff" |
 | Bundle storage | #333 | full bundles in planars-data for now | move before a third language gets weekly runs | — |
 
 Daily: check the refresh and Sheet validation are green, and any open

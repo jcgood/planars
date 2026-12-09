@@ -52,6 +52,7 @@ _COMMANDS = {
     "update-sheets":               "coding.update_sheets",
     "import-sheets":               "coding.import_sheets",
     "validate-coding":             "coding.validate_coding",
+    "draft-answers":               "coding.draft_answers",
     "validation-report":           "coding.validation_report",
     "restructure-sheets":          "coding.restructure_sheets",
     "check-codebook":              "coding.check_codebook",

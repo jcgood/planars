@@ -106,7 +106,7 @@ All are free text and are never checked.
 
 The chapters written from the annotation print these as glossed examples. A cell whose number of entries doesn't match Example's is printed without its gloss and translation.
 
-**Source** — Page or section references for a published description (`§4.3`, `p. 217`, `Table 6.2`), so anyone can check a decision later without re-reading the whole grammar. If an AI assistant (such as Claude) drafted an answer for you, start its Source with `Claude draft`, e.g. `Claude draft (your name, date)`, and replace that with your own source once you have checked the answer. Answers still marked this way are counted in the chapters, and a published data release includes them with the mark and says how many there are.
+**Source** — Page or section references for a published description (`§4.3`, `p. 217`, `Table 6.2`), so anyone can check a decision later without re-reading the whole grammar. If you want Claude to draft answers, ask the coordinator (or, if your Claude runs the project's commands, have it use `draft-answers`) rather than letting Claude edit the sheet directly: the command fills only blank rows, marks each with `Claude draft (your name, date)` in Source and keeps a record of what Claude said and why. Claude drafts; you decide. Check each drafted answer and replace the mark with your own source. If an answer was drafted some other way, mark its Source the same way yourself. Answers still marked this way are counted in the chapters, and a published data release includes them with the mark and says how many there are.
 
 **Comments** — Only for things the coordinator should see:
 - a question

@@ -122,13 +122,29 @@ How it fits the rest:
 1. **Drafts land in the real tab**, marked in Source (as Adam's are); the
    accepted/corrected record keeps it honest.
 2. **The drafting command is built before the next annotator starts or
-   the next large Claude-assisted fill**, whichever comes first.
+   the next large Claude-assisted fill**, whichever comes first (Jeff
+   then asked for it to start straight away).
+3. **The Claude that answers is the session's** (the Claude Code session
+   running the command), not an API call: no key, no new bill, nothing
+   sent anywhere new. So calibration and repeated runs need a session
+   each, not a loop.
 
 ## State
 
 - **Breaks in a span: built** (2026-12-08; `coding/annotation_checks.py`,
   whose docstring has the rule). `validate-coding` prints its lines; they
   reach no annotator yet. On English: 14 positions across 6 classes.
+- **`draft-answers`: built for element-row tabs** (2026-12-08;
+  `coding/draft_answers.py`, whose docstring has the steps and rules):
+  questions to a folder, answers checked, whole blank rows written with
+  the Source mark, one line per cell in `records/drafts.tsv`. Not yet run
+  live. English's only tab with blank rows is `proform/vp_ellipsis` (118).
+- **Next pieces, in order:** (a) on import, compare each drafted cell with
+  the annotator's answer and fill the log's `review` column (accepted,
+  corrected, unchecked); (b) pair-row tabs (where Adam's drafts are);
+  (c) the questions show the class's other constructions' answers for the
+  same element; (d) agreement per criterion from (a); (e) Adam's 1,415
+  drafts into the log (design item 6).
 
 ## Open with Jeff
 

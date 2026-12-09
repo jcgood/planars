@@ -86,6 +86,8 @@ the notes Doc's text (``notes_text``, by check-notes) and the Drive comment
 threads on the language's files (``drive_comments``, by check-comments).
 Archived and logged like the data files. Only the command that writes a
 record reads it (check-notes and check-comments, to tell what is new).
+Beside them, the log of answers Claude drafted into the sheets
+(``drafts``, by draft-answers; #338), which no Google file holds either.
 
 **Decisions** (unit 16e; plain-record-design § 4): the language's decision
 log, ``{lang}/decisions.tsv`` (``decisions``), beside its change log; its
@@ -192,6 +194,7 @@ PROPOSAL_SHEET_COPY = "proposal_sheet_copy"
 NOTES_TEXT = "notes_text"
 DRIVE_COMMENTS = "drive_comments"
 DECISIONS = "decisions"
+DRAFTS = "drafts"
 
 # A language folder's layout is planars.layout's (SETUP_FOLDER,
 # ARCHIVE_FOLDER, RECORDS_FOLDER): the records folder holds copies of what
@@ -243,6 +246,11 @@ KINDS: Dict[str, Dict[str, object]] = {
     # by record-decision and accept-proposal (coding/decisions.py).
     DECISIONS:        {"parts": (), "name": lambda f: "decisions.tsv", "folder": "",
                        "what": "the language's decision log"},
+    # Every answer Claude drafted into a class sheet, with who asked, the
+    # model, its reasons and confidence (draft-answers, #338).
+    DRAFTS:           {"parts": (), "name": lambda f: "drafts.tsv",
+                       "folder": RECORDS_FOLDER,
+                       "what": "the log of answers Claude drafted"},
 }
 # The files a person edits; every other kind is built from something else.
 SOURCES: FrozenSet[str] = frozenset({PLANAR, DIAGNOSTICS_YAML})
@@ -348,6 +356,10 @@ def drive_comments(lang_id: str) -> LocalFile:
 
 def decisions(lang_id: str) -> LocalFile:
     return LocalFile(DECISIONS, lang_id)
+
+
+def drafts(lang_id: str) -> LocalFile:
+    return LocalFile(DRAFTS, lang_id)
 
 
 def language_ids() -> List[str]:
