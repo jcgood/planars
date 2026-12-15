@@ -269,8 +269,19 @@ build.
    2eaa722e, the commit the software zip archives (2026-12-15, Jeff's OK
    after Adam's; the dataset's README installs the code at that tag; a tag
    is not a GitHub release, so Zenodo makes no record of it).
-6. Publish (Jeff, on Zenodo: software, then dataset, then report); DOIs into `CITATION.cff`, the README and the dataset's
-   `CITATION.cff`.
+6. Published 2026-12-15 (Jeff, on Zenodo: software, then dataset, then
+   report). All-versions DOIs: software 10.5281/zenodo.24591735, dataset
+   .24591737, report .24591739. The DOIs are in `CITATION.cff` and the
+   README; the dataset's own `CITATION.cff` is inside the published
+   record, which can't change, so it gets its DOI with its next version.
+   The rebuild check on the dataset downloaded from Zenodo passes (2,407
+   values) with the current code, but **crashed with the released code
+   (v0.1.0a87)** for anyone without planars-data, which is everyone who
+   downloads it; fixed in e1013e13 and tested. The published dataset's
+   README tells readers to run it at v0.1.0a87, so as published the check
+   it describes doesn't run for them. What to do about that (a new
+   software version on Zenodo, a note on the record pages, or wait for the
+   next report) is Jeff's call (#339).
 
 ## Open with Jeff and Adam
 

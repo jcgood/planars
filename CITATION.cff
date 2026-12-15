@@ -15,6 +15,19 @@ authors:
 # pyproject.toml's version and went stale (0.1.0a19 against 0.1.0a71,
 # 2026-11-25). Zenodo's GitHub link records both from the release tag.
 url: "https://github.com/jcgood/planars"
+# Zenodo's DOI for every version of the software (the concept DOI); each
+# version has its own as well, listed below.
+doi: "10.5281/zenodo.24591735"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24591736"
+    description: "Version 0.1.0a87, archived with the November 2026 progress report"
+  - type: doi
+    value: "10.5281/zenodo.24591738"
+    description: "English [stan1293] dataset 0.0.1, made with this software"
+  - type: doi
+    value: "10.5281/zenodo.24591740"
+    description: "Progress report, November 2026, documenting this software"
 license: MIT
 repository-code: "https://github.com/jcgood/planars"
 abstract: >

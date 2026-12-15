@@ -45,9 +45,17 @@ For diagnostic criterion definitions and span rules, see `schemas/diagnostic_cri
 
 **Citing the planars toolkit:**
 
-> Good, Jeff & Adam J. R. Tallman. 2026. *planars*: A Python toolkit for deriving morphosyntactic constituency spans from annotated planar structures (version 0.1.0a19). GitHub repository. https://github.com/jcgood/planars
+> Good, Jeff & Adam J. R. Tallman. 2026. *planars*: A Python toolkit for deriving morphosyntactic constituency spans from annotated planar structures (version 0.1.0a87). Zenodo. doi:[10.5281/zenodo.24591736](https://doi.org/10.5281/zenodo.24591736)
 
-A `CITATION.cff` file is included in the repository root for citation manager import. A Zenodo DOI will be added when the repository is formally archived at release. The archived copy leaves out `NonCollaborative/` (Jeff's working area, including Chichewa results coded under an older system), so the tests that read it skip there.
+To cite whichever version is newest, use the DOI for all versions, [10.5281/zenodo.24591735](https://doi.org/10.5281/zenodo.24591735). A `CITATION.cff` file is included in the repository root for citation manager import.
+
+**Released with it (November 2026):**
+
+> Good, Jeff & Adam J. R. Tallman. 2026. Report of the constituency typology project (November 2026). Zenodo. doi:[10.5281/zenodo.24591740](https://doi.org/10.5281/zenodo.24591740)
+
+> Tallman, Adam J. R. & Jeff Good. 2026. English [stan1293]: planars constituency annotation (version 0.0.1). Zenodo. doi:[10.5281/zenodo.24591738](https://doi.org/10.5281/zenodo.24591738)
+
+The archived copy of the software leaves out `NonCollaborative/` (Jeff's working area, including Chichewa results coded under an older system), so the tests that read it skip there.
 
 **Citing the underlying theoretical framework:**
 
