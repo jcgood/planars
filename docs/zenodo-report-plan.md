@@ -279,9 +279,14 @@ build.
    (v0.1.0a87)** for anyone without planars-data, which is everyone who
    downloads it; fixed in e1013e13 and tested. The published dataset's
    README tells readers to run it at v0.1.0a87, so as published the check
-   it describes doesn't run for them. What to do about that (a new
-   software version on Zenodo, a note on the record pages, or wait for the
-   next report) is Jeff's call (#339).
+   it describes doesn't run for them. Jeff chose a new software version
+   (2026-12-15): tag `v0.1.0a88` pushed; a new-version draft of the
+   software record, 10.5281/zenodo.25251177 (id 25251177), under the same
+   all-versions DOI, its description saying what it fixes; and the
+   dataset record opened for an edit whose description now points to
+   0.1.0a88 for the rebuild check. Both made through the deposit API by a
+   one-off script (not a GitHub release, which Zenodo's GitHub link would
+   file as a separate software record); both wait on Jeff's Publish.
 
 ## Open with Jeff and Adam
 
