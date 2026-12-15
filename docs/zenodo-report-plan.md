@@ -265,10 +265,10 @@ build.
    Report and data are CC0; each zip and the PDF carry a distinctive name
    (`planars-0.1.0a87.zip`, `planars-stan1293-dataset-0.0.1.zip`,
    `planars-report-2026-11.pdf`); README.md and CITATION.cff sit beside
-   each zip for the record page. Before publishing: tag `v0.1.0a87` at
-   2eaa722e, the commit the software zip archives (the dataset's README
-   installs the code at that tag; a tag is not a GitHub release, so Zenodo makes no
-   record of it).
+   each zip for the record page. Tag `v0.1.0a87` made and pushed at
+   2eaa722e, the commit the software zip archives (2026-12-15, Jeff's OK
+   after Adam's; the dataset's README installs the code at that tag; a tag
+   is not a GitHub release, so Zenodo makes no record of it).
 6. Publish (Jeff, on Zenodo: software, then dataset, then report); DOIs into `CITATION.cff`, the README and the dataset's
    `CITATION.cff`.
 
