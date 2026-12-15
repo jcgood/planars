@@ -141,6 +141,11 @@ def test_the_spans_derive_again_from_the_release(reads_english, tmp_path, monkey
     released = tex.values_tex(pinned.values, "")
     (tmp_path / "values.tex").write_text(released, encoding="utf-8")
     assert rebuild_check.differences(tex.read_values_tex(released), rebuild_check.rebuilt_values(out)) == []
+    # Someone who downloads the dataset has no planars-data: the rebuild must
+    # not look for the language's files there (it crashed so, 2026-12-15).
+    with monkeypatch.context() as m:
+        m.setattr(pl, "planar_file", lambda lang_id: tmp_path / "no-planars-data" / f"planar_{lang_id}.tsv")
+        assert rebuild_check.differences(tex.read_values_tex(released), rebuild_check.rebuilt_values(out)) == []
     assert set(cd.release_data(out).bundles) == set(pinned.bundles)
     assert any(k.startswith("stan1293.analysis.") for k in pinned.values), sorted(pinned.bundles)
     rebuild_check.main(["--release", str(out), "--values", str(tmp_path / "values.tex")])  # no exit: all match

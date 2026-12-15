@@ -392,8 +392,12 @@ def _analysis(lang_id: str, root: Path, chapter: ChapterData, folders=bundle_fol
     planar_text = (root / "coded_data" / lang_id / "lang_setup" / f"planar_{lang_id}.tsv").read_text(encoding="utf-8")
     not_drawn, other_data, without_tests = [], {}, {}
     rows = []
-    for dataset in _pl.dataset_names(lang_id):
-        _lang, grouping, selection = _pl.parse_dataset(dataset)
+    # Loop over the groupings and selections themselves rather than parsing
+    # dataset names back: parse_dataset also asks whether the language's
+    # planar file is in the local planars-data, which a released dataset
+    # (release_data, rebuilt by someone without planars-data) doesn't have.
+    for grouping, selection in [(g, s) for g in _pl.GROUPINGS_BY for s in _pl.SELECTIONS]:
+        dataset = _pl.dataset_name(lang_id, grouping, selection)
         domains_text = _pl.domains_frame(_pl.select(table, selection), grouping).to_csv(sep="\t", index=False)
         folder, drawn_elsewhere = None, None
         for candidate in folders(lang_id, dataset):
