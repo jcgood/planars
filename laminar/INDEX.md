@@ -494,11 +494,12 @@ with `groups` for the two-bundle variant — from a bundle exported with
   stop at 22.
 - **`--root-position N`**: the root position, for a planar table that
   doesn't mark it with `Elements` = `root` (no CCDB table does).
-- **`--groupings {chichewa,ccdb}`**: which named domain-type bundle/filter
-  set to analyse with (`planars_groupings.py`) — `chichewa` (default,
-  nyan1308's phonology-like/syntax-like bundles and `no_tono` filter) or
-  `ccdb` (CCDB structures' single morphosyntactic+indeterminate bundle, no
-  filters)
+- **`--groupings {chichewa,ccdb,planars_types,planars_classes}`**: which named
+  domain-type bundle/filter set to analyse with (`planars_groupings.py`) —
+  `chichewa` (default, nyan1308's phonology-like/syntax-like bundles and
+  `no_tono` filter), `ccdb` (CCDB structures' single
+  morphosyntactic+indeterminate bundle, no filters), or, for a language
+  annotated through planars, `planars_types` / `planars_classes`
 - **`--planar-type`, `--language-name`, `--forest-axis`**: chart-title
   wording and where each per-domain-type forest's axis stops. A CCDB
   structure sets all of these itself via `python -m laminar charts` below,

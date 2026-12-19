@@ -279,7 +279,7 @@ def export_tree_counts(domain_file: Path, domains_dir: Path, data_dir: Path, bun
     """Write tree_counts.tsv: the numbers behind the tree-count bar charts.
 
     Calls laminar_tree_counts.collect_counts() and collect_bundle_counts()
-    unchanged (docs/PLAN_planarsviz_library.md section 4.3), so the four
+    unchanged (NonCollaborative/docs/PLAN_planarsviz_library.md section 4.3), so the four
     count columns equal that script's <dataset>_tree_counts.tsv. Types and
     bundles are planars_groupings.observed_groups()'s, as everywhere. Added
     columns: kind (all / class / bundle), label (the bar label: the type
@@ -338,7 +338,7 @@ def export_fragmentation_test(inputs: PermutationInputs, n_permutations: int, se
     reproduces that -- and it is the difference between 227 rows and
     n_permutations x groups, which for nyan1308 at 5000 draws would be 40,000
     rows and a file nearly twice the size of the whole rest of the bundle.
-    Decision recorded in docs/PLANARSVIZ_LIBRARY_PROGRESS.md, 2026-09-20.
+    Decision recorded in NonCollaborative/docs/PLANARSVIZ_LIBRARY_PROGRESS.md, 2026-09-20.
 
     Not run unless asked: at 5000 draws this takes about four minutes against
     the 1.6 seconds the rest of the export costs, so it sits behind
@@ -733,7 +733,7 @@ def export_boundary_strength(domain_file: Path, domains_dir: Path, target_dir: P
     """Write boundary_strength.tsv for the full data or one subset analysis.
 
     Calls boundary_strength.compute_boundary_strength() unchanged
-    (docs/PLAN_planarsviz_library.md section 4.3), so the columns and values
+    (NonCollaborative/docs/PLAN_planarsviz_library.md section 4.3), so the columns and values
     equal that script's nyan1308_boundary_strength.tsv -- and, for
     subsets/no_tono, the committed nyan1308_boundary_strength_no_tono.tsv,
     which is the same four domain types (checked 2026-09-15). One row per
@@ -820,7 +820,7 @@ def capped_draw_order(members: list[int], families, cap: int) -> list[int]:
     Recovered 2026-09-14 from laminar_conflict_groups.r (its generator was
     never committed; the script is archived in
     OlderFiles/planarsviz_superseded/results/, and
-    docs/PLAN_planarsviz_library.md section 4.1 covers it). A group
+    NonCollaborative/docs/PLAN_planarsviz_library.md section 4.1 covers it). A group
     no larger than the cap is drawn whole, in family order. A larger group is
     seeded by greedy coverage -- repeatedly the member adding the most spans
     not yet shown, ties to the lower family number, until every span in the

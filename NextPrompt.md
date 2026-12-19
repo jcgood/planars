@@ -52,10 +52,6 @@ note on the dataset record wait on Jeff's Publish (#339; plan phase 6). Claude
 never presses Publish. Who did what is counted up
 to the end of the day of English's pin (2026-11-08): moving the pin
 recounts it, which needs a full clone and GitHub.
-**Check the first weekly run after 2026-11-25** (Sunday
-2026-11-29): every dataset re-analyses once, with the tests side by side;
-English `types_all` should take about two hours, not four (progress doc,
-"Domain support and resolution"). They wait on no open question.
 Zenodo's GitHub link is now on for this repository: **do not make a GitHub
 release**, since each one publishes a permanent DOI. The plan's open
 questions were all settled with Jeff on 2026-11-26 (its "Decided").

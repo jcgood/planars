@@ -54,8 +54,8 @@ fetch; uncommitted code that produces results is refused by
 export-release's stamp check); when the volume's folder in planars-data
 has uncommitted changes; when a language chapter is not built, or was
 built with other code than this checkout's (rebuild the volume); when the
-volume has no ``abstract``, a language no licence or release version, or a person named as
-author is not in ``CITATION.cff``; and whenever export-release refuses.
+volume has no ``abstract`` or ``file_name``, a language no licence or release version, or a
+person named as author is not in ``CITATION.cff``; and whenever export-release refuses.
 """
 
 from __future__ import annotations

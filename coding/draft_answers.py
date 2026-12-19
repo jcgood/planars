@@ -20,7 +20,8 @@ everything it drafted in a log. Two kinds of help (``--mode``):
   examples are unglossed (``TESTS_STYLES``: English): for any other,
   Claude would also have to gloss and translate, which it cannot do
   reliably for most languages; those need examples it adapts from ones the
-  annotator or a grammar supplies (few-shot; the design doc's "Next").
+  annotator or a grammar supplies (few-shot; the design doc's "State",
+  "Next pieces").
 
 Two steps, both run by a Claude Code session (the coordinator's, or an
 annotator's own Claude); the session's Claude is the one that drafts
