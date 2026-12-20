@@ -23,6 +23,9 @@ identifiers:
     value: "10.5281/zenodo.24591736"
     description: "Version 0.1.0a87, archived with the November 2026 progress report"
   - type: doi
+    value: "10.5281/zenodo.25251177"
+    description: "Version 0.1.0a88, which fixes the dataset's rebuild check"
+  - type: doi
     value: "10.5281/zenodo.24591738"
     description: "English [stan1293] dataset 0.0.1, made with this software"
   - type: doi

@@ -47,7 +47,7 @@ For diagnostic criterion definitions and span rules, see `schemas/diagnostic_cri
 
 > Good, Jeff & Adam J. R. Tallman. 2026. *planars*: A Python toolkit for deriving morphosyntactic constituency spans from annotated planar structures (version 0.1.0a87). Zenodo. doi:[10.5281/zenodo.24591736](https://doi.org/10.5281/zenodo.24591736)
 
-To cite whichever version is newest, use the DOI for all versions, [10.5281/zenodo.24591735](https://doi.org/10.5281/zenodo.24591735). A `CITATION.cff` file is included in the repository root for citation manager import.
+Version 0.1.0a88 (doi:[10.5281/zenodo.25251177](https://doi.org/10.5281/zenodo.25251177)) fixes the English dataset's rebuild check for anyone without the project's private data; use it to rerun that check. To cite whichever version is newest, use the DOI for all versions, [10.5281/zenodo.24591735](https://doi.org/10.5281/zenodo.24591735). A `CITATION.cff` file is included in the repository root for citation manager import.
 
 **Released with it (November 2026):**
 

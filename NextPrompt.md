@@ -21,7 +21,7 @@ units 1–20; don't answer from this table alone.
 ## Now
 
 **What waits on Jeff is `gh issue list --label Jeff`** (since 2026-12-08:
-#338's open questions, #339 Zenodo publishing, #340 laminar ramps, #70).
+#338's open questions, #340 laminar ramps, #70).
 Point him there rather than recapping it here.
 
 **First: Claude-assisted annotation and the annotation checker** (#338,
@@ -34,7 +34,7 @@ doc's "State" lists the drafting pieces in order, starting with the
 import-time accepted/corrected record; how the checker's flags reach
 annotators waits on Jeff (#338).
 
-**Also: the Zenodo progress report** (waiting on Jeff to publish) (`docs/zenodo-report-plan.md`).
+**Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
 (`.papers/report/`) has every part since 2026-11-26 (summary, intro,
 method, who did what, English, results, status and limits, next steps;
@@ -47,9 +47,8 @@ point is change-log line 59 (set 2026-11-26; the report's pin already).
 No sandbox run (Jeff, 2026-11-26). The three Zenodo drafts are made
 and filled, DOIs reserved and printed in the report (2026-11-27; plan
 phase 5a has the DOIs and ids). **Published 2026-12-15** (plan phase
-6). Open: software 0.1.0a88 (fixes the dataset's rebuild check) and a
-note on the dataset record wait on Jeff's Publish (#339; plan phase 6). Claude
-never presses Publish. Who did what is counted up
+6), with software 0.1.0a88 (fixes the dataset's rebuild check) and the
+dataset record's note the same day; #339 closed. Claude never presses Publish. Who did what is counted up
 to the end of the day of English's pin (2026-11-08): moving the pin
 recounts it, which needs a full clone and GitHub.
 Zenodo's GitHub link is now on for this repository: **do not make a GitHub
@@ -81,7 +80,7 @@ was never saved), for Jeff to confirm before posting.
 | Adam's English requests | #318 (and #322, #319, #314) | (a)–(d), (f), item 6 done | build the impossible-pairs plan (point 8) once he agrees | Adam: point 8, the (b) questions, (e) construction descriptions |
 | Biuniqueness deviations | #254 (body checklist, 2026-10-11 design comment) | built, on English | — | Adam: span/type review, morphs tab, #298 |
 | CCDB charts across languages | `NonCollaborative/docs/CROSS_LANGUAGE_PROGRESS.md` (plan `PLAN_cross_language_charts.md`) | built 2026-09-23 | freeze references for the charts kept; write "what they show" | Jeff's cuts |
-| Progress report on Zenodo (English) | `docs/zenodo-report-plan.md` | published 2026-12-15 (software, dataset, report) | publish software 0.1.0a88 and the dataset record's note | Jeff (#339) |
+| Progress report on Zenodo (English) | `docs/zenodo-report-plan.md` | published 2026-12-15 (software 0.1.0a87 and 0.1.0a88, dataset, report) | the next report's version, when there is one | — |
 | Claude-assisted annotation and an annotation checker | `docs/claude-assisted-annotation-design.md`, #338 | span-break check and `draft-answers` (element and pair rows) built 2026-12-08 | the accepted/corrected record on import | Jeff: the doc's "Open with Jeff" |
 | Bundle storage | #333 | full bundles in planars-data for now | move before a third language gets weekly runs | — |
 

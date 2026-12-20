@@ -286,7 +286,8 @@ build.
    dataset record opened for an edit whose description now points to
    0.1.0a88 for the rebuild check. Both made through the deposit API by a
    one-off script (not a GitHub release, which Zenodo's GitHub link would
-   file as a separate software record); both wait on Jeff's Publish.
+   file as a separate software record). Jeff published both on
+   2026-12-15; its DOI is in `CITATION.cff` and the README. Done (#339).
 
 ## Open with Jeff and Adam
 
