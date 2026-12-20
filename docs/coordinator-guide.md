@@ -259,6 +259,8 @@ daily refresh, or at once with `generate-sheets --lang LANG_ID --regen-construct
 
 From then on, an invalid value on that tab is an error, not just a pink cell (issue #309; the rule is `validate_coding.needs_fixing`). `validate-coding` (daily, `sheet-validation.yml`, and at the end of `import-sheets --apply`) lists each one in the Status tab's **Needs fixing** column, one line per cell naming the row, element, column, value and what it should be, and blanks the cell once the tab is clean; the `sheet-validation` issue reports them to the coordinator. `update-sheets --apply` adds the column to a sheet that predates it. An invalid value is never an `import-error`: that issue means the import itself broke.
 
+An in-progress tab with every cell answered can't be marked for the annotator while a value is invalid, so its invalid values are listed in the **Needs fixing** column and the `needs-fixing` issue as well (`validate_coding.answered_but_invalid`). They stay warnings: no `sheet-validation` issue, and the tab stays in-progress until they are fixed, when it is marked as usual.
+
 #### 2b. Collaborator notes
 
 Each language has a **Notes Google Doc** in its Drive folder (created automatically by `generate-sheets`). Collaborators write freeform observations, questions, and concerns there — anything they'd want to flag to the coordinator but wouldn't know how to file as a GitHub issue.

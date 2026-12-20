@@ -441,6 +441,61 @@ def test_a_tab_with_a_blank_cell_is_not_marked(env):
     assert vc.tab_statuses(ss).get("tso_clause_linkage") != vc.STATUS_READY
 
 
+def test_an_answered_tab_with_a_bad_value_is_listed_but_stays_in_progress(env, github,
+                                                                          monkeypatch):
+    """An in-progress tab with every cell answered but one invalid value
+    can't be marked finished, so its value is listed for the annotator (the
+    Status tab and the needs-fixing issue) while staying a warning; once
+    fixed, the tab is marked as usual (Jeff, 2026-12-20, after audit #341)."""
+    doorway, coded, run_main = env
+    _with_github(monkeypatch, "annotator-gh")
+    add_problems_column(doorway, "arao1248", "subspanrepetition")
+    set_status(doorway, "arao1248", "subspanrepetition", "auxiliary_construction",
+               vc.STATUS_READY)
+    set_status(doorway, "arao1248", "subspanrepetition", "tso_clause_linkage",
+               vc.STATUS_IN_PROGRESS)
+    path = coded / "arao1248" / "subspanrepetition" / "tso_clause_linkage.tsv"
+    df = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+    row = df[df["Position_Name"] != vc._KEYSTONE_NAME].iloc[0]
+    criterion = next(c for c in df.columns if c not in vc.ELEMENT_ROW_COLUMNS
+                     and c not in vc.TRAILING_COLUMNS)
+    good = row[criterion]
+    set_cell(coded, "arao1248", "subspanrepetition", "tso_clause_linkage",
+             "Element", row["Element"], criterion, "maybe")
+
+    out, exit_code = run_main(["validate-coding", "--lang", "arao1248", "--notify"])
+    assert exit_code is None
+    assert "[WARNING] tso_clause_linkage row" in out
+    ss = doorway.spreadsheet(sheet_id(doorway, "arao1248", "subspanrepetition"))
+    assert vc.tab_statuses(ss)["tso_clause_linkage"] == vc.STATUS_IN_PROGRESS
+    text = problems_cell(doorway, "arao1248", "subspanrepetition", "tso_clause_linkage")
+    assert f"{criterion}: 'maybe' — should be" in text
+    [issue] = [i for i in github.issues if "needs-fixing" in i["labels"]]
+    assert "**subspanrepetition**: 1 cell to fix" in issue["body"]
+    assert "@annotator-gh" in issue["body"]
+    # ciscategorial/general still has blank cells: its tab is not listed.
+    assert "ciscategorial" not in issue["body"]
+
+    set_cell(coded, "arao1248", "subspanrepetition", "tso_clause_linkage",
+             "Element", row["Element"], criterion, good)
+    run_main(["validate-coding", "--lang", "arao1248", "--notify"])
+    ss = doorway.spreadsheet(sheet_id(doorway, "arao1248", "subspanrepetition"))
+    assert vc.tab_statuses(ss)["tso_clause_linkage"] == vc.STATUS_READY
+    assert problems_cell(doorway, "arao1248", "subspanrepetition", "tso_clause_linkage") == ""
+
+
+def test_answered_but_invalid_needs_nothing_blank_and_only_bad_values():
+    invalid = vc._invalid("t row 2 'x'", 2, "x", "c", "q", "should be one of: n, y",
+                          (1, 3), "unexpected value 'q' in 'c'")
+    blank = vc._blank("t row 2 'x'", "c", (1, 3))
+    assert vc.answered_but_invalid([invalid], vc.STATUS_IN_PROGRESS)
+    assert not vc.answered_but_invalid([invalid, blank], vc.STATUS_IN_PROGRESS)
+    assert not vc.answered_but_invalid([], vc.STATUS_IN_PROGRESS)
+    assert not vc.answered_but_invalid([invalid], vc.STATUS_READY)
+    assert vc.problems_text([invalid], vc.STATUS_IN_PROGRESS) == invalid.fix
+    assert vc.problems_text([invalid, blank], vc.STATUS_IN_PROGRESS) == ""
+
+
 def test_notify_comments_on_the_sheet_for_an_annotator_without_github(env, github):
     doorway, coded, run_main = env
     _break_a_ready_tab(doorway, coded)

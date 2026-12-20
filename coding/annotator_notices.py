@@ -1,5 +1,7 @@
-"""Telling an annotator that values on their ready-for-review tabs need
-fixing, or that a finished tab was marked ready-for-review for them.
+"""Telling an annotator that values on their ready-for-review tabs, or on
+in-progress tabs with every cell answered, need fixing
+(``validate_coding.to_fix``), or that a finished tab was marked
+ready-for-review for them.
 
 Issue #309, step 3. ``validate-coding --notify`` (daily, in
 sheet-validation.yml) calls ``notify`` once for each language it checked
@@ -52,7 +54,7 @@ _MARKER = re.compile(r"<!-- needs-fixing: ([0-9a-f,]*) -->")
 
 @dataclass(frozen=True)
 class SheetProblems:
-    """One class sheet's cells that need fixing on its ready-for-review tabs,
+    """One class sheet's cells that need fixing (``validate_coding.to_fix``),
     and its tabs marked ready-for-review today because they were finished."""
     class_name: str
     spreadsheet_id: str

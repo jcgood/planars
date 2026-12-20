@@ -10,8 +10,11 @@ one rule; issue #309): an invalid value on a ready-for-review tab is an
 error, listed in that sheet's Status tab ("Needs fixing" column, one line
 per cell, rewritten every run and blank when clean) and counted in the exit
 code, so the sheet-validation workflow files an issue for it. On an
-in-progress tab it is a warning and a pink cell only. Blank cells are never
-errors.
+in-progress tab it is a warning and a pink cell only, except on one with
+every cell answered (``answered_but_invalid``): it can't count as finished
+while a value is invalid, so its invalid values are listed in the Status tab
+and the needs-fixing issue too, though they stay warnings and the tab stays
+in-progress (``to_fix``). Blank cells are never errors.
 
 Run from the repo root:
     python -m coding validate-coding                   # all languages
@@ -206,7 +209,8 @@ def needs_fixing(issue: ValidationIssue, tab_status: str) -> bool:
     An invalid value on a tab its annotator has marked ready-for-review is an
     error: it is reported (a `sheet-validation` issue) and listed in the
     sheet's Status tab. On an in-progress tab it is only highlighted pink,
-    since the annotator is still working there. A blank cell is never an
+    since the annotator is still working there (but see
+    `answered_but_invalid`, for a tab with nothing left blank). A blank cell is never an
     error. import-sheets and validate-coding both decide through here
     (until #309 import-sheets decided for itself and the two disagreed)."""
     return issue.kind == INVALID and tab_status == STATUS_READY
@@ -266,10 +270,31 @@ def marked_by_map(rows: List[List[str]]) -> Dict[str, str]:
     return {_cell(r, ci): _cell(r, mi) for r in rows[1:] if _cell(r, ci) and _cell(r, mi)}
 
 
-def problems_text(issues: List[ValidationIssue]) -> str:
-    """What the Status tab says needs fixing on one tab: one line per error
-    an annotator can fix, blank when there are none."""
-    lines = [i.fix for i in issues if i.level == "error" and i.fix]
+def answered_but_invalid(issues: List[ValidationIssue], tab_status: str) -> bool:
+    """An in-progress tab with every cell answered whose only problems are
+    invalid values. It can't count as finished (`looks_finished`), and on an
+    in-progress tab an invalid value is only pink (`needs_fixing`), so
+    without this the annotator would never be told (Jeff, 2026-12-20, after
+    audit #341: English free_occurrence/general sat like this for over a
+    month). Its invalid values are listed like errors on a ready-for-review
+    tab (`to_fix`), but they stay warnings and the tab stays in-progress."""
+    return (tab_status != STATUS_READY and bool(issues)
+            and all(i.kind == INVALID for i in issues))
+
+
+def to_fix(issues: List[ValidationIssue], tab_status: str) -> List[ValidationIssue]:
+    """The problems on one tab its annotator is told to fix, in the Status
+    tab and the needs-fixing issue: its errors, or, on a tab that is
+    `answered_but_invalid`, its invalid values. ``issues`` as `grade` returns them."""
+    if answered_but_invalid(issues, tab_status):
+        return [i for i in issues if i.fix]
+    return [i for i in issues if i.level == "error" and i.fix]
+
+
+def problems_text(issues: List[ValidationIssue], tab_status: str = STATUS_READY) -> str:
+    """What the Status tab says needs fixing on one tab: one line per problem
+    an annotator is told to fix (`to_fix`), blank when there are none."""
+    lines = [i.fix for i in to_fix(issues, tab_status)]
     if len(lines) > _MAX_PROBLEM_LINES:
         rest = len(lines) - _MAX_PROBLEM_LINES
         lines = lines[:_MAX_PROBLEM_LINES] + [f"…and {rest} more (the pink cells on the tab)"]
@@ -1175,15 +1200,14 @@ def revalidate_sheets(
                 total_sheets += 1
                 tab_status = statuses.get(construction, STATUS_IN_PROGRESS)
                 issues = grade(issues, tab_status)
-                problems[construction] = problems_text(issues)
+                problems[construction] = problems_text(issues, tab_status)
                 if (status_ws is not None
                         and looks_finished(issues, tab_status, lang_id, class_name, construction)
                         and write_status(status_ws, status_rows, construction, STATUS_READY,
                                          "every cell answered with no errors",
                                          MARKED_BY_CHECK) is not None):
                     finished.append(construction)
-                notice_lines += [f"{construction}: {i.fix}" for i in issues
-                                 if i.level == "error" and i.fix]
+                notice_lines += [f"{construction}: {i.fix}" for i in to_fix(issues, tab_status)]
 
                 # Separate reportable issues from blank-cell completeness noise.
                 # Blank cells are expected during annotation and highlighted pink

@@ -133,7 +133,8 @@ labels:
     meaning: >-
       One issue per language, for its annotator (issue #309; "To do in the
       {Name [glottocode]} sheets"): how many cells need fixing in which sheet
-      (on tabs marked ready-for-review, listed in each sheet's Status tab),
+      (on tabs marked ready-for-review, and on in-progress tabs with every
+      cell answered; listed in each sheet's Status tab),
       and which in-progress tabs the check marked ready-for-review because
       every cell was answered with no errors. Mentions the annotator when
       people.yaml has their GitHub username; otherwise a comment on the

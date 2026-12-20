@@ -248,5 +248,5 @@ synth0001
 Validated 50 sheet(s).  Errors: 1
 Worth a second look (the annotation checker; advisory, not errors): 18
 Cell highlighting and each sheet's Status tab updated in Google Sheets.
-Drive door (enforce): checked 117 write(s) to 50 tab(s) or file(s); 0 broke a rule.
+Drive door (enforce): checked 118 write(s) to 51 tab(s) or file(s); 0 broke a rule.
 Local-file door: changed 1 file(s), previous versions archived and logged.
