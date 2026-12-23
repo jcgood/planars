@@ -469,7 +469,7 @@ def combine(chart_dir: Path, dataset: str, grouping: str, lang_id: str, date: st
     for i, p in enumerate(parts, start=1):
         divider_page = len(writer.pages)
         writer.append(PdfReader(io.BytesIO(dividers[p])), import_outline=False)
-        parent = writer.add_outline_item(f"{i}. {PARTS[p][0]}", divider_page)
+        parent = writer.add_outline_item(title=f"{i}. {PARTS[p][0]}", page_number=divider_page)
         for row in by_part[p]:
             first = len(writer.pages)
             for chart_page in readers[row["file"]].pages:
@@ -483,7 +483,7 @@ def combine(chart_dir: Path, dataset: str, grouping: str, lang_id: str, date: st
                 added = writer.add_page(chart_page)
                 added.merge_transformed_page(strips[key],
                                              Transformation().translate(float(box.left), top))
-            writer.add_outline_item(row["title"], first, parent=parent)
+            writer.add_outline_item(title=row["title"], page_number=first, parent=parent)
     writer.page_mode = "/UseOutlines"
     out = io.BytesIO()
     writer.write(out)
