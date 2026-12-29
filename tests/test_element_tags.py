@@ -1,5 +1,5 @@
-"""Element tags (schemas/planar.yaml element_tags): the same form in two
-positions is two elements when each is tagged (ku-[SM], ku-[OM])."""
+"""Element tags (schemas/planar.yaml element_tags): the same form is two
+elements when each is tagged with its gloss (ku-[17.SM], ku-[2SG.OM])."""
 from __future__ import annotations
 
 import pandas as pd
@@ -12,6 +12,7 @@ from planars.elements import element_form, element_tag, wrap_element
 
 @pytest.mark.parametrize("element, form, tag, shown", [
     ("ku-[SM]", "ku-", "SM", "[ku-][SM]"),
+    ("ku-[2SG.OM]", "ku-", "2SG.OM", "[ku-][2SG.OM]"),
     ("-a[FV]", "-a", "FV", "[-a][FV]"),
     ("kodi[QM]", "kodi", "QM", "kodi[QM]"),
     ("ku-", "ku-", None, "[ku-]"),
@@ -55,6 +56,11 @@ def _tag_errors(rows):
 def test_tagged_in_every_position_is_fine():
     assert _tag_errors([("v:sm", "ku-[SM], a-"), ("v:om", "ku-[OM]"),
                         ("v:verbstem", "KEYSTONE")]) == []
+
+
+def test_one_gloss_tag_in_two_positions_is_one_moving_element_and_fine():
+    assert _tag_errors([("v:recp1", "-an[RECP]"), ("v:verbstem", "KEYSTONE"),
+                        ("v:recp", "-an[RECP]")]) == []
 
 
 def test_untagged_in_every_position_is_one_element_and_fine():

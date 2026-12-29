@@ -29,7 +29,7 @@ _BRACE_SUFFIX_RE = re.compile(r'\{[^}]*\}$')
 def _is_all_caps_token(token: str) -> bool:
     """Unicode-aware ALL CAPS check (str.isupper(), not an ASCII [A-Z] test) —
     a brace-enclosed role suffix (e.g. the "{S,A}" in "NP{S,A}") is stripped
-    first, and so is a tag (ku-[SM]). Must not assume Latin script: future
+    first, and so is a tag (ku-[2SG.OM]). Must not assume Latin script: future
     formatives may be non-ASCII.
     """
     stripped = _BRACE_SUFFIX_RE.sub("", element_form(token))
@@ -49,7 +49,7 @@ def _tag_issues(df) -> List[ValidationIssue]:
                 issues.append(ValidationIssue(
                     "error", f"row {i + 2} '{pos_name}'",
                     f"Element '{t}' has square brackets that are not one tag at its end "
-                    f"(write a tag as ku-[SM]; see element_tags in schemas/planar.yaml)"
+                    f"(write a tag as ku-[2SG.OM]; see element_tags in schemas/planar.yaml)"
                 ))
                 continue
             (tagged if element_tag(t) else untagged).setdefault(form, []).append(pos_name)
@@ -75,7 +75,7 @@ def validate_planar_df(df) -> List[ValidationIssue]:
     - Exactly one v:verbstem (keystone) row exists
     - Position_Type is one of planar.yaml's values (Zone, Slot) for every row
     - Class_Type is one of planar.yaml's values (open, list, mixed) for every row
-    - Element tags (planar.yaml's element_tags; ku-[SM]): square brackets
+    - Element tags (planar.yaml's element_tags; ku-[2SG.OM]): square brackets
       only as one final tag, and a form tagged in one position is tagged in
       every position it appears in, so no untagged copy is left to read as
       the same element
