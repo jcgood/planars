@@ -23,12 +23,13 @@ so the same steps apply to them.
 
 Run: first used 2026-12-29 for nyan1308.
 
-Usage:
-    python migrations/span_coding_to_elements.py check-planar coded_data/nyan1308/lang_setup/planar_nyan1308.tsv
+Usage (the draft planar sits in coded_data/.drafts/<lang>/ until the
+language is onboarded, then in coded_data/<lang>/lang_setup/):
+    python migrations/span_coding_to_elements.py check-planar coded_data/.drafts/nyan1308/planar_nyan1308.tsv
     python migrations/span_coding_to_elements.py map-spans \\
         NonCollaborative/domains/domains_nyan1308.tsv \\
         coded_data/.drafts/nyan1308/position_map.tsv \\
-        coded_data/nyan1308/lang_setup/planar_nyan1308.tsv
+        coded_data/.drafts/nyan1308/planar_nyan1308.tsv
 
 Post-run checks: none (read-only). Once the language's diagnostics file
 exists: python -m coding validate-coding --lang <lang> and check-codebook.
