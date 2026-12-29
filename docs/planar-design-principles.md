@@ -71,7 +71,9 @@ An element is its form, so the same form in two positions is one element that oc
 
 **Consistency:** A form tagged anywhere must be tagged everywhere it appears (an error otherwise), so no untagged copy is left to read as the same element. The same tag in two positions means the same morpheme in both.
 
-**Status:** Conventional glosses (Jeff, 2026-12-29). Whether homophonous morphemes within one position (Chichewa subject a-: classes 1, 2 and 6) are split into one element each is not settled.
+**Within a position:** Homophonous morphemes in the same position are separate elements too, each with its own gloss: Chichewa subject a-[1.SM], a-[2.SM], a-[6.SM]. A position then lists one element per morpheme, not per form, and every class asks about each one.
+
+**Status:** Conventional glosses, one element per morpheme, within a position as across positions (Jeff, 2026-12-29).
 
 ### Category labels and forms
 
