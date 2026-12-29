@@ -123,6 +123,11 @@ see `docs/data-layer-implementation-plan.md` Phase 10).
 - **Criteria are opt-in per language.** A criterion missing from a language's
   diagnostics file means "doesn't apply"; present but blank means "not yet
   coded". Add a newly found criterion to the schema and to that language only.
+- **Coding from someone's analysis, say where you departed from it** before
+  building on it (Jeff, 2026-12-29): positions added, merged or renumbered,
+  elements merged or split, a category recoded. Put each in the first
+  report, not when it later surfaces in a span. Drafting Chichewa's planar
+  from the ms., Claude added two positions and said so only when asked.
 - **A stale docstring or comment is a bug,** fixed in the same change the
   moment you notice it (see "Documentation" below).
 
