@@ -222,11 +222,13 @@ def test_an_edit_that_changes_nothing_measured_breaks_nothing(coded, real_measur
                     reason="no git history in this copy (log-change is run in the repository)")
 def test_the_before_copy_can_take_the_code_as_last_committed(tmp_path):
     tree = tmp_path / "tree"
-    (tree / "planars").mkdir(parents=True)
-    (tree / "planars" / "stray.py").write_text("x = 1\n", encoding="utf-8")
+    for folder in ("planars", "coding"):   # both, so neither imports a newer other
+        (tree / folder).mkdir(parents=True)
+        (tree / folder / "stray.py").write_text("x = 1\n", encoding="utf-8")
     change_effects._code_at(tree, "HEAD")
-    assert not (tree / "planars" / "stray.py").exists()
-    assert (tree / "planars" / "__init__.py").exists()
+    for folder in ("planars", "coding"):
+        assert not (tree / folder / "stray.py").exists()
+        assert (tree / folder / "__init__.py").exists()
 
 
 def test_compare_counts_lost_valid_answers_and_moved_spans():

@@ -3,6 +3,14 @@
 ``split_elements`` splits the cell on commas, ignoring commas inside braces;
 ``wrap_element`` brackets an element with a leading or trailing hyphen
 (``-s`` -> ``[-s]``) so spreadsheets don't read it as a formula.
+
+An element may end in a tag, ``ku-[SM]``: the same form in two positions
+is then two elements, ``ku-[SM]`` and ``ku-[OM]``, where an untagged form
+in two positions is one element that occurs in both (English *not*).
+``element_form`` and ``element_tag`` split a tagged element;
+``wrap_element`` brackets the form and keeps the tag (``ku-[SM]`` ->
+``[ku-][SM]``). The convention is planar.yaml's ``element_tags`` (Jeff,
+2026-12-29, for Chichewa's subject, object and tense markers).
 ``coding.make_forms`` re-exports ``wrap_element`` (it uses
 ``split_elements`` privately, as ``_split_elements``).
 
@@ -13,7 +21,12 @@ would name elements differently.
 """
 from __future__ import annotations
 
-from typing import List
+import re
+from typing import List, Optional
+
+# A final [TAG] after a non-empty form. "[-s]" (a bracketed form, no tag)
+# does not match: its form would be empty.
+_TAG_RE = re.compile(r"^(.+?)\[([^\[\]]+)\]$")
 
 
 def split_elements(raw: str) -> List[str]:
@@ -42,9 +55,27 @@ def split_elements(raw: str) -> List[str]:
     return [p for p in parts if p]
 
 
-def wrap_element(element: str) -> str:
-    """An element as every sheet shows it: stripped, and bracketed if it
-    starts or ends with a hyphen (planar.yaml's Element convention; Sheets
-    would otherwise read '-ing' as a formula)."""
+def element_tag(element: str) -> Optional[str]:
+    """The element's tag (``ku-[SM]`` -> ``SM``), or None if it has none."""
+    match = _TAG_RE.match(str(element).strip())
+    return match.group(2).strip() if match else None
+
+
+def element_form(element: str) -> str:
+    """The element without its tag (``ku-[SM]`` -> ``ku-``)."""
     element = str(element).strip()
-    return f"[{element}]" if (element.startswith("-") or element.endswith("-")) else element
+    match = _TAG_RE.match(element)
+    return match.group(1).strip() if match else element
+
+
+def wrap_element(element: str) -> str:
+    """An element as every sheet shows it: stripped, and its form bracketed
+    if it starts or ends with a hyphen (planar.yaml's Element convention;
+    Sheets would otherwise read '-ing' as a formula), with any tag after
+    it (``ku-[SM]`` -> ``[ku-][SM]``). Wrapping twice changes nothing."""
+    element = str(element).strip()
+    tag = element_tag(element)
+    form = element_form(element)
+    if form.startswith("-") or form.endswith("-"):
+        form = f"[{form}]"
+    return f"{form}[{tag}]" if tag else form

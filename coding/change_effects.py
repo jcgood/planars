@@ -10,10 +10,12 @@ file a command changed (the local-file door, when the command ends). Each
 copy holds the code, ``schemas/`` and every language's folder (archive and
 records left out), in a temporary folder; the real files are never touched.
 For a schema edit, ``log-change`` also takes the *before* copy's
-``planars/`` from the last commit (``code_from``), so a span rule logged
-with its module change, before they are committed, shows the spans the
-two move together (Jeff, 2026-10-31: a change that moves results is
-breaking).
+``planars/`` and ``coding/`` from the last commit (``code_from``), so a span
+rule or a check logged with its code change, before they are committed,
+shows the spans and answers the two move together (Jeff, 2026-10-31: a
+change that moves results is breaking). The two folders come together
+because one imports the other (``coding/`` alone from the working tree
+broke on a new ``planars/`` function, 2026-12-29).
 This module is run in each copy (``python -m coding.change_effects``, from
 the copy), so every cache and schema read comes from that copy, and prints
 what it finds as JSON:
@@ -126,15 +128,25 @@ def measure(before: Mapping[Path, Optional[str]], coded_data: Optional[Path] = N
     return compare(old, new)
 
 
+# The code folders the *before* copy takes from the revision, together: coding/
+# imports planars/, so one taken from the working tree and the other from
+# the commit fail whenever an uncommitted coding/ change uses a new planars/
+# function (found logging element tags, 2026-12-29).
+_CODE_FOLDERS = ("planars", "coding")
+
+
 def _code_at(tree: Path, revision: str) -> None:
-    """Replace the copy's ``planars/`` with this repository's at ``revision``."""
+    """Replace the copy's ``planars/`` and ``coding/`` with this repository's
+    at ``revision``."""
     import tarfile
     done = subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", revision,
-                           "planars"], capture_output=True)
+                           *_CODE_FOLDERS], capture_output=True)
     if done.returncode != 0:
-        raise RuntimeError(f"could not read planars/ at {revision}: "
+        raise RuntimeError(f"could not read {', '.join(_CODE_FOLDERS)} at {revision}: "
                            f"{done.stderr.decode(errors='replace').strip()}")
-    shutil.rmtree(tree / "planars")
+    for folder in _CODE_FOLDERS:
+        if (tree / folder).exists():
+            shutil.rmtree(tree / folder)
     with tarfile.open(fileobj=io.BytesIO(done.stdout)) as archive:
         archive.extractall(tree, filter="data")
 

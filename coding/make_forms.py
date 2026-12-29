@@ -50,7 +50,7 @@ _BRACE_SUFFIX_RE = re.compile(r'\{[^}]*\}$')
 
 # The one copy of each rule lives in planars/elements.py, shared with the
 # analysis modules; re-exported here for the coding/ callers.
-from planars.elements import split_elements as _split_elements, wrap_element  # noqa: E402,F401
+from planars.elements import element_form, split_elements as _split_elements, wrap_element  # noqa: E402,F401
 
 
 def element_rows(element_index, lang_id: str) -> List[Tuple[str, str, int]]:
@@ -119,11 +119,13 @@ def classify_element(token: str, planar_schema: Dict | None = None) -> str:
     formative_capitalization_exceptions in planar.yaml carves out ordinary
     lexical items conventionally capitalized in their own orthography (e.g.
     English "I") so they aren't mistaken for category-label candidates.
+    A tag (``ku-[SM]``, planar.yaml's element_tags) is not part of the
+    form, so it is set aside before the typography check.
     """
     if planar_schema is None:
         planar_schema = load_planar_schema()
 
-    stripped = category_label(token)
+    stripped = category_label(element_form(token))
 
     if stripped in _formative_exceptions(planar_schema):
         return "formative"

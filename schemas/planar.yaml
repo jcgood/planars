@@ -417,3 +417,32 @@ element_type_conventions:
       - form: "I"
         language: stan1293
         gloss: 1sg pronoun; capitalized by English orthographic convention only.
+
+# ---------------------------------------------------------------------------
+# ELEMENT TAGS (Jeff, 2026-12-29)
+# ---------------------------------------------------------------------------
+# Read by planars/elements.py (element_form, element_tag, wrap_element) and
+# checked by coding/validate_planar.py.
+
+element_tags:
+  rule: >
+    An element is its form, so the same form in two positions is one element
+    that occurs in both (English "not" at v:neg1 to v:neg4), which is what
+    nonpermutability and the pair sheets read as variable ordering. When
+    the same form in two positions is two different morphemes, end each
+    with a tag in square brackets naming its position: Chichewa subject
+    marker ku-[SM], object marker ku-[OM], tense-aspect marker ku-[TAM].
+    The tagged elements are then different elements everywhere.
+  form: >
+    One tag, at the end, after the form, with no space: ku-[SM]. A tag
+    names the position (short, and the same for every form there), not the
+    gloss; glosses go in the planar's Notes column. Sheets show the form
+    bracketed as usual and the tag after it: [ku-][SM].
+  consistency: >
+    A form tagged in one position must be tagged in every position it
+    appears in (an error otherwise), so no untagged copy is left to read as
+    the same element. Give two positions the same tag only if they hold the
+    same element.
+  status: >
+    Short position tags until they break (Jeff, 2026-12-29); a tag naming
+    the gloss instead (ku-[2sg/15/17]) was the alternative.
