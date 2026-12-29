@@ -833,7 +833,7 @@ Every class sheet and every "planars and diagnostics" sheet opens on a locked In
 
 #### Collaborator status pages
 
-Adam needs to find current Sheet links and completion status without hunting through Drive or asking the coordinator each time. `generate-status-sheet` builds one locked, read-only `status_{lang_id}` spreadsheet per language listing every construction from `diagnostics_{lang_id}.yaml`, with a completeness percentage, a color-coded status cell, and a direct link to that construction's live tab:
+Adam needs to find current Sheet links and completion status without hunting through Drive or asking the coordinator each time. `generate-status-sheet` builds one locked, read-only `status_{lang_id}` spreadsheet per language listing every construction from `diagnostics_{lang_id}.yaml`, with a completeness percentage, a color-coded status cell, and a direct link to that construction's live tab. Links at the top go to the language's planar structure sheet (the position numbers and names answers refer to), its annotation folder and its contributor charts:
 
 ```bash
 python -m coding generate-status-sheet                       # dry run — all languages

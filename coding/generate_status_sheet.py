@@ -6,7 +6,9 @@ and see completion status without hunting through Drive or asking the
 coordinator each time. This command builds one read-only spreadsheet per
 language — `status_{lang_id}` — listing every construction from
 diagnostics_{lang_id}.yaml with a completeness percentage, a color-coded
-status cell, and a direct link to that construction's live tab.
+status cell, and a direct link to that construction's live tab. Above them,
+links to the language's planar structure Sheet, its annotation folder and
+its contributor charts (``_banner_rows``).
 
 The spreadsheets live in a dedicated top-level Drive folder named
 "Annotation Status" — a *freestanding* folder (parent = Drive root), not a
@@ -327,8 +329,11 @@ def _lock_read_only(doorway, file_id: str, lang_ids: List[str]) -> None:
 # ---------------------------------------------------------------------------
 
 def _banner_rows(lang_id: str, folder_url: str,
-                 chart_links: List[Tuple[str, str]] = ()) -> List[List[str]]:
-    """Locked notice + when the counts were taken (UTC) + a link to the live
+                 chart_links: List[Tuple[str, str]] = (),
+                 planar_url: str = "") -> List[List[str]]:
+    """Locked notice + when the counts were taken (UTC) + a link to the
+    language's planar structure Sheet (the position numbers and names the
+    answers refer to) + a link to the live
     annotation folder + a link to each contributor chart PDF already on Drive
     (``laminar_charts.chart_links``). laminar-charts, which runs after the
     daily refresh, rebuilds a language's sheet itself when it creates a PDF.
@@ -351,6 +356,8 @@ def _banner_rows(lang_id: str, folder_url: str,
          f"regenerated automatically and any edits here will be overwritten."],
         [f"Counts as of {stamp}. Rebuilt once a day, so edits made since then "
          f"aren't counted yet."],
+        *([[f'=HYPERLINK("{planar_url}", "🧭 Planar structure for {display}: '
+              f'the positions, by number and name")']] if planar_url else []),
         [f'=HYPERLINK("{folder_url}", "{folder_link_text}")'] if folder_url else [folder_link_text],
         *([f'=HYPERLINK("{url}", "📊 {label}, to check the spans your answers give")']
           for label, url in chart_links),
@@ -361,13 +368,14 @@ def _banner_rows(lang_id: str, folder_url: str,
 def _write_status_sheet(
     ss, lang_id: str, folder_url: str, rows: List[Dict],
     chart_links: List[Tuple[str, str]] = (),
+    planar_url: str = "",
 ):
     """Write banner + header + data rows to ss's single worksheet, with formatting."""
     ws = ss.sheet1
     if ws.title != STATUS_TAB:
         ws.update_title(STATUS_TAB)
 
-    banner = _banner_rows(lang_id, folder_url, chart_links)
+    banner = _banner_rows(lang_id, folder_url, chart_links, planar_url)
     header_row_idx = len(banner)  # 0-based index of the header row, after banner+blank spacer
 
     # The construction name itself is the link (rather than a separate "Tab Link"
@@ -560,8 +568,10 @@ def main(args: argparse.Namespace | None = None) -> None:
             doorway, folder_id, sheet_name,
             identity=drive_door.lang_file("status_sheet", lang_id))
         from .laminar_charts import chart_links
+        planar_id = drive_ids.planar_sheet_id(config, lang_id)
         _write_status_sheet(ss, lang_id, lang_folder_url, rows,
-                            chart_links(config.get(lang_id, {})))
+                            chart_links(config.get(lang_id, {})),
+                            drive_ids.sheet_url(planar_id) if planar_id else "")
         _lock_read_only(doorway, ss.id, [lang_id])
         action = "Created" if created else "Updated"
         print(f"    {action}: {ss.url}")

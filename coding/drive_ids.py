@@ -1,5 +1,6 @@
 """Where each language's class sheets, status sheet and notification issue
-are, read from and written to the ID file (``drive_config.json``).
+are, read from and written to the ID file (``drive_config.json``), and where
+its planar structure Sheet is (read only here; generate-sheets records it).
 
 Phase 10 unit 11c (``docs/ownership-design.md`` § 6 item 7): the ID file is
 the one record of where every Drive file the tooling made is. Until 11c the
@@ -32,6 +33,7 @@ from typing import Dict, List, Optional
 
 CLASS_SHEETS = "class_sheets"
 STATUS_SHEET_ID = "status_sheet_id"
+PLANAR_SHEET_ID = "planar_spreadsheet_id"
 NOTIFICATION_ISSUE = "notification_issue"
 
 _SHEETS_URL = "https://docs.google.com/spreadsheets/d/{}"
@@ -83,6 +85,11 @@ def set_class_sheet(config: Dict, lang_id: str, class_name: str,
 def remove_class_sheet(config: Dict, lang_id: str, class_name: str) -> None:
     """Forget the class's sheet (retired: archived on Drive, not deleted)."""
     _lang(config, lang_id).get(CLASS_SHEETS, {}).pop(class_name, None)
+
+
+def planar_sheet_id(config: Dict, lang_id: str) -> Optional[str]:
+    """The language's planar structure Sheet (made by generate-sheets)."""
+    return _lang(config, lang_id).get(PLANAR_SHEET_ID)
 
 
 def status_sheet_id(config: Dict, lang_id: str) -> Optional[str]:

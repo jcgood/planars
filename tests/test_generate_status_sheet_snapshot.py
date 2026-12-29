@@ -372,7 +372,25 @@ def test_the_folder_link_in_the_banner_is_a_hyperlink_formula(env):
     ws = ss.worksheet("Status")
     values = ws.get_all_values()
     folder_url = "https://drive.google.com/drive/folders/" + run.config["arao1248"]["folder_id"]
-    assert values[2][0] == f'=HYPERLINK("{folder_url}", "📁 Annotation folder for Araona [arao1248]")'
+    assert values[3][0] == f'=HYPERLINK("{folder_url}", "📁 Annotation folder for Araona [arao1248]")'
+
+
+def test_the_banner_links_the_planar_structure_first(env):
+    doorway, run, _ = env
+    run(["gen", "--lang", "arao1248", "--apply"])
+    values = the_sheet(doorway, "status_arao1248").worksheet("Status").get_all_values()
+    planar_url = ("https://docs.google.com/spreadsheets/d/"
+                  + run.config["arao1248"]["planar_spreadsheet_id"])
+    assert values[2][0] == (f'=HYPERLINK("{planar_url}", "🧭 Planar structure for '
+                            f'Araona [arao1248]: the positions, by number and name")')
+
+
+def test_a_language_with_no_planar_sheet_gets_no_planar_line(env):
+    doorway, run, _ = env
+    del run.config["arao1248"]["planar_spreadsheet_id"]
+    run(["gen", "--lang", "arao1248", "--apply"])
+    values = the_sheet(doorway, "status_arao1248").worksheet("Status").get_all_values()
+    assert not any("Planar structure" in row[0] for row in values)
 
 
 def test_the_banner_links_each_chart_pdf_on_drive(env, monkeypatch):
@@ -380,9 +398,9 @@ def test_the_banner_links_each_chart_pdf_on_drive(env, monkeypatch):
     run.config["arao1248"].update(charts_classes_file_id="CLS", charts_types_file_id="TYP")
     run(["gen", "--lang", "arao1248", "--apply"])
     values = the_sheet(doorway, "status_arao1248").worksheet("Status").get_all_values()
-    assert values[3][0].startswith('=HYPERLINK("https://drive.google.com/file/d/CLS/view", "📊 Charts by class')
-    assert values[4][0].startswith('=HYPERLINK("https://drive.google.com/file/d/TYP/view", "📊 Charts by domain type')
-    assert values[5][0] == ""
+    assert values[4][0].startswith('=HYPERLINK("https://drive.google.com/file/d/CLS/view", "📊 Charts by class')
+    assert values[5][0].startswith('=HYPERLINK("https://drive.google.com/file/d/TYP/view", "📊 Charts by domain type')
+    assert values[6][0] == ""
 
 
 def test_a_longer_banner_leaves_no_formatting_from_the_last_build(env, monkeypatch):
