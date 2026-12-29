@@ -92,6 +92,54 @@ def test_a_cache_hit_writes_neither_the_cache_file_nor_languages_yaml(monkeypatc
     assert glottolog._LANGUAGES_YAML.stat().st_mtime_ns == languages_yaml_mtime
 
 
+_LANGUAGES_TEXT = '''\
+# schemas/languages.yaml
+#
+# A header comment the file keeps.
+
+required_meta_fields: [source, author, examples]
+
+arao1248:
+  glottolog:
+    name: Araona
+    iso639_3: aro
+    family: Pano-Tacanan
+    latitude: -12.4242
+    longitude: -67.7293
+  meta:
+    language: Araona
+    source: "Adam Tallman, 'Graded constituency in the Araona (Takana) verb complex,'
+      ch. 13 in Constituency and convergence in the Americas (langsci/291)"
+    dataset_authors: [Adam J. R. Tallman]
+    notes: ""
+
+stan1293:
+  glottolog:
+    name: English
+  meta:
+    language: English
+    notes: ""
+'''
+
+
+def test_a_new_language_is_inserted_in_place_and_nothing_else_changes(monkeypatch):
+    """lookup-lang used to rewrite languages.yaml with PyYAML: header comments
+    gone, every entry re-sorted and re-quoted (found onboarding nyan1308,
+    2026-12-29). Now the one new entry goes in, in Glottocode order, and every
+    other line is untouched."""
+    calls: list = []
+    _urlopen_stub(monkeypatch, calls, glottocode="nyan1308", name="Nyanja")
+    glottolog._LANGUAGES_YAML.write_text(_LANGUAGES_TEXT, encoding="utf-8")
+
+    glottolog.get_metadata("nyan1308")
+
+    after = glottolog._LANGUAGES_YAML.read_text(encoding="utf-8")
+    new_block = after[after.index("nyan1308:"):after.index("stan1293:")]
+    assert after.replace(new_block, "") == _LANGUAGES_TEXT
+    assert after.index("arao1248:") < after.index("nyan1308:") < after.index("stan1293:")
+    assert 'source: ""' in new_block and new_block.endswith("\n\n")
+
+
 def test_two_different_glottocodes_each_get_their_own_fetch(monkeypatch):
     """Not globally short-circuited -- caching is per-Glottocode."""
     calls: list = []

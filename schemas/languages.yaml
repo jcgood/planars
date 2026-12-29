@@ -15,11 +15,11 @@
 # private planars-data repo, coded_data/people.yaml, keyed by the annotator's
 # name as written below; coding/people.py is the only reader.
 #
-# Note: lookup-lang rewrites this file using PyYAML, which strips comments.
+# lookup-lang edits this file in place (ruamel.yaml round-trip, since
+# 2026-12-29), so these comments and the layout survive it.
 # Essential documentation lives in schemas/__init__.py.
 
 # Machine-readable list of meta fields integrity-check warns about when blank.
-# Survives lookup-lang rewrites (PyYAML preserves data keys).
 required_meta_fields: [source, author, examples]
 
 arao1248:
@@ -40,6 +40,24 @@ arao1248:
     annotation_status: in-progress
     examples: glossed
     notes: ""
+
+nyan1308:
+  glottolog:
+    name: Nyanja
+    iso639_3: nya
+    family: Atlantic-Congo
+    latitude: -14.8047
+    longitude: 32.8108
+  meta:
+    language: Chichewa
+    glottocode: nyan1308
+    source: "Jeff Good, 'Domains of linearization, constituency, and wordhood in Chichewa' (draft ms.)"
+    author: Jeff Good
+    annotator: Jeff Good
+    dataset_authors: [Jeff Good]
+    annotation_status: planned
+    examples: glossed
+    notes: "Planar and answers first drafted by Claude from the draft ms.'s span coding (2026-12-29)"
 
 stan1293:
   glottolog:

@@ -39,8 +39,6 @@ import urllib.request
 from pathlib import Path
 from typing import Optional
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_PATH = ROOT / "glottolog_cache.json"
 # Not loaded via coding.schemas cached loader: this module *writes* to
@@ -76,47 +74,88 @@ def _update_languages_yaml(glottocode: str, meta: dict) -> None:
     Scaffolds an empty meta block only if one does not already exist, so
     hand-edited coordinator fields (source, author, etc.) are never overwritten.
 
-    Note: this function uses PyYAML to rewrite the file, which strips any YAML
-    comments present in languages.yaml.  Essential documentation lives in
-    schemas/__init__.py rather than in the file header for this reason.
+    The file is edited in place with ruamel.yaml's round-trip mode, so its
+    header comments, key order and quoting stay as they were and only the one
+    entry changes. A new language is inserted in Glottocode order among the
+    other languages; the non-language keys (``required_meta_fields``) keep
+    their place. (Until 2026-12-29 this rewrote the whole file with PyYAML,
+    which stripped the comments and re-sorted every entry.)
 
     languages.yaml is a source (coding/source_log.py), so a rewrite that
     changes it is logged in schemas/changes.tsv (an ``add`` for a new
     language, a ``change`` otherwise; layer ``shape``: the entry decides the
     sheets' example columns) and staged with the log.
     """
+    import io
+
+    from ruamel.yaml import YAML
+    from ruamel.yaml.comments import CommentedMap
+
+    from ruamel.yaml.scalarstring import DoubleQuotedScalarString
+
+    rt = YAML()  # round-trip: keeps comments, order and quoting
+    rt.preserve_quotes = True
+    rt.indent(mapping=2, sequence=4, offset=2)
+    blank = DoubleQuotedScalarString("")  # the file writes empty values as ""
+
     old = None
     if _LANGUAGES_YAML.exists():
         with open(_LANGUAGES_YAML, encoding="utf-8", newline="") as f:
             old = f.read()
-    data = (yaml.safe_load(old) if old else None) or {}
+    data = (rt.load(old) if old else None) or CommentedMap()
     new_language = glottocode not in data
 
-    entry = data.setdefault(glottocode, {})
+    glottolog_block = CommentedMap([
+        ("name",      meta["name"]),
+        ("iso639_3",  meta["iso639_3"]),
+        ("family",    meta["classification"][0]["name"] if meta["classification"] else None),
+        ("latitude",  meta["latitude"]),
+        ("longitude", meta["longitude"]),
+    ])
 
-    entry["glottolog"] = {
-        "name":      meta["name"],
-        "iso639_3":  meta["iso639_3"],
-        "family":    meta["classification"][0]["name"] if meta["classification"] else None,
-        "latitude":  meta["latitude"],
-        "longitude": meta["longitude"],
-    }
+    if new_language:
+        entry = CommentedMap()
+        # Insert before the first language whose Glottocode sorts after this
+        # one; a key that is not a Glottocode (required_meta_fields) is
+        # skipped over, never used as a landmark.
+        keys = list(data.keys())
+        later = [i for i, k in enumerate(keys) if is_valid_format(str(k)) and str(k) > glottocode]
+        data.insert(later[0] if later else len(keys), glottocode, entry)
+    else:
+        entry = data[glottocode]
+
+    if "glottolog" in entry:
+        for key, value in glottolog_block.items():
+            entry["glottolog"][key] = value
+    else:
+        entry.insert(0, "glottolog", glottolog_block)
 
     if "meta" not in entry:
-        entry["meta"] = {
-            "language":          meta["name"],
-            "glottocode":        glottocode,
-            "source":            "",
-            "author":            "",
-            "annotator":         "",
-            "annotation_status": "planned",
+        entry["meta"] = CommentedMap([
+            ("language",          meta["name"]),
+            ("glottocode",        glottocode),
+            ("source",            blank),
+            ("author",            blank),
+            ("annotator",         blank),
+            ("annotation_status", "planned"),
             # glossed or unglossed (schemas/planar.yaml example_styles), set
             # by the coordinator; the language's sheets can't be made until it is.
-            "examples":          "",
-            "notes":             "",
-        }
+            ("examples",          blank),
+            ("notes",             blank),
+        ])
 
-    text = yaml.dump(data, allow_unicode=True, sort_keys=True, default_flow_style=False)
+    buf = io.StringIO()
+    rt.dump(data, buf)
+    # One blank line before every top-level key that follows an entry, as the
+    # file is laid out (ruamel carries no blank line over to a new entry). A
+    # key right under a comment keeps the comment attached.
+    lines: list = []
+    for line in buf.getvalue().splitlines(keepends=True):
+        if (re.match(r"[A-Za-z0-9_]+:", line) and lines
+                and lines[-1].strip() and not lines[-1].startswith("#")):
+            lines.append("\n")
+        lines.append(line)
+    text = "".join(lines)
     if text == old:
         return
     with open(_LANGUAGES_YAML, "w", encoding="utf-8", newline="") as f:
