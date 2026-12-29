@@ -6,9 +6,11 @@ The one place an email address or GitHub username is looked up. Names come from 
 itself is public (Phase 10 unit 14, 2026-10-12: data is shared with named
 people only, and their addresses stay out of public files).
 
-A language with no annotator named has nobody to share with (None). A
-language whose annotator has no address on file is an error, not a silent
-skip: otherwise a sheet would quietly be shared with nobody.
+A language with no annotator named has nobody to share with (None), and so
+does a language whose annotator is the owner of the Drive files, who has
+them all already. A language whose annotator has no address on file is an
+error, not a silent skip: otherwise a sheet would quietly be shared with
+nobody.
 """
 from __future__ import annotations
 
@@ -49,17 +51,27 @@ def annotator_name(lang_id: str) -> Optional[str]:
 
 
 def annotator_email(lang_id: str) -> Optional[str]:
-    """The annotator's email for lang_id, or None if languages.yaml names no annotator."""
+    """The address lang_id's files are shared with as its annotator's: None if
+    languages.yaml names no annotator, or if the annotator is the owner of the
+    Drive files (``owner: true``), who has every file already. Drive cannot
+    grant its owner a lesser role, and the sharing check would report the
+    missing grant on every file (found when Jeff became Chichewa's annotator,
+    2026-12-29). Every caller shares with the result; a notice to the
+    annotator asks email_for instead."""
     name = annotator_name(lang_id)
-    return email_for(name) if name else None
+    if not name or _flag(name, _load_people().get(name), "owner"):
+        return None
+    return email_for(name)
 
 
 def every_annotator_email() -> List[str]:
     """The address of every annotator languages.yaml names, for a file shared
-    with all of them (the Annotation Status folder)."""
-    return sorted({annotator_email(lang_id)
-                   for lang_id, entry in load_languages().items()
-                   if isinstance(entry, dict) and annotator_name(lang_id)})
+    with all of them (the Annotation Status folder); the owner is left out,
+    as annotator_email says."""
+    return sorted({email for email in (annotator_email(lang_id)
+                                       for lang_id, entry in load_languages().items()
+                                       if isinstance(entry, dict))
+                   if email})
 
 
 def _flag(name: str, entry: Optional[dict], key: str) -> bool:

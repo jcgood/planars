@@ -192,7 +192,8 @@
   writes_locally: false
   description: >-
     Generates and uploads report_{lang_id}.pdf directly to Drive for every
-    language (no Colab; run nightly by GitHub Actions).
+    language with an entry in drive_config.json (one whose sheets exist; no
+    Colab; run nightly by GitHub Actions).
   side_effects:
     - >-
       create-or-update uploads report_{lang_id}.pdf per language, shared

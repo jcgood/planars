@@ -17,7 +17,26 @@ import pytest
 
 from fake_github import FakeGitHub
 
-PLACEHOLDER_PEOPLE = {"Adam Tallman": {"email": "annotator@example.org"}}
+class _Placeholders(dict):
+    """The stand-in people.yaml. Anyone languages.yaml names who is not
+    listed here gets a placeholder address of their own, so a new annotator
+    in the real languages.yaml cannot break the tests (found onboarding
+    Chichewa, 2026-12-29: Jeff became its annotator and every sharing check
+    raised "No email address")."""
+
+    def get(self, name, default=None):
+        if name in self:
+            return self[name]
+        slug = "".join(c for c in str(name).lower() if c.isalnum()) or "someone"
+        return {"email": f"{slug}@example.org"}
+
+
+# Jeff owns the Drive files, as in the real people.yaml, so no sharing rule
+# lists him (coding/people.annotator_email).
+PLACEHOLDER_PEOPLE = _Placeholders({
+    "Adam Tallman": {"email": "annotator@example.org"},
+    "Jeff Good": {"email": "owner@example.org", "owner": True},
+})
 
 
 @pytest.fixture(autouse=True)

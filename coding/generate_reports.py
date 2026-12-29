@@ -5,7 +5,12 @@ Run from the repo root:
     python -m coding generate-reports           # dry run — show what would be generated
     python -m coding generate-reports --apply   # generate and upload to Drive
 
-Each language gets a report_{lang_id}.pdf in its Drive folder. The file is
+Each language with an entry in the ID file (drive_config.json, read by
+``drive_ids.languages``, as generate-status-sheet reads it) gets a
+report_{lang_id}.pdf in its Drive folder; a language whose sheets
+generate-sheets has not made yet has none, so it is not counted as a failure
+(it was, while the list came from the folders in coded_data/, until
+2026-12-29). The file is
 created on the first run and updated in place on subsequent runs, so the URL
 stays stable. PDFs render natively in the Drive viewer, making the URL
 directly shareable with non-technical collaborators (#89, #94). The upload
@@ -44,14 +49,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CODED_DATA = ROOT / "coded_data"
 
 from coding import versions
 from planars.reports import language_report_data
 from planars.html_report import render_language_report_pdf
 from .drive import _load_drive_config, _save_drive_config, create_or_update_shared_file
 from .drive_doorway import get_doorway
-from . import drive_door
+from . import drive_door, drive_ids
 from .sheet_spec import file_spec
 
 # PDF upload (create-or-update, renamed on update, shared "anyone with the
@@ -75,11 +79,8 @@ def _run(apply: bool) -> list[tuple[str, str]]:
     """Generate (and with ``apply`` upload) each language's report. Returns
     the languages that failed, each with the stage it failed at."""
     failed: list[tuple[str, str]] = []
-    lang_dirs = sorted(
-        d for d in CODED_DATA.iterdir()
-        if d.is_dir() and not d.name.startswith(".")
-    )
-    lang_ids = [d.name for d in lang_dirs]
+    drive_config = _load_drive_config()
+    lang_ids = drive_ids.languages(drive_config)
 
     print(f"{'DRY RUN — ' if not apply else ''}Report generation")
     print(f"Languages: {lang_ids}")
@@ -90,7 +91,6 @@ def _run(apply: bool) -> list[tuple[str, str]]:
         print("\nRun with --apply to generate and upload.")
         return failed
 
-    drive_config = _load_drive_config()
     doorway = get_doorway()
 
     for lang_id in lang_ids:
