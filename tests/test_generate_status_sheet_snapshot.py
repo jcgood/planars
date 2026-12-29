@@ -381,7 +381,7 @@ def test_the_banner_links_the_planar_structure_first(env):
     values = the_sheet(doorway, "status_arao1248").worksheet("Status").get_all_values()
     planar_url = ("https://docs.google.com/spreadsheets/d/"
                   + run.config["arao1248"]["planar_spreadsheet_id"])
-    assert values[2][0] == (f'=HYPERLINK("{planar_url}", "🧭 Planar structure for '
+    assert values[2][0] == (f'=HYPERLINK("{planar_url}", "▥ Planar structure for '
                             f'Araona [arao1248]: the positions, by number and name")')
 
 

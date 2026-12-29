@@ -356,7 +356,7 @@ def _banner_rows(lang_id: str, folder_url: str,
          f"regenerated automatically and any edits here will be overwritten."],
         [f"Counts as of {stamp}. Rebuilt once a day, so edits made since then "
          f"aren't counted yet."],
-        *([[f'=HYPERLINK("{planar_url}", "🧭 Planar structure for {display}: '
+        *([[f'=HYPERLINK("{planar_url}", "▥ Planar structure for {display}: '
               f'the positions, by number and name")']] if planar_url else []),
         [f'=HYPERLINK("{folder_url}", "{folder_link_text}")'] if folder_url else [folder_link_text],
         *([f'=HYPERLINK("{url}", "📊 {label}, to check the spans your answers give")']
