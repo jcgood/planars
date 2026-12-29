@@ -290,8 +290,8 @@ analyses:
         description: >
           For bound elements (free=n) only: the position(s) to the LEFT of this
           element, at least one of which must be filled for this element to
-          surface in an utterance. List several positions separated by | when any
-          one of them is enough (e.g. 3|4). na for free elements or for bound
+          surface in an utterance. List several positions separated by commas when
+          any one of them is enough (e.g. 3, 4). na for free elements or for bound
           elements with no left dependency. Position numbers must match
           Position_Number values in the planar structure.
 
@@ -300,8 +300,8 @@ analyses:
         description: >
           For bound elements (free=n) only: the position(s) to the RIGHT of this
           element, at least one of which must be filled for this element to
-          surface in an utterance. List several positions separated by | when any
-          one of them is enough (e.g. 8|12|30). na for free elements or for bound
+          surface in an utterance. List several positions separated by commas when
+          any one of them is enough (e.g. 8, 12, 30). na for free elements or for bound
           elements with no right dependency. Position numbers must match
           Position_Number values in the planar structure.
 
@@ -639,8 +639,9 @@ value_placeholders:
     free_entry: false
     # Spelled singular for history: it takes a list since #318 (2026-10-23).
     meaning: >-
-      one or more position numbers from the planar, separated by | (any one
-      of them is enough); a comma is refused (planars/position_cells.py)
+      one or more position numbers from the planar, separated by commas (any
+      one of them is enough); & (all of them) is refused until it is needed
+      (planars/position_cells.py)
   free_text:
     value: "<free_text>"
     free_entry: true

@@ -143,7 +143,7 @@ classes:
     include_planar_reference_tab: true
 
   - name: free_occurrence
-    span_rule_hash: "29aba0bb"
+    span_rule_hash: "0f9e5cd5"
     status: "[AUTO-DERIVED]"
     collection_required: "y"
     criterion_set_status: stable

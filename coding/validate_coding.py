@@ -181,7 +181,7 @@ def _check_free_entry(kind: str, value: str, lang_id: Optional[str]) -> Optional
 
 
 def _check_position_numbers(value: str, lang_id: Optional[str]) -> Optional[str]:
-    """None if a <position_number> cell's value is positions (``8|12|30``),
+    """None if a <position_number> cell's value is positions (``8, 12, 30``),
     each in the planar when the planar is known; else what is wrong with it."""
     numbers, problems = position_numbers(value)
     if problems:
@@ -406,7 +406,7 @@ def write_problems(ws, rows: List[List[str]], problems: Dict[str, str]) -> Optio
 def _one_of(allowed) -> str:
     values = sorted(v for v in allowed if v != _POSITION_NUMBER_PLACEHOLDER)
     if _POSITION_NUMBER_PLACEHOLDER in allowed:
-        values.append("position numbers (e.g. 8|12)")
+        values.append("position numbers (e.g. 8, 12)")
     return "should be one of: " + ", ".join(values)
 
 

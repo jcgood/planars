@@ -426,9 +426,9 @@ classes:
         3. At least one of its elements lists the anchor's position number among
            its dependent-on-left or dependent-on-right positions.
 
-      dependent-on-left/right list one or more position numbers separated by |
-      (e.g. 8|12|30), meaning any one of them is enough for the element to
-      surface (#318).
+      dependent-on-left/right list one or more position numbers separated by
+      commas (e.g. 8, 12, 30), meaning any one of them is enough for the element
+      to surface (#318; commas since 2026-12-29).
 
       Maximal free occurrence span = leftmost to rightmost free-occurrence-internal
       position.

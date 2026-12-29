@@ -145,23 +145,23 @@ def _free_issues(left: str, right: str, lang_id=None):
 
 
 def test_a_list_of_positions_is_valid():
-    """#318: several positions separated by | (any one is enough)."""
-    assert _free_issues("3|4", "8| 12 |30") == []
+    """#318: several positions separated by commas (any one is enough)."""
+    assert _free_issues("3,4", "8, 12 ,30") == []
 
 
-def test_a_comma_list_is_refused_and_says_to_use_a_bar():
-    """A comma is kept free for "all of these" (#318 § 5), so it is refused,
-    and the annotator is told what to type instead."""
-    [issue] = _free_issues("3,4", "na")
-    assert "3|4" in issue.message and "not commas" in issue.message
+def test_a_bar_list_is_refused_and_says_to_use_commas():
+    """| was the separator until 2026-12-29; the annotator is told the
+    comma form instead."""
+    [issue] = _free_issues("3|4", "na")
+    assert "write 3, 4" in issue.message
 
 
 def test_every_listed_number_is_checked_against_the_planar(monkeypatch):
     from coding import validate_coding
     monkeypatch.setitem(validate_coding._POSITION_NAME_CACHE, "synth9999",
                         {"3": "v:a", "4": "v:b", "5": "v:mid", "30": "v:verbstem"})
-    assert _free_issues("3|4", "30", lang_id="synth9999") == []
-    [issue] = _free_issues("3|99", "na", lang_id="synth9999")
+    assert _free_issues("3, 4", "30", lang_id="synth9999") == []
+    [issue] = _free_issues("3, 99", "na", lang_id="synth9999")
     assert "not a position in the planar: 99" in issue.message
 
 

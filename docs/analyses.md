@@ -176,7 +176,7 @@ All four annotation columns (`left-edge-of-free-form`, `right-edge-of-free-form`
 
 `free` is **pre-filled from the noninterruption sheet** at generation time — annotate noninterruption before generating the free_occurrence sheet. `integrity-check` warns when `free` values differ across sheets (e.g. after a noninterruption edit).
 
-`dependent-on-left` and `dependent-on-right` hold one or more position numbers separated by `|`, meaning any one of them is enough for the element to surface (`8|12|30`; #318), or `na`. A comma is refused, so it stays free to mean "all of these" if that is ever needed. `validate-coding` checks every number against the planar. *(Toolkit extension: the list form goes beyond Tallman et al. 2024.)*
+`dependent-on-left` and `dependent-on-right` hold one or more position numbers separated by commas, meaning any one of them is enough for the element to surface (`8, 12, 30`; #318), or `na`. `&` is refused, so it stays free to mean "all of these" if that is ever needed; so is `|`, the separator until 2026-12-29. `validate-coding` checks every number against the planar. *(Toolkit extension: the list form goes beyond Tallman et al. 2024.)*
 
 ### Coreference
 

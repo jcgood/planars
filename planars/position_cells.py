@@ -7,10 +7,13 @@ Some criteria take positions as their answer:
   name (``v:verbinflection``), several separated by commas; numbers are what
   annotators see in the planar and are quicker to type (Jeff, 2026-10-22).
 - dependent-on-left/right (free_occurrence, ``<position_number>``): position
-  numbers only, several separated by ``|`` meaning "any one of these is
-  enough" (``8|12|30``; #318, Jeff 2026-10-22). A comma is refused rather
-  than read, so it stays free to mean "all of these" if that is ever needed
-  (Adam, #318 § 5). ``position_numbers`` reads such a cell.
+  numbers only, several separated by commas meaning "any one of these is
+  enough" (``8, 12, 30``). ``&`` is kept for "all of these" and refused until
+  that is needed, so no cell typed now can be read either way. ``|`` is
+  refused with what to type instead. (#318 chose ``|`` for "any", 2026-10-22,
+  keeping the comma for "all"; Jeff changed it 2026-12-29: annotators type
+  commas, Adam did, nobody ever typed ``|``, and Example cells already use
+  ``|`` between example sentences.) ``position_numbers`` reads such a cell.
 
 A number only means something against the planar it was typed with, so two
 things live here, used by everything that reads or rewrites such a cell:
@@ -40,7 +43,10 @@ def split_positions(cell) -> List[str]:
 
 
 # Separates the positions of a <position_number> cell: any one is enough.
-ANY_OF = "|"
+ANY_OF = ","
+# Kept for "all of these" (not yet supported), and the old "any" separator.
+ALL_OF = "&"
+_OLD_ANY_OF = "|"
 
 # What a <position_number> cell may hold instead of positions
 # (diagnostic_criteria.yaml always_allowed_values, plus blank).
@@ -50,15 +56,20 @@ _NO_POSITIONS = {"", "na", "?"}
 def position_numbers(cell) -> Tuple[List[int], List[str]]:
     """(position numbers, what is wrong) for a ``<position_number>`` cell.
 
-    ``8|12|30`` gives ``[8, 12, 30]``; blank, ``na`` and ``?`` give no
+    ``8, 12, 30`` gives ``[8, 12, 30]``; blank, ``na`` and ``?`` give no
     numbers. Anything else that is not a number is reported, never guessed
-    at: a comma (``3,4``) is reported with what to type instead."""
+    at: ``&`` (all of these) is not supported yet, and ``|`` is reported
+    with what to type instead."""
     text = str(cell or "").strip()
     if text.lower() in _NO_POSITIONS:
         return [], []
-    if "," in text:
-        return [], [f"write {text.replace(',', ANY_OF).replace(' ', '')}, not commas: "
-                    f"{ANY_OF} between positions means any one of them is enough"]
+    if ALL_OF in text:
+        return [], [f"{ALL_OF} (all of these positions) is not supported yet: "
+                    f"use commas if any one of them is enough, or say in Comments "
+                    f"that all are needed"]
+    if _OLD_ANY_OF in text:
+        fixed = ", ".join(p.strip() for p in text.split(_OLD_ANY_OF))
+        return [], [f"write {fixed}: commas between positions mean any one of them is enough"]
     numbers: List[int] = []
     bad: List[str] = []
     for item in text.split(ANY_OF):

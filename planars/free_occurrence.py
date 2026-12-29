@@ -13,7 +13,7 @@ _REQUIRED_CRITERIA = required_criteria("free_occurrence")
 
 
 def dependency_positions(cell, where: str = "") -> List[int]:
-    """The positions a dependent-on-left/right cell lists (``8|12|30``: any
+    """The positions a dependent-on-left/right cell lists (``8, 12, 30``: any
     one is enough); none for na, ``?`` or blank. Raises on a cell that is
     not positions, naming ``where`` -- validate-coding reports such cells to
     the annotator, so one reaching here is never read as "no dependency"."""
@@ -63,9 +63,9 @@ def derive_free_occurrence_spans(
       3. At least one of its elements lists the anchor's position number among
          its dependent-on-left or dependent-on-right positions.
 
-    dependent-on-left/right list one or more position numbers separated by |
-    (e.g. 8|12|30), meaning any one of them is enough for the element to
-    surface (#318).
+    dependent-on-left/right list one or more position numbers separated by
+    commas (e.g. 8, 12, 30), meaning any one of them is enough for the element
+    to surface (#318; commas since 2026-12-29, planars/position_cells.py).
 
     Maximal free occurrence span = leftmost to rightmost free-occurrence-internal
     position.
