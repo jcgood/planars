@@ -460,7 +460,10 @@ morpheme_labels:
     A form labelled anywhere must be labelled everywhere it appears (an
     error otherwise), so no unlabelled copy is left to read as the same
     element. The same label in two positions means the same morpheme in
-    both.
+    both; the same form with two different labels means two homophones,
+    and nothing else declares them. A slip in a label can therefore pass as
+    a homophone, which is accepted: homophony is not a constituency
+    concern (Jeff, 2026-12-29). #345 plans warnings that catch some slips.
   within_a_position: >
     A form's meanings in one position are one element whose label joins
     their glosses with slashes: Chichewa subject a-[1SBJ/2SBJ/6SBJ],
