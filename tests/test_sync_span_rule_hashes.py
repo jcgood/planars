@@ -57,6 +57,18 @@ def test_collect_wanted_single_class():
     assert set(wanted.keys()) == {"metrical"}
 
 
+def test_collect_wanted_several_classes():
+    """--class repeated: every named class, not just the last one."""
+    wanted = _collect_wanted(["metrical", "segmental"])
+    assert set(wanted.keys()) == {"metrical", "segmental"}
+
+
+def test_collect_wanted_unknown_class_is_an_error():
+    import pytest
+    with pytest.raises(SystemExit, match="nosuchclass"):
+        _collect_wanted(["metrical", "nosuchclass"])
+
+
 def test_current_hashes_all_stamped():
     wanted = _collect_wanted(None)
     current = _current_hashes(None, wanted)

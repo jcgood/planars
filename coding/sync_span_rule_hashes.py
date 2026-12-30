@@ -13,6 +13,7 @@ Usage:
     python -m coding sync-span-rule-hashes                       # dry run: show what would change
     python -m coding sync-span-rule-hashes --apply               # stamp all stale/missing hashes
     python -m coding sync-span-rule-hashes --apply --class metrical   # one class only
+    python -m coding sync-span-rule-hashes --apply --class metrical --class tonal   # several
 """
 from __future__ import annotations
 
@@ -36,13 +37,22 @@ def _compute_hash(span_rule: str) -> str:
     return hashlib.sha256(_normalize(span_rule).encode()).hexdigest()[:8]
 
 
-def _collect_wanted(target_class: str | None) -> dict[str, str]:
-    """Return {class_name: expected_hash} for all classes with a span_rule."""
+def _collect_wanted(target_class: str | list[str] | None) -> dict[str, str]:
+    """Return {class_name: expected_hash} for the classes with a span_rule.
+
+    target_class is None (every class), one class name, or a list of them.
+    A name that matches no class is an error, never silently skipped.
+    """
     data = yaml.safe_load(CLASSES_YAML.read_text(encoding="utf-8"))
+    targets = [target_class] if isinstance(target_class, str) else (target_class or [])
+    known = {cls.get("name", "") for cls in data.get("classes", [])}
+    unknown = [t for t in targets if t not in known]
+    if unknown:
+        sys.exit(f"Unknown class(es): {', '.join(unknown)} (not in schemas/diagnostic_classes.yaml)")
     wanted: dict[str, str] = {}
     for cls in data.get("classes", []):
         name = cls.get("name", "")
-        if target_class and name != target_class:
+        if targets and name not in targets:
             continue
         qr = cls.get("span_rule", "")
         if qr:
@@ -50,7 +60,7 @@ def _collect_wanted(target_class: str | None) -> dict[str, str]:
     return wanted
 
 
-def _current_hashes(target_class: str | None, wanted: dict[str, str]) -> dict[str, str | None]:
+def _current_hashes(target_class: str | list[str] | None, wanted: dict[str, str]) -> dict[str, str | None]:
     """Return {class_name: current_hash_or_None} for classes in `wanted`."""
     data = yaml.safe_load(STATUS_YAML.read_text(encoding="utf-8"))
     by_name = {cls.get("name", ""): cls for cls in data.get("classes", [])}
@@ -119,8 +129,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write updated hashes to diagnostic_classes_status.yaml (dry run by default)."
     )
     parser.add_argument(
-        "--class", dest="target_class", metavar="CLASS",
-        help="Restrict to one analysis class (e.g. --class metrical)."
+        "--class", dest="target_class", metavar="CLASS", action="append",
+        help="Restrict to this analysis class (e.g. --class metrical); repeat for several."
     )
     return parser
 

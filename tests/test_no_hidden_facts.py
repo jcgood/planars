@@ -267,8 +267,10 @@ def test_no_retired_term_reappears():
     assert retired, "schemas/terms.yaml has no retired_terms section"
     problems: List[str] = []
     for where, text in _tracked_text_files():
-        if where == "schemas/terms.yaml":
-            text = text.split("\nretired_terms:", 1)[0]  # the entries name the words
+        # The entries name the words, in terms.yaml and in each archived copy
+        # of it (log-change archives the file whenever it is edited).
+        if where == "schemas/terms.yaml" or re.fullmatch(r"schemas/archive/terms_[0-9_]+\.yaml", where):
+            text = text.split("\nretired_terms:", 1)[0]
         for entry in retired:
             if any(where == k or (k.endswith("/") and where.startswith(k))
                    for k in entry.get("kept_in") or []):
