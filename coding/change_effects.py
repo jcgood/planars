@@ -131,7 +131,7 @@ def measure(before: Mapping[Path, Optional[str]], coded_data: Optional[Path] = N
 # The code folders the *before* copy takes from the revision, together: coding/
 # imports planars/, so one taken from the working tree and the other from
 # the commit fail whenever an uncommitted coding/ change uses a new planars/
-# function (found logging element tags, 2026-12-29).
+# function (found logging morpheme labels, 2026-12-29).
 _CODE_FOLDERS = ("planars", "coding")
 
 

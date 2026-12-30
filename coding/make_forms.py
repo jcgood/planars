@@ -119,7 +119,7 @@ def classify_element(token: str, planar_schema: Dict | None = None) -> str:
     formative_capitalization_exceptions in planar.yaml carves out ordinary
     lexical items conventionally capitalized in their own orthography (e.g.
     English "I") so they aren't mistaken for category-label candidates.
-    A tag (``ku-[PROG]``, planar.yaml's element_tags) is not part of the
+    A morpheme label (``ku-[PROG]``, planar.yaml's morpheme_labels) is not part of the
     form, so it is set aside before the typography check.
     """
     if planar_schema is None:

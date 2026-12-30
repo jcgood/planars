@@ -4,13 +4,14 @@
 ``wrap_element`` brackets an element with a leading or trailing hyphen
 (``-s`` -> ``[-s]``) so spreadsheets don't read it as a formula.
 
-An element may end in a tag, the morpheme's conventional gloss: the same
-form is then two elements, ``ku-[15/17]`` and ``ku-[PROG]``, where an
-untagged form in two positions is one element that occurs in both (English
-*not*). ``element_form`` and ``element_tag`` split a tagged element;
-``wrap_element`` brackets the form and keeps the tag (``ku-[PROG]`` ->
-``[ku-][PROG]``). The convention is planar.yaml's ``element_tags`` (Jeff,
-2026-12-29, for Chichewa's subject, object and tense markers).
+An element may end in a morpheme label, the morpheme's conventional gloss:
+the same form is then two elements, ``ku-[2ndOBJ/15/17]`` and
+``ku-[PROG]``, where an unlabelled form in two positions is one element that
+occurs in both (English *not*). ``element_form`` and ``morpheme_label``
+split a labelled element; ``wrap_element`` brackets the form and keeps the
+label (``ku-[PROG]`` -> ``[ku-][PROG]``). The convention is planar.yaml's
+``morpheme_labels`` (Jeff, 2026-12-29, for Chichewa's subject, object and
+tense markers; called tags until the same day).
 ``coding.make_forms`` re-exports ``wrap_element`` (it uses
 ``split_elements`` privately, as ``_split_elements``).
 
@@ -24,9 +25,9 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 
-# A final [TAG] after a non-empty form. "[-s]" (a bracketed form, no tag)
-# does not match: its form would be empty.
-_TAG_RE = re.compile(r"^(.+?)\[([^\[\]]+)\]$")
+# A final [LABEL] after a non-empty form. "[-s]" (a bracketed form, no
+# label) does not match: its form would be empty.
+_LABEL_RE = re.compile(r"^(.+?)\[([^\[\]]+)\]$")
 
 
 def split_elements(raw: str) -> List[str]:
@@ -55,27 +56,29 @@ def split_elements(raw: str) -> List[str]:
     return [p for p in parts if p]
 
 
-def element_tag(element: str) -> Optional[str]:
-    """The element's tag (``ku-[PROG]`` -> ``PROG``), or None if it has none."""
-    match = _TAG_RE.match(str(element).strip())
+def morpheme_label(element: str) -> Optional[str]:
+    """The element's morpheme label (``ku-[PROG]`` -> ``PROG``), or None if
+    it has none."""
+    match = _LABEL_RE.match(str(element).strip())
     return match.group(2).strip() if match else None
 
 
 def element_form(element: str) -> str:
-    """The element without its tag (``ku-[PROG]`` -> ``ku-``)."""
+    """The element without its morpheme label (``ku-[PROG]`` -> ``ku-``)."""
     element = str(element).strip()
-    match = _TAG_RE.match(element)
+    match = _LABEL_RE.match(element)
     return match.group(1).strip() if match else element
 
 
 def wrap_element(element: str) -> str:
     """An element as every sheet shows it: stripped, and its form bracketed
     if it starts or ends with a hyphen (planar.yaml's Element convention;
-    Sheets would otherwise read '-ing' as a formula), with any tag after
-    it (``ku-[PROG]`` -> ``[ku-][PROG]``). Wrapping twice changes nothing."""
+    Sheets would otherwise read '-ing' as a formula), with any morpheme
+    label after it (``ku-[PROG]`` -> ``[ku-][PROG]``). Wrapping twice
+    changes nothing."""
     element = str(element).strip()
-    tag = element_tag(element)
+    label = morpheme_label(element)
     form = element_form(element)
     if form.startswith("-") or form.endswith("-"):
         form = f"[{form}]"
-    return f"{form}[{tag}]" if tag else form
+    return f"{form}[{label}]" if label else form

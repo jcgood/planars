@@ -22,9 +22,9 @@ When an element can occur in more than one place in the order, the planar gives 
 
 **Status:** draft (Jeff, 2026-12-29; to work through with Adam)
 
-### An element is its form, unless a gloss tag says otherwise
+### An element is its form, unless a morpheme label says otherwise
 
-Elements with the same spelling are the same element, wherever they occur. Different morphemes that share a form are told apart with a tag giving each one's conventional gloss (see element tags).
+Elements with the same spelling are the same element, wherever they occur. Different morphemes that share a form are told apart with a morpheme label giving each one's conventional gloss (see morpheme labels).
 
 **Why:** Which elements are the same is what nonpermutability and the pair sheets read, so it has to be explicit: a repeated spelling means a repeated element, and nothing else does.
 
@@ -63,21 +63,21 @@ The keystone is the position named `v:verbstem`.
 
 ### Telling apart different morphemes with the same form
 
-An element is its form, so the same form in two positions is one element that occurs in both (English "not" at v:neg1 to v:neg4), which is what nonpermutability and the pair sheets read as variable ordering. When the same form is two different morphemes (homophones), end each with a tag in square brackets giving the morpheme's conventional gloss: Chichewa agreement marker ku-[2ndOBJ/15/17] and tense-aspect ku-[PROG] (progressive). The tagged elements are then different elements everywhere. Homophony is not syncretism: the biuniqueness analysis never compares the two (Jeff, 2026-12-29).
+An element is its form, so the same form in two positions is one element that occurs in both (English "not" at v:neg1 to v:neg4), which is what nonpermutability and the pair sheets read as variable ordering. When the same form is two different morphemes (homophones), end each with a morpheme label in square brackets, the morpheme's conventional gloss: Chichewa agreement marker ku-[2ndOBJ/15/17] and tense-aspect ku-[PROG] (progressive). The labelled elements are then different elements everywhere. Homophony is not syncretism: the biuniqueness analysis never compares the two (Jeff, 2026-12-29).
 
-**Why a gloss:** The tag names the morpheme, not the position: one tag per form, the same in every position the morpheme occurs in, and like position names a mnemonic label (Jeff, 2026-12-29, replacing position tags used earlier that day). In a maximal planar one morpheme can occupy several positions (see the principle on variably ordered elements), and a tag naming the position would make the copies two elements and hide the permutation. A form shared by several agreement positions has one tag listing all its glosses there: Chichewa subject and object marker mu-[2ndPLSBJ/1OBJ/18].
+**Why a gloss:** The label names the morpheme, not the position: one label per morpheme, the same in every position it occurs in, and like position names a mnemonic (Jeff, 2026-12-29, replacing position names in brackets used earlier that day; called a "tag" until the same day). In a maximal planar one morpheme can occupy several positions (see the principle on variably ordered elements), and a label naming the position would make the copies two elements and hide the permutation. A form shared by several agreement positions has one label listing all its glosses there: Chichewa subject and object marker mu-[2ndPLSBJ/1OBJ/18].
 
-**How to write one:** One tag, at the end, after the form, with no space: ku-[PROG]. Write the gloss as in an interlinear gloss (Leipzig Glossing Rules abbreviations, Bantu noun classes as numbers). Sheets show the form bracketed as usual and the tag after it: [ku-][PROG].
+**How to write one:** One label, at the end, after the form, with no space: ku-[PROG]. Write the gloss as in an interlinear gloss (Leipzig Glossing Rules abbreviations, Bantu noun classes as numbers). Sheets show the form bracketed as usual and the label after it: [ku-][PROG].
 
-**Consistency:** A form tagged anywhere must be tagged everywhere it appears (an error otherwise), so no untagged copy is left to read as the same element. The same tag in two positions means the same morpheme in both.
+**Consistency:** A form labelled anywhere must be labelled everywhere it appears (an error otherwise), so no unlabelled copy is left to read as the same element. The same label in two positions means the same morpheme in both.
 
-**Within a position:** A form's meanings in one position are one element whose tag joins their glosses with slashes: Chichewa subject a-[1SBJ/2SBJ/6SBJ], ti-[1stPL/13]. Splitting them would build homophony into the planar where vagueness suffices, and would hide deviations from biuniqueness the analysis should find. A meaning that combines with a piece in another position does not need a split: Chichewa object ku-[2ndOBJ/15/17] is one element although only its second person reading occurs with -ni at v:2pl, because that extended exponence is coded on the element's row (co_exponents) and its span is the same (Jeff, 2026-12-29). Open (Jeff, 2026-12-29): since homophony is not syncretism, which of these joined meanings are homophones that should be separate elements.
+**Within a position:** A form's meanings in one position are one element whose label joins their glosses with slashes: Chichewa subject a-[1SBJ/2SBJ/6SBJ], ti-[1stPL/13]. Splitting them would build homophony into the planar where vagueness suffices, and would hide deviations from biuniqueness the analysis should find. A meaning that combines with a piece in another position does not need a split: Chichewa object ku-[2ndOBJ/15/17] is one element although only its second person reading occurs with -ni at v:2pl, because that extended exponence is coded on the element's row (co_exponents) and its span is the same (Jeff, 2026-12-29). Open (Jeff, 2026-12-29): since homophony is not syncretism, which of these joined meanings are homophones that should be separate elements.
 
-**Gloss style:** Write person as 1st and 2nd (1stSG, 2ndPL, 2ndOBJ) so it is never read as a noun class (1, 2). A tag shared by several positions adds the function (SBJ, OBJ) only to a value whose form differs between them: Chichewa mu-[2ndPLSBJ/1OBJ/18], since 2ndPL subject is mu- but object ku-, and class 1 object is mu- but subject a-; ti-[1stPL/13] has the same form in both, so no function.
+**Gloss style:** Write person as 1st and 2nd (1stSG, 2ndPL, 2ndOBJ) so it is never read as a noun class (1, 2). A label shared by several positions adds the function (SBJ, OBJ) only to a value whose form differs between them: Chichewa mu-[2ndPLSBJ/1OBJ/18], since 2ndPL subject is mu- but object ku-, and class 1 object is mu- but subject a-; ti-[1stPL/13] has the same form in both, so no function.
 
-**Mnemonic only:** A tag is identity and nothing more: the tooling compares tags but never reads what they say. What a form means (its syncretism, its allomorphs) is annotated, in the biuniqueness elements tab, not read from its tag, so the same fact is never recorded in two places (Jeff, 2026-12-29).
+**Mnemonic only:** A morpheme label is identity and nothing more: the tooling matches labels but never reads what they say. What a form means (its syncretism, its allomorphs) is annotated, in the biuniqueness elements tab, not read from its label, so the same fact is never recorded in two places (Jeff, 2026-12-29).
 
-**Status:** One tag per form across positions, conventional glosses slash-joined; which joined meanings are homophones is open (Jeff, 2026-12-29).
+**Status:** One label per morpheme across positions, conventional glosses slash-joined; which joined meanings are homophones is open (Jeff, 2026-12-29).
 
 ### Category labels and forms
 

@@ -11,7 +11,7 @@ from typing import Dict, List
 
 from .validate import ValidationIssue
 from .make_forms import classify_element
-from planars.elements import element_form, element_tag, split_elements as _tokenize_elements
+from planars.elements import element_form, morpheme_label, split_elements as _tokenize_elements
 from planars.schema_values import (CLASS_TYPES, KEYSTONE_NAME, PLANAR_REQUIRED_COLUMNS,
                                    POSITION_TYPES, is_keystone)
 
@@ -29,18 +29,18 @@ _BRACE_SUFFIX_RE = re.compile(r'\{[^}]*\}$')
 def _is_all_caps_token(token: str) -> bool:
     """Unicode-aware ALL CAPS check (str.isupper(), not an ASCII [A-Z] test) —
     a brace-enclosed role suffix (e.g. the "{S,A}" in "NP{S,A}") is stripped
-    first, and so is a tag (ku-[PROG]). Must not assume Latin script: future
+    first, and so is a morpheme label (ku-[PROG]). Must not assume Latin script: future
     formatives may be non-ASCII.
     """
     stripped = _BRACE_SUFFIX_RE.sub("", element_form(token))
     return bool(stripped) and stripped.isupper()
 
 
-def _tag_issues(df) -> List[ValidationIssue]:
-    """Errors in element tags (planar.yaml's element_tags)."""
+def _label_issues(df) -> List[ValidationIssue]:
+    """Errors in morpheme labels (planar.yaml's morpheme_labels)."""
     issues: List[ValidationIssue] = []
-    tagged: Dict[str, List[str]] = {}    # form -> positions where it is tagged
-    untagged: Dict[str, List[str]] = {}  # form -> positions where it is not
+    labelled: Dict[str, List[str]] = {}    # form -> positions where it is labelled
+    unlabelled: Dict[str, List[str]] = {}  # form -> positions where it is not
     for i, row in df.iterrows():
         pos_name = str(row.get("Position_Name", "")).strip()
         for t in _tokenize_elements(str(row.get("Elements", "")).strip()):
@@ -48,16 +48,18 @@ def _tag_issues(df) -> List[ValidationIssue]:
             if "[" in form or "]" in form:
                 issues.append(ValidationIssue(
                     "error", f"row {i + 2} '{pos_name}'",
-                    f"Element '{t}' has square brackets that are not one tag at its end "
-                    f"(write a tag as ku-[PROG]; see element_tags in schemas/planar.yaml)"
+                    f"Element '{t}' has square brackets that are not one morpheme label at "
+                    f"its end (write a label as ku-[PROG]; see morpheme_labels in "
+                    f"schemas/planar.yaml)"
                 ))
                 continue
-            (tagged if element_tag(t) else untagged).setdefault(form, []).append(pos_name)
-    for form in sorted(set(tagged) & set(untagged)):
+            (labelled if morpheme_label(t) else unlabelled).setdefault(form, []).append(pos_name)
+    for form in sorted(set(labelled) & set(unlabelled)):
         issues.append(ValidationIssue(
             "error", "planar structure",
-            f"'{form}' is tagged at {tagged[form]} but not at {untagged[form]}: tag it "
-            f"there too (the same tag if it is the same element, another if not)"
+            f"'{form}' has a morpheme label at {labelled[form]} but not at "
+            f"{unlabelled[form]}: label it there too (the same label if it is the same "
+            f"morpheme, another if not)"
         ))
     return issues
 
@@ -75,10 +77,10 @@ def validate_planar_df(df) -> List[ValidationIssue]:
     - Exactly one v:verbstem (keystone) row exists
     - Position_Type is one of planar.yaml's values (Zone, Slot) for every row
     - Class_Type is one of planar.yaml's values (open, list, mixed) for every row
-    - Element tags (planar.yaml's element_tags; ku-[PROG]): square brackets
-      only as one final tag, and a form tagged in one position is tagged in
-      every position it appears in, so no untagged copy is left to read as
-      the same element
+    - Morpheme labels (planar.yaml's morpheme_labels; ku-[PROG]): square
+      brackets only as one final label, and a form labelled in one position
+      is labelled in every position it appears in, so no unlabelled copy is
+      left to read as the same element
     - Element convention consistency:
         list  → warn if ALL elements are ALL CAPS (probably should be open)
         open  → warn if ANY element is not ALL CAPS; distinguish between
@@ -142,7 +144,7 @@ def validate_planar_df(df) -> List[ValidationIssue]:
             f"Multiple keystone rows at positions: {bad_pos}"
         ))
 
-    issues.extend(_tag_issues(df))
+    issues.extend(_label_issues(df))
 
     # Pre-compute: ALL CAPS labels and where they appear (for collapse detection).
     caps_positions: Dict[str, List[str]] = {}  # ALL-CAPS label → [pos_names]

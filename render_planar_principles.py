@@ -4,7 +4,7 @@ docs/planar-design-principles.md.
 
 The document is generated, never edited: every sentence in it is a value in
 planar.yaml (design_principles, planar_columns' meanings, structural_columns,
-element_tags, element_conventions, element_type_conventions). The pre-commit
+morpheme_labels, element_conventions, element_type_conventions). The pre-commit
 hook (regenerate_planar_principles_hook.py) rewrites it whenever planar.yaml
 or this script changes, and tests/test_planar_principles.py fails if the
 committed copy is out of date (a commit made without the hook).
@@ -73,16 +73,16 @@ def render(planar: dict) -> str:
         add(f"- **{col['name']}:** {_text(col['description'])}")
     add("")
 
-    tags = planar["element_tags"]
+    labels = planar["morpheme_labels"]
     add("### Telling apart different morphemes with the same form\n")
-    add(f"{_text(tags['rule'])}\n")
-    add(f"**Why a gloss:** {_text(tags['why_a_gloss'])}\n")
-    add(f"**How to write one:** {_text(tags['form'])}\n")
-    add(f"**Consistency:** {_text(tags['consistency'])}\n")
-    add(f"**Within a position:** {_text(tags['within_a_position'])}\n")
-    add(f"**Gloss style:** {_text(tags['gloss_style'])}\n")
-    add(f"**Mnemonic only:** {_text(tags['mnemonic_only'])}\n")
-    add(f"**Status:** {_text(tags['status'])}\n")
+    add(f"{_text(labels['rule'])}\n")
+    add(f"**Why a gloss:** {_text(labels['why_a_gloss'])}\n")
+    add(f"**How to write one:** {_text(labels['form'])}\n")
+    add(f"**Consistency:** {_text(labels['consistency'])}\n")
+    add(f"**Within a position:** {_text(labels['within_a_position'])}\n")
+    add(f"**Gloss style:** {_text(labels['gloss_style'])}\n")
+    add(f"**Mnemonic only:** {_text(labels['mnemonic_only'])}\n")
+    add(f"**Status:** {_text(labels['status'])}\n")
 
     types = planar["element_type_conventions"]
     add("### Category labels and forms\n")
