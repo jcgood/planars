@@ -34,6 +34,10 @@ doc's "State" lists the drafting pieces in order, starting with the
 import-time accepted/corrected record; how the checker's flags reach
 annotators waits on Jeff (#338).
 
+**Chichewa [nyan1308], span coding to element coding** (2026-12-29).
+Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
+private, in planars-data). Waits on Jeff for the questions listed there.
+
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
 (`.papers/report/`) has every part since 2026-11-26 (summary, intro,
@@ -67,8 +71,8 @@ Don't add a new test before he answers.
 **Then:** package charts for the three modules (progress doc, step 2; they
 are in the bundle and the weekly run since 2026-11-25). Only the resolution
 test waits on English's word (#335, Jeff and Adam).
-Chichewa: #70's four questions need answers redrafted (the earlier draft
-was never saved), for Jeff to confirm before posting.
+Chichewa: #70's answer is the target + trigger design (see the Chichewa
+clear-prompt above).
 
 | Plan | Owner of its state | Where it stands | Next | Waiting on |
 |---|---|---|---|---|
