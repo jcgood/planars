@@ -75,6 +75,8 @@ An element is its form, so the same form in two positions is one element that oc
 
 **Gloss style:** The position supplies the function (subject, object), so a tag gives only the gloss where that is enough: ti-[1PL/13], not ti-[1PL.SM]. Add the function only where the bare gloss would be ambiguous (ku-[2ndOM]: "2" alone is class 2).
 
+**Mnemonic only:** A tag is identity and nothing more: the tooling compares tags but never reads what they say. What a form means (its syncretism, its allomorphs) is annotated, in the biuniqueness elements tab, not read from its tag, so the same fact is never recorded in two places (Jeff, 2026-12-29).
+
 **Status:** Conventional glosses, slash-joined for homophones within a position (Jeff, 2026-12-29).
 
 ### Category labels and forms

@@ -464,6 +464,11 @@ element_tags:
     analysis should find. Split a form only where the analysis needs the
     morphemes apart (Chichewa 2sg subject u-[2sgSM], second person object
     ku-[2ndOM], which -ni at v:2pl disambiguates for number).
+  mnemonic_only: >
+    A tag is identity and nothing more: the tooling compares tags but never
+    reads what they say. What a form means (its syncretism, its allomorphs)
+    is annotated, in the biuniqueness elements tab, not read from its tag,
+    so the same fact is never recorded in two places (Jeff, 2026-12-29).
   gloss_style: >
     The position supplies the function (subject, object), so a tag gives
     only the gloss where that is enough: ti-[1PL/13], not ti-[1PL.SM]. Add
