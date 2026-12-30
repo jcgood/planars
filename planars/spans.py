@@ -136,7 +136,8 @@ def local_span(span_positions: Set[int]) -> Optional[Tuple[int, int]]:
 
 
 def positive_evidence_spans(
-    domain_df: pd.DataFrame, element_mask: pd.Series, keystone_pos: int
+    domain_df: pd.DataFrame, element_mask: pd.Series, keystone_pos: int,
+    keystone_outside: bool = False,
 ) -> Dict[str, object]:
     """The position sets and spans of a class read by positive evidence.
 
@@ -146,17 +147,22 @@ def positive_evidence_spans(
     complete_positions and partial_positions (sorted lists), position_counts
     (each position's k of n), and six spans: strict, loose and local, each
     over complete and partial positions. A local span is None when no
-    position counts.
+    position counts. ``keystone_outside``: the keystone's own answers put it
+    outside the domain, so there is no span that contains it, and the strict
+    and loose spans are None too (the local span alone gives the domain).
     """
     partial, complete, counts = position_sets_from_element_mask(domain_df, element_mask)
+    around = (lambda fn, positions: None) if keystone_outside else (
+        lambda fn, positions: fn(positions, keystone_pos))
     return {
         "complete_positions":   sorted(complete),
         "partial_positions":    sorted(partial),
         "position_counts":      counts,
-        "strict_complete_span": strict_span(complete, keystone_pos),
-        "loose_complete_span":  loose_span(complete, keystone_pos),
-        "strict_partial_span":  strict_span(partial, keystone_pos),
-        "loose_partial_span":   loose_span(partial, keystone_pos),
+        "keystone_outside":     keystone_outside,
+        "strict_complete_span": around(strict_span, complete),
+        "loose_complete_span":  around(loose_span, complete),
+        "strict_partial_span":  around(strict_span, partial),
+        "loose_partial_span":   around(loose_span, partial),
         "local_complete_span":  local_span(complete),
         "local_partial_span":   local_span(partial),
     }

@@ -30,14 +30,39 @@ def test_local_span_none_when_nothing_counts():
 
 
 def test_hiatus_resolution_excludes_the_root():
-    # Applies at the subject marker and tense-aspect only: local 6-8, while
-    # strict and loose spans contain the keystone by definition.
+    # Applies at the subject marker and tense-aspect only, the root answered
+    # n: local 6-8, and no strict or loose span (they would contain the
+    # keystone, which the answers put outside).
     rows = [(6, "a-", ("y",)), (8, "na-", ("y",)), (19, "-a", ("n",))]
     r = segmental.derive(_data=_data(rows, ["applies"], ("n",)), strict=False)
     assert r["local_partial_span"] == (6, 8)
     assert r["local_complete_span"] == (6, 8)
-    assert r["loose_partial_span"] == (6, K)
-    assert r["strict_partial_span"] == (K, K)
+    assert r["keystone_outside"]
+    for key in ("strict_complete_span", "loose_complete_span",
+                "strict_partial_span", "loose_partial_span"):
+        assert r[key] is None
+
+
+def test_a_keystone_not_answered_stays_inside():
+    # na (class not active at the keystone), blank or ?: not known to be
+    # outside, so the spans contain it as before.
+    rows = [(9, "mu-", ("y",)), (11, "-ul", ("y",))]
+    for answer in ("na", "", "?"):
+        r = segmental.derive(_data=_data(rows, ["applies"], (answer,)), strict=False)
+        assert not r["keystone_outside"]
+        assert r["strict_partial_span"] == (9, 11)
+
+
+def test_no_context_rows_for_a_domain_without_the_root():
+    from planars import reports
+    from planars.contexts import parse_contexts
+    rows = [(6, "a-", ("y",)), (8, "na-", ("y",))]
+    r = segmental.derive(_data=_data(rows, ["applies"], ("n",)), strict=False)
+    contexts = parse_contexts({"bare": {"possible": "all", "obligatory": ["v:verbstem"]}},
+                              {"v:p6": 6, "v:p8": 8, "v:verbstem": K})
+    assert reports._context_rows("segmental", "hiatus", r, "nyan1308", contexts) == []
+    labels = [row["Test_Labels"] for row in reports._span_rows("segmental", "hiatus", r, "nyan1308")]
+    assert labels == ["seg local complete", "seg local partial"]
 
 
 def test_both_subject_across_a_gap():

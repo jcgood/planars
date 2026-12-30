@@ -677,7 +677,9 @@ classes:
         (strict/loose × complete/partial). Where a gap lies between a both
         element and the keystone, the strict span leaves it out and the loose
         span takes it in (Chichewa penultimate lengthening: subject both,
-        strict 5–23, loose 3–23).
+        strict 5–23, loose 3–23). When the keystone's own answers put it
+        outside the domain (answered, and none counts), there is no span
+        (none).
     keystone_active_default: true  # The verbstem has real stress/accent properties
       # (accented, obligatory, independence) that participate in the blocked-span
       # boundary computation. Keystone rows must be annotated with real values.
@@ -825,7 +827,9 @@ classes:
         Returns six spans: strict, loose and local, each over complete and
         partial positions. The local span runs from the leftmost to the
         rightmost counting position and need not contain the keystone; its
-        extended span is the loose span.
+        extended span is the loose span. When the keystone's own answers put
+        it outside the domain (answered, and none counts), there is no strict
+        or loose span (none) and the local span alone gives the domain.
     keystone_active_default: true  # Adam confirmed 2026-04-17: the verbstem's
                                    # segmental properties are real data, and no
                                    # segmental criterion is self-referential on
@@ -860,7 +864,9 @@ classes:
       and the keystone, the strict span leaves it out and the loose span takes
       it in. The local span runs from the leftmost to the rightmost counting
       position and need not contain the keystone; its extended span is the
-      loose span.
+      loose span. When the keystone's own answers put it outside the domain
+      (answered, and none counts), there is no strict or loose span (none)
+      and the local span alone gives the domain.
     keystone_active_default: "[NEEDS REVIEW]"
 
   - name: tonosegmental
@@ -893,7 +899,9 @@ classes:
       counts. Returns six spans: strict, loose and local, each over complete
       and partial positions. The local span runs from the leftmost to the
       rightmost counting position and need not contain the keystone; its
-      extended span is the loose span.
+      extended span is the loose span. When the keystone's own answers put
+      it outside the domain (answered, and none counts), there is no strict
+      or loose span (none) and the local span alone gives the domain.
     keystone_active_default: "[NEEDS REVIEW]"
 
   - name: intonational
@@ -920,7 +928,9 @@ classes:
       and the keystone, the strict span leaves it out and the loose span takes
       it in. The local span runs from the leftmost to the rightmost counting
       position and need not contain the keystone; its extended span is the
-      loose span.
+      loose span. When the keystone's own answers put it outside the domain
+      (answered, and none counts), there is no strict or loose span (none)
+      and the local span alone gives the domain.
     keystone_active_default: "[NEEDS REVIEW]"
 
   - name: pausing

@@ -51,7 +51,9 @@ def derive_tonal_domains(
     and the keystone, the strict span leaves it out and the loose span takes
     it in. The local span runs from the leftmost to the rightmost counting
     position and need not contain the keystone; its extended span is the
-    loose span.
+    loose span. When the keystone's own answers put it outside the domain
+    (answered, and none counts), there is no strict or loose span (none)
+    and the local span alone gives the domain.
 
     (The Chichewa enclitic tone shift's local span, 19-21, excludes the root.)
     """

@@ -55,7 +55,9 @@ def derive_segmental_domains(
     Returns six spans: strict, loose and local, each over complete and
     partial positions. The local span runs from the leftmost to the
     rightmost counting position and need not contain the keystone; its
-    extended span is the loose span.
+    extended span is the loose span. When the keystone's own answers put
+    it outside the domain (answered, and none counts), there is no strict
+    or loose span (none) and the local span alone gives the domain.
 
     (Chichewa vowel harmony and hiatus resolution use applies; hiatus
     resolution's local span, 6-8, excludes the root.)

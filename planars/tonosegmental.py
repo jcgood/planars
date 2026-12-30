@@ -50,7 +50,9 @@ def derive_tonosegmental_domains(
     counts. Returns six spans: strict, loose and local, each over complete
     and partial positions. The local span runs from the leftmost to the
     rightmost counting position and need not contain the keystone; its
-    extended span is the loose span.
+    extended span is the loose span. When the keystone's own answers put
+    it outside the domain (answered, and none counts), there is no strict
+    or loose span (none) and the local span alone gives the domain.
     """
     return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, any_criterion_counts)
 

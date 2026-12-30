@@ -78,7 +78,9 @@ def derive_metrical_domains(
       (strict/loose × complete/partial). Where a gap lies between a both
       element and the keystone, the strict span leaves it out and the loose
       span takes it in (Chichewa penultimate lengthening: subject both,
-      strict 5–23, loose 3–23).
+      strict 5–23, loose 3–23). When the keystone's own answers put it
+      outside the domain (answered, and none counts), there is no span
+      (none).
 
     Returns a dict with keystone_position, position_number_to_name,
     element_table, missing_data and path ("blocked" or "counting"). The

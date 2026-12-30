@@ -1,0 +1,969 @@
+# Diagnostic Classes
+# Normative schema for the linguistic content of analysis classes used in
+# diagnostics_{lang_id}.yaml: what each class is, when it applies, and how it
+# derives spans. Process/tracking state for the same classes (review status,
+# whether collection is required, the sheet-facing instructions, the
+# span_rule integrity hash) lives in schemas/diagnostic_classes_status.yaml
+# instead — split out in Phase 3 of the data layer redesign (issue #271,
+# docs/data-layer-implementation-plan.md) because the two move at different
+# rates and a coordinator editing linguistic content had no way to touch it
+# without also seeing (and risking touching) workflow bookkeeping in the same
+# record. coding/schemas.py's load_diagnostic_classes() merges both files back
+# into one dict per class at read time, so every reader of the merged result
+# is unaffected by the split.
+#
+# THIS FILE IS THE SOURCE OF TRUTH FOR:
+#   - Which analysis classes exist and what they cover
+#   - When each class is applicable (universal vs. conditional)
+#   - Whether a class uses one general construction or is construction-specific
+#   - Which diagnostic criteria each class requires or allows
+#   - Span rules: how spans are computed from criterion values for each class
+#   - Known construction types (non-exhaustive examples for variable classes)
+#
+# THIS FILE IS NOT THE SOURCE OF TRUTH FOR:
+#   - What each diagnostic criterion means linguistically or what values it accepts
+#     → see schemas/diagnostic_criteria.yaml
+#   - Definitions of span types and analytical terms (strict, loose, partial, complete)
+#     → see schemas/terms.yaml
+#   - Planar structure concepts (what positions, elements, keystone are)
+#     → see schemas/planar.yaml
+#   - Per-language instances of these classes
+#     → see coded_data/{lang_id}/lang_setup/diagnostics_{lang_id}.yaml
+#   - Review status, collection requirement, sheet instructions, or the
+#     span_rule_hash integrity check for these classes
+#     → see schemas/diagnostic_classes_status.yaml
+#
+# Relationship to other files:
+#   schemas/diagnostic_criteria.yaml       — diagnostic criterion semantics and allowed values
+#   schemas/diagnostic_classes.yaml (this) — class structure, applicability, span rules
+#   schemas/diagnostic_classes_status.yaml — process/tracking state for the same classes
+#   schemas/planar.yaml                    — planar structure ontology (positions, elements, columns)
+#   schemas/terms.yaml                     — analytical vocabulary (strict/loose span, partial/complete)
+#   diagnostics_{lang_id}.yaml             — per-language instance of these classes, validated against this file
+#   docs/analyses.md                       — human reader's guide pointing to all schema files
+#
+# check-codebook validates diagnostics_{lang_id}.yaml against this file:
+#   - required diagnostic criteria must be present as columns
+#   - conditional classes should have applicability_conditions met
+#   - construction names follow the naming rules for each specificity type
+#
+# Human-editable workflow: edit this file, then ask Claude to propagate changes
+# to diagnostics_{lang_id}.yaml and scaffold any new analysis modules.
+#
+# Fields:
+#   name                     machine name (matches planars/ module and coded_data/ folder;
+#                            also the join key into diagnostic_classes_status.yaml)
+#   display_name             human-readable label for notebook section headers
+#   domain_type              morphosyntactic | phonological | indeterminate
+#   domain_subtype           segmental | prosodic  (optional; phonological classes only)
+#   applicability            universal | conditional
+#   applicability_conditions prose description of when a conditional class applies
+#   specificity              general | construction_specific
+#   known_constructions      non-exhaustive examples (construction_specific classes only)
+#   required_criteria        diagnostic criterion columns that must appear in diagnostics_{lang_id}.yaml for this class
+#   optional_criteria        diagnostic criterion columns that may appear but are not required
+#   keystone_active_default  true | false | "[NEEDS REVIEW]"
+#                            Whether the keystone position (v:verbstem) is an active
+#                            participant in this analysis class by default. true = the
+#                            keystone is annotated with real criterion values and
+#                            participates in span computation. false = the keystone is
+#                            coded 'na' (criterion inapplicable). "[NEEDS REVIEW]" =
+#                            the linguistic question is unresolved; treat as false until
+#                            resolved. May be overridden per-language in
+#                            diagnostics_{lang}.yaml (construction-level dict or class-
+#                            level bool).
+#   keystone_na_criteria     list of criterion names that must always be 'na' on the
+#                            keystone row even when keystone_active is true. Used for
+#                            self-referential criteria — e.g., 'independence' asks
+#                            whether an element's stress is independent *of* the
+#                            keystone, which is undefined for the keystone itself.
+#                            Omit the field (or leave empty) when no such criteria exist.
+#   constructions            Optional list of named constructions for classes that have
+#                            internal construction dependencies (e.g., an element_prescreening tab
+#                            that gates pair generation). Each entry may have:
+#                              name             machine name (matches diagnostics_{lang}.yaml)
+#                              row_type         element | pair_rows | keyed_rows
+#                                               keyed_rows: rows identified by named columns
+#                                               rather than by element and position (so far
+#                                               only biuniqueness_deviations' morphemes and
+#                                               morphs tabs). Each keyed_rows construction
+#                                               must also declare:
+#                              pair_shape       (pair_rows only, required) which of
+#                                               planar.yaml's pair_row_shapes the tab's
+#                                               rows have: element_pairs | position_pairs
+#                              keyed_columns    the generator-written columns, in order,
+#                                               before the criterion columns
+#                              key              the subset of keyed_columns that identifies a
+#                                               row (answers are carried over by it)
+#                              blank_ok_when    optional list of {criterion: value} rules: a
+#                                               keyed row matching any of them may leave its
+#                                               other criteria blank without a warning
+#                              depends_on       name of the construction this depends on
+#                              staleness_check  element_set (a pair tab: compare its rows with
+#                                               the ones pair_rows would build now; the name
+#                                               predates that and is kept)
+#                                               | keyed_source (regenerate the tab from its
+#                                               source and compare keys)
+#                              produces_spans   false on a feeder tab: one that only decides
+#                                               what goes into a later tab and is never
+#                                               itself analysed for spans. Absent = true.
+#                                               Every construction another one depends_on
+#                                               must say false (check-codebook checks).
+#                                               planars/reports.py's span_constructions()
+#                                               is the one reader.
+#                              criterion        the single criterion column this tab has,
+#                                               when it has exactly one (every prescreening
+#                                               and pair tab). Its values come from the
+#                                               language's diagnostics YAML, else
+#                                               diagnostic_criteria.yaml. Read only through
+#                                               coding.schemas.criteria_for().
+#                            Only needed for general-specificity classes with multi-stage
+#                            workflows. construction_specific classes define constructions
+#                            per-language in diagnostics_{lang}.yaml.
+#   reads_from               Tabs of OTHER classes this class's sheets are built from,
+#                            keyed by what the reading is for (a name the code asks for):
+#                              {use: {class, construction, criteria: [...]}}
+#                            The tooling builds the path from it (coding.schemas.reads_from)
+#                            and check-codebook checks that each class, construction and
+#                            criterion exists. A general class with no constructions list
+#                            has one tab, named "general".
+#
+# Process/tracking fields that used to live on these same records — status,
+# criterion_set_status, collection_required, span_rule_hash,
+# sheet_instructions, include_planar_reference_tab — moved to
+# schemas/diagnostic_classes_status.yaml; see that file's own header for field
+# docs. A class's two-stage sheet workflow is documented in two places as a
+# result: `constructions` here (the dependency structure) and
+# `sheet_instructions` there (what to tell the annotator) — expect to open
+# both files together when editing a multi-stage class like nonpermutability,
+# coreference, or phrasal_accent.
+
+classes:
+
+  # ---------------------------------------------------------------------------
+  # Morphosyntactic domain classes
+  # ---------------------------------------------------------------------------
+
+  - name: ciscategorial
+    display_name: "Ciscategorial"
+    domain_type: morphosyntactic
+    applicability: universal
+    applicability_conditions: >
+      Applies to every verbal planar structure. All languages have elements that
+      combine selectively with part-of-speech categories; the ciscategorial domain
+      is the span of positions whose elements combine exclusively with verbs (as
+      opposed to nouns or adjectives). NOTE: predicate-flexible languages (e.g.,
+      Chorote ch. 15) allow non-verbal predicates to take "verbal" TAME markers,
+      complicating the strict V-combines test. In such languages, fracture into
+      "predicate-only ciscategorial" (strict) and "with-predicate ciscategorial"
+      (elements that select predicates broadly) may be needed.
+    specificity: general
+    required_criteria: [V-combines, N-combines, A-combines]
+    optional_criteria: [PRED-combines]  # predicate-flexible languages (e.g., Araona,
+      # Chorote ch. 15) where non-verbal predicates take verbal TAME markers — issue #39.
+    span_rule: >
+      An element is v-ciscategorial if V-combines=y AND N-combines=n AND A-combines=n
+      (and any further combine parameters are also n).
+      A position is complete if ALL its elements are v-ciscategorial.
+      A position is partial if AT LEAST ONE element is v-ciscategorial.
+    keystone_active_default: false
+
+  - name: subspanrepetition
+    display_name: "Subspan Repetition"
+    domain_type: morphosyntactic  # maximal (widescope) domain; per ch. 01 the minimal
+    # (narrowscope/fillable) domain is classified as indeterminate in the book's taxonomy
+    # because it is ambiguous between ellipsis (phonological) and gapping (morphosyntactic).
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has constructions in which a contiguous subspan
+      of the verbal planar structure repeats across two or more conjoined or embedded
+      clauses (e.g., coordination, complementation, serial verb constructions, clause
+      linkage). At least one such construction must be identifiable for annotation.
+    specificity: construction_specific
+    known_constructions:
+      # Non-exhaustive examples. Add language-specific construction names as needed.
+      # Asyndetic (no overt linker)
+      - asyndetic coordination         # no overt marker; e.g., Chatino (primary strategy)
+      - asyndetic juxtaposition        # verb complexes juxtaposed; e.g., Quechua
+      - asyndetic clause combination   # e.g., Mocoví
+      - asyndetic verb-verb linkage    # complement clause juxtaposition; e.g., Mixtec AVVL
+      # Overt coordinators
+      - and-coordination               # e.g., Araona, Mixtec ta, Chorote jla'yi ti/ka; subsumes right-node raising (RNR), which is recoded as and-coordination
+      - or-coordination                # e.g., Mixtec an, Chorote ni'ne ti/ka
+      - and-then clause linkage        # e.g., Mocoví kan
+      - syndetic coordination          # overt coordinator; e.g., Chatino lóʔō
+      # Subordination and embedding
+      - complementation                # complement clause embedding
+      - complement clause              # e.g., Yukuna -ka nominalization
+      - complement subordination       # non-finite complement; e.g., Mebengokre =je
+      - finite declarative complement clause   # e.g., Martinican
+      - ña-linkage                     # complementizer subordination; e.g., Mixtec
+      - syndetic clause linkage        # purpose/cause/concessive connector; e.g., Mixtec
+      - adverbial clause               # e.g., Yukuna
+      - purpose subordination          # e.g., Mebengokre kadjy
+      # Clause chaining
+      - clause linkage                 # e.g., Araona tso-clause linkage
+      - same-subject clause chaining   # e.g., Yukuna, Mebengokre ne/=n
+      - simultaneous clause chaining   # boundary suffix -yóʔ; e.g., Hup
+      - sequential clause chaining     # boundary suffix -mɨʔ; e.g., Hup
+      # Auxiliaries and causatives
+      - auxiliary construction         # e.g., Araona auxiliary construction
+      - lexical causative construction # minimal subspan; e.g., Mocoví
+      # Reduplication and parallelism
+      - total reduplication            # verb repeated in full; e.g., Mazatec
+      - verbal parallelism             # same construction with different verb; e.g., Mazatec
+      # Nominalization
+      - nominalization                 # general nominalized clause; e.g., Mazatec
+      - nominalized clause combination # gerundive/obligatative/habitual/prior-event; e.g., Quechua
+      # Serial verbs
+      - serial verb construction       # verb serialization; e.g., Hup
+    required_criteria: [widescope_left, widescope_right, fillable_botheither_conjunct]
+    optional_criteria: []
+    span_rule: >
+      Five span categories are derived:
+        maximum_fillable:          fillable_botheither_conjunct=y
+        maximum_widescope_left:    widescope_left=y
+        maximum_widescope_right:   widescope_right=y
+        maximum_narrowscope_left:  widescope_left=n  (element lacks wide scope left)
+        maximum_narrowscope_right: widescope_right=n (element lacks wide scope right)
+      Each category produces complete and partial position sets and four spans
+      (strict/loose x complete/partial).
+    keystone_active_default: false
+
+  - name: noninterruption
+    display_name: "Noninterruption"
+    domain_type: morphosyntactic
+    applicability: universal
+    applicability_conditions: >
+      Applies to every verbal planar structure. All languages have bound and free
+      elements; the non-interruption domain tests which contiguous spans cannot be
+      broken by free or multiply-occurring free elements.
+    specificity: general
+    required_criteria: [free, multiple]
+    optional_criteria: []
+    span_rule: >
+      Two domain types, each with complete and partial position sets:
+        no-free domain:     element counts toward the span if free=n (bound).
+        single-free domain: element counts toward the span if free=n OR (free=y AND multiple=n).
+      Only strict spans are computed for non-interruption (no loose span).
+    keystone_active_default: false
+
+  - name: nonpermutability
+    display_name: "Nonpermutability"
+    domain_type: morphosyntactic
+    applicability: universal
+    applicability_conditions: >
+      Applies to every verbal planar structure. All languages have ordering constraints
+      among verbal elements; the non-permutability domain tests the span over which
+      linear ordering is strictly or conditionally fixed.
+    specificity: general
+    # Two-stage annotation (issue #116):
+    #   First, element_prescreening: element-level sheet, scopal={y,n,both}.
+    #     y = only scopally-conditioned variable orderings; n = no meaningful variable
+    #     ordering (element filtered from pair sheet); both = mixed.
+    #   Then the general construction: pair-row sheet (Element_A, Element_B, scopal={y,n}).
+    #     Option C pairs, filtered to exclude pairs where either element has scopal=n
+    #     in element_prescreening. Generate it only after that tab is imported.
+    # Pairs not on the pair sheet are implicitly fixed-order by structural definition.
+    constructions:
+      - name: element_prescreening
+        row_type: element
+        produces_spans: false
+        criterion: scopal
+      - name: general
+        row_type: pair_rows
+        pair_shape: element_pairs
+        depends_on: element_prescreening
+        staleness_check: element_set
+        criterion: scopal
+    keystone_active_default: true
+    required_criteria: [scopal]
+    optional_criteria: []
+    span_rule: >
+      Three span types (all strict — non-permutability domains are inherently
+      contiguous). Whether a position counts toward the span is decided per-position
+      w.r.t. the keystone.
+
+      STRICT NON-PERMUTABLE SPAN (structurally derived; no annotation required):
+        A position counts toward the span iff:
+          (1) It is a Slot (Zones are always excluded).
+          (2) All elements at that position appear in only one position in the planar
+              (multi-slot elements have structurally variable order, so they cannot
+              be part of a strictly fixed chain).
+        The span is the largest contiguous chain of positions that count toward the
+        span, from the keystone outward; the first gap or position outside the span
+        halts expansion.
+
+      FREE-PERMUTABLE POSITION (blocking condition; derived from annotation):
+        A position is free-permutable if ANY element at that position appears in a
+        pair with scopal=n (freely variable order, no scope difference).
+        An element appearing in both scopal=n and scopal=y pairs is treated as
+        partially non-permutable; its position is free-permutable for the minimal
+        span but may be interior in the maximal span.
+
+      MINIMAL FLEXIBLE NON-PERMUTABLE SPAN:
+        Extends the strict span outward through additional contiguous positions that
+        are not free-permutable. No free-permutable positions appear anywhere in
+        the span. Computed as strict_span(all_positions - free_permutable_positions).
+
+      MAXIMAL FLEXIBLE NON-PERMUTABLE SPAN:
+        Extends the minimal span outward through free-permutable interior positions,
+        as long as the outermost (edge) positions of the span are not free-permutable.
+        Computed by walking outward from keystone through all positions (including
+        free-permutable), stopping only at structural gaps, and recording the outermost
+        non-free-permutable position as the span edge.
+
+  - name: coreference
+    display_name: "Coreference"
+    domain_type: morphosyntactic
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has morphological reflexive voice marking on the
+      verb, pronominal reflexive constructions, or reciprocal constructions where
+      the binding domain can be operationalized as a set of position pairs. Languages
+      with heavy argument incorporation or scrambling may yield ambiguous results —
+      these are theoretically informative cases, not reasons to exclude the diagnostic.
+    specificity: construction_specific
+    known_constructions:
+      - prescreening               # upstream prescreening: which elements are referential
+      - reflexive_coreference      # Principle A: reflexive_allowed=y/n (anaphors)
+      - pronoun_coreference        # Principle B: pronoun_allowed=y/n (non-reflexive pronouns)
+      - np_coreference             # Principle C: np_allowed=y/n (referring expressions)
+      # Named reflexivization / pronominalization / np_reference until
+      # 2026-10-23: the old names read as an NP being turned into another
+      # category, but the tests are about coreference (Adam, #318 § 9).
+      - morphological_reflexive_voice  # verb carries reflexive marker; keystone often bindee
+      - reciprocal                 # reciprocal constructions
+    # Two-stage workflow (mirrors nonpermutability):
+    #   First, prescreening: standard element sheet; annotator marks
+    #     referential=y/n for each element. Elements with n are excluded from pairs.
+    #   Then the main construction: pair-row sheet; columns are Element_A, Position_A,
+    #     Element_B, Position_B, Direction, <criterion>, Source, Comments.
+    #     Element_A = antecedent (binder); Element_B = anaphor (bindee).
+    constructions:
+      - name: prescreening
+        row_type: element
+        produces_spans: false
+        criterion: referential
+        # Rows whose element is one of these planar labels (role suffix
+        # ignored: NP{S,A} is NP) start with this value; the annotator can
+        # change it. NPs are referential by definition; pronouns are left to
+        # the annotator (Adam #318 § 6, Jeff 2026-10-22).
+        prefill_by_label:
+          referential: {value: y, labels: [NP]}
+      - name: reflexive_coreference
+        row_type: pair_rows
+        pair_shape: position_pairs
+        depends_on: prescreening
+        staleness_check: element_set
+        criterion: reflexive_allowed
+      - name: pronoun_coreference
+        row_type: pair_rows
+        pair_shape: position_pairs
+        depends_on: prescreening
+        staleness_check: element_set
+        criterion: pronoun_allowed
+      - name: np_coreference
+        row_type: pair_rows
+        pair_shape: position_pairs
+        depends_on: prescreening
+        staleness_check: element_set
+        criterion: np_allowed
+    required_criteria: [reflexive_allowed]
+    optional_criteria: [pronoun_allowed, np_allowed]
+    span_rule: >
+      Prescreening: elements are annotated referential=y (can participate as binder
+      or bindee in this construction) or =n (cannot). Only referential elements generate pair rows.
+
+      Each pair row (Element_A, Position_A, Position_B) represents a potential coreference
+      relation where Element_A is the antecedent (binder) at Position_A, and Position_B is
+      the structural position of the anaphor (bindee). The annotator marks reflexive_allowed=y
+      if the construction exhibits anaphoric binding for this pair, or =n.
+
+      Binder positions: the set of positions for Element_A across all pairs with reflexive_allowed=y.
+      Bindee positions: the set of Position_B values across all pairs with reflexive_allowed=y.
+
+      BINDER DOMAIN (strict): contiguous expansion from keystone through binder positions.
+      BINDER DOMAIN (loose):  leftmost to rightmost binder position (gaps allowed).
+      BINDEE DOMAIN (strict): contiguous expansion from keystone through bindee positions.
+      BINDEE DOMAIN (loose):  leftmost to rightmost bindee position (gaps allowed).
+
+      Asymmetry (secondary output):
+        Binder-only positions (structurally high): appear as binder position but not bindee position.
+        Bindee-only positions (structurally low):  appear as bindee position but not binder position.
+        Shared positions (either role):            appear in both sets.
+      The asymmetry between binder-only and bindee-only positions approximates c-command
+      without presupposing tree structure (see issue #163).
+    keystone_active_default: true
+    # Keystone (verb) is the natural bindee in morphological reflexive voice constructions.
+
+  - name: free_occurrence
+    display_name: "Free Occurrence"
+    domain_type: indeterminate
+    applicability: universal
+    applicability_conditions: >
+      Applies to every verbal planar structure. All languages have free and bound
+      elements; the free occurrence domain identifies the span of positions that can
+      contain a single free form. Classified as indeterminate because free occurrence
+      straddles morphosyntactic and phonological criteria (Tallman et al. 2024, ch. 1).
+    specificity: general
+    required_criteria: [free, left-edge-of-free-form, right-edge-of-free-form, dependent-on-left, dependent-on-right]
+    # free is pre-filled from noninterruption's general tab at sheet generation
+    # time (reads_from.prefill_free); integrity-check also compares the two
+    # tabs' free values (reads_from.free_agreement).
+    reads_from:
+      prefill_free: {class: noninterruption, construction: general, criteria: [free]}
+      free_agreement: {class: noninterruption, construction: general, criteria: [free]}
+    # All annotation columns (left-edge-of-free-form, right-edge-of-free-form,
+    # dependent-on-left, dependent-on-right) apply to bound elements (free=n) only;
+    # free elements (free=y) receive na in all annotation columns. See issue #99.
+    span_rule: >
+      A position is free-occurrence-internal if ANY of the following hold:
+        1. It is to the left of the keystone and left-edge-of-free-form=y for
+           at least one element.
+        2. It is to the right of the keystone and right-edge-of-free-form=y for at least
+           one element.
+        3. At least one of its elements lists the keystone's position number among
+           its dependent-on-left or dependent-on-right positions.
+
+      dependent-on-left/right list one or more position numbers separated by
+      commas (e.g. 8, 12, 30), meaning any one of them is enough for the element
+      to surface (#318; commas since 2026-12-29).
+
+      Maximal free occurrence span = leftmost to rightmost free-occurrence-internal
+      position.
+
+      Minimal free occurrence span:
+        - If the keystone element is free (free=y): the span is the keystone position
+          alone (the single-free-form utterance is just the keystone).
+        - If the keystone is bound (free=n): the span runs from the nearest position
+          listed in its dependent-on-left to the nearest listed in its
+          dependent-on-right (the smallest frame in which it can surface), or from
+          the keystone itself on a side with none listed.
+
+      Note: Adam Tallman (2026-04-24, issue #99) confirmed that all annotation columns
+      (left-edge-of-free-form, right-edge-of-free-form, dependent-on-left,
+      dependent-on-right) apply only to bound elements (free=n); free elements (free=y)
+      receive na in all annotation columns.
+    keystone_active_default: true
+    keystone_na_criteria: [left-edge-of-free-form, right-edge-of-free-form, dependent-on-left, dependent-on-right]
+
+  - name: proform
+    display_name: "Proform"
+    domain_type: morphosyntactic
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has proforms (pronouns, pro-verbs, pro-VP substitutes,
+      etc.) that can replace a contiguous span within the verbal planar structure. The
+      proform domain is the span the proform substitutes for.
+    specificity: construction_specific
+    required_criteria: [shareable_proform_replace]
+    optional_criteria: []
+    known_constructions: [do_so_substitution, vp_ellipsis]
+    span_rule: >
+      Two-tier span rule. Strict (complete) positions: ALL elements in the
+      position have shareable_proform_replace=y. Loose (partial) positions: at
+      least one element has shareable_proform_replace=y or shareable_proform_replace=both.
+      Positions where all elements are n are outside the span. Strict span uses complete
+      positions; loose span uses partial positions (which subsumes complete).
+    keystone_active_default: false
+
+  - name: idiom
+    display_name: "Idiom"
+    domain_type: morphosyntactic
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has idiomatic expressions within the verbal planar
+      structure — collocations of verbal elements whose combined meaning is not
+      compositionally predictable from the individual elements. One construction per TSV.
+    specificity: construction_specific
+    known_constructions:
+      # One TSV per idiomatic collocation. Names should describe the idiom briefly.
+      - verb-particle idiom
+      - verb-affix collocation
+    required_criteria: [idiomatic]
+    optional_criteria: []
+    span_rule: >
+      A position counts toward the span if it contains an element where idiomatic=y.
+      Complete position: ALL elements have idiomatic=y. Partial position: at
+      least one element has idiomatic=y.
+    keystone_active_default: false
+
+  - name: biuniqueness_deviations
+    display_name: "Biuniqueness deviations"
+    domain_type: indeterminate
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has morphemes whose form does not match their
+      meaning one-to-one: one meaning carried by several pieces at once (extended
+      exponence, e.g. Araona pi-...-ma, English be ... -ing), by different forms in
+      different contexts (allomorphy, e.g. do/does, will/'ll), two meanings fused
+      into one form (cumulative exponence, e.g. went, won't), or a meaning with no
+      form of its own (zero morph, e.g. past-tense cut). Phonologically predictable
+      alternation does not count. The domain runs from a morpheme's position to
+      the positions that condition its forms. Classified as indeterminate
+      (Tallman et al. 2024). Replaces biuniqueness_exponence and the standalone
+      allomorphy screening sheet (issue #254, designed 2026-10-11); answers #58.
+    specificity: general
+    # Three-stage annotation (issue #254), each tab generated from the one before:
+    #   elements: one row per in-scope element and position (scope computed
+    #     from Elements by coding.make_forms.classify_biuniqueness_scope).
+    #     has_allomorphs, members
+    #     (variant forms of a filled element, or known members of an open
+    #     category) and co_exponents (other positions expressing the same
+    #     meaning at the same time); syncretism (the meanings one form
+    #     expresses, when several; 2026-12-29).
+    #   morphemes: one row per morpheme found in elements; the annotator
+    #     fills morpheme_class and forms_relation.
+    #   morphs: one row per (morpheme, position, form), pre-filled from
+    #     morphemes x the planar; the annotator fills occurs_here and the
+    #     conditioning columns.
+    # Row building lives in coding/biuniqueness_rows.py, which reads the three
+    # tab names from the depends_on chain below (renaming one is an edit here
+    # only; renamed from prescreening to elements 2026-10-13). Origin records
+    # where a keyed row came from (filled / open_category / co_exponent); a row
+    # the annotator adds by hand has none, is marked hand-added, and is never
+    # dropped.
+    constructions:
+      - name: elements
+        row_type: element
+        produces_spans: false
+      - name: morphemes
+        row_type: keyed_rows
+        keyed_columns: [Morpheme, Origin, Found_At]
+        key: [Morpheme]
+        depends_on: elements
+        staleness_check: keyed_source
+        produces_spans: false
+      - name: morphs
+        row_type: keyed_rows
+        keyed_columns: [Morpheme, Position_Name, Form, Origin]
+        key: [Morpheme, Position_Name, Form]
+        depends_on: morphemes
+        staleness_check: keyed_source
+        # A row the annotator has answered this way legitimately leaves its
+        # other criteria blank: a form that does not occur here has nothing to
+        # condition, and the elsewhere form has no trigger.
+        blank_ok_when:
+          - {occurs_here: n}
+          - {conditioning_features: elsewhere}
+    # Tallman & Auderset (2023)'s six biuniqueness deviation types (#238).
+    # `derived: true` types are computed by planars/biuniqueness_deviations.py
+    # from the morphs tab and must match its DERIVED_TYPES; the others are
+    # registered but deferred.
+    deviation_types:
+      - name: extended_exponence
+        group: several forms, one meaning
+        derived: true
+      - name: allomorphy
+        group: several forms, one meaning
+        derived: true
+      - name: cumulative_exponence
+        group: one form, several meanings
+        derived: true
+      - name: zero_morph
+        group: no form, a meaning
+        derived: true
+      # Coded by the elements tab's syncretism criterion (2026-12-29;
+      # homophony is not syncretism, and is coded as separate elements in the
+      # planar). Planned: a domain per syncretic form, its positions just
+      # its own (local span that position; extended span to the keystone), as
+      # evidence the slot is inside a word domain; a per-slot measure
+      # (meanings over forms); and syncretism across positions, by morpheme
+      # matching (rule in the syncretism criterion). Nothing computes either yet: the span rule
+      # gains it when a language has answers.
+      - name: syncretism
+        group: one form, several meanings
+        derived: false
+      - name: empty_morph
+        group: a form, no meaning
+        derived: false
+    # required_criteria is empty because the criteria are split across the three
+    # tabs (construction_criteria in diagnostics_{lang_id}.yaml) and check-codebook
+    # checks required_criteria against every construction row -- the same reason
+    # phrasal_accent and segmental leave it empty. What the analysis itself needs
+    # is the module's _REQUIRED_CRITERIA (the six morphemes/morphs criteria).
+    required_criteria: []
+    optional_criteria: [has_allomorphs, members, co_exponents, syncretism,
+                        morpheme_class,
+                        forms_relation, occurs_here, conditioning_type,
+                        conditioning_features, conditioned_by, trigger_filled]
+    span_rule: >
+      Each form row of morphs.tsv with occurs_here=y gets a deviation type, derived
+      in this order: if its morpheme's forms_relation is co-occur, the type is
+      extended_exponence; otherwise a row whose conditioning_type is phonological
+      is excluded (predictable alternation is not a deviation); a row whose
+      conditioning_features is elsewhere is the elsewhere form and carries no
+      deviation of its own; trigger_filled=y gives allomorphy; trigger_filled=n
+      gives zero_morph when the form is identical to the elsewhere form of the same
+      morpheme at the same position, and cumulative_exponence otherwise. A row the
+      rules cannot place is an error, never a silent default.
+
+      A domain is one morpheme at one position for one deviation type (for
+      extended_exponence, one morpheme across all the positions of its pieces). Its
+      positions are that position plus every conditioned_by position of its forms
+      of that type. Two spans per domain: the local span, leftmost to rightmost of
+      those positions, which contains the keystone only if it falls inside; and the
+      extended span, the same positions extended to include the keystone,
+      so it can be compared with every other class. No strict/loose or
+      partial/complete variants.
+    keystone_active_default: false
+
+  - name: repair
+    display_name: "Repair"
+    domain_type: phonological
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when elicitation can test repair/restart behavior — i.e., when speakers
+      can be prompted to make production errors within the verbal complex and their restart
+      behavior reveals a coherent span. The repair domain is the minimal span such that an
+      error anywhere inside it triggers restart from the left edge.
+    specificity: general
+    required_criteria: [restart]
+    optional_criteria: []
+    span_rule: >
+      A position counts toward the span if it contains an element where restart=y.
+      Complete position: ALL elements in the position have restart=y. Partial
+      position: at least one element has restart=y.
+    keystone_active_default: "[NEEDS REVIEW]"  # Unclear whether the verbstem participates
+      # in repair/restart behavior. Treat as false until Adam resolves.
+
+  - name: metrical
+    display_name: "Metrical"
+    domain_type: phonological
+    domain_subtype: prosodic
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has a metrical or prosodic domain in the verbal
+      complex that is defined by accent or stress — a boundary-defined domain where
+      the domain expands from the keystone until an independently or obligatorily
+      accented position creates a boundary — or by a metrical unit whose extent
+      the annotator can mark element by element (a stretch ending in one
+      lengthened penult; the stretch that must reach two syllables). One
+      construction per TSV.
+    specificity: construction_specific
+    known_constructions:
+      - stress_domain          # boundary-defined stress domain; e.g., English, stan1293
+      - penultimate_lengthening  # counting path, criterion applies; a kind of phrasal accent; e.g., Chichewa
+      - disyllabic_minimality    # counting path, criterion counts_toward_minimum (a minimal word is one binary foot); e.g., Chichewa
+    # Empty since 2026-12-29: each path has its own criteria, declared per
+    # construction in diagnostics_{lang_id}.yaml (as segmental's are), and
+    # check-codebook checks required_criteria on every construction's rows.
+    required_criteria: []
+    optional_criteria: [accented, obligatory, independence, left-interaction, right-interaction,
+                        applies, counts_toward_minimum]
+    span_rule: >
+      Blocked-span path (accented/obligatory/independence criteria):
+        Expand from keystone in each direction, stopping just before the first
+        position where the blocking condition holds.
+
+        Minimal metrical domain — blocked by: accented ∈ {y, both} AND independence = y.
+          An independently-accented element begins a new metrical domain; the minimal
+          domain ends just before it.
+
+        Maximal metrical domain — blocked by: obligatory = y AND independence = y.
+          An obligatorily-independent element creates a hard boundary.
+
+        The keystone always remains part of the domain. Its criterion values
+        participate in blocking checks but it is never excluded from the span.
+        Returns minimal/maximal × partial/complete = 4 blocked spans.
+
+      Counting path (a tab without the blocked-span criteria, e.g.
+      penultimate_lengthening with applies, disyllabic_minimality with
+      counts_toward_minimum):
+        An element counts toward the span when ALL of its tab's criteria are
+        in {y, both}; the keystone's own answers count. Complete: ALL elements
+        in the position count. Partial: at least one does. Returns four spans
+        (strict/loose × complete/partial). Where a gap lies between a both
+        element and the keystone, the strict span leaves it out and the loose
+        span takes it in (Chichewa penultimate lengthening: subject both,
+        strict 5–23, loose 3–23).
+    keystone_active_default: true  # The verbstem has real stress/accent properties
+      # (accented, obligatory, independence) that participate in the blocked-span
+      # boundary computation. Keystone rows must be annotated with real values.
+    keystone_na_criteria: [independence]  # 'independence' asks whether an element's
+      # stress is independent *of* the keystone — a self-referential question for the
+      # keystone itself. It is always 'na' on the keystone row even when
+      # keystone_active is true.
+
+  - name: phrasal_accent
+    display_name: "Phrasal (Pitch) Accent Grouping"
+    domain_type: phonological
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has a stress-accent or pitch-accent system where
+      individual accent-bearing elements can group together under a single phrasal
+      pitch accent (one element's accent subordinates to a neighboring element's,
+      rather than each retaining an independent accent). See issue #237.
+    specificity: general
+    # Two-stage annotation (issue #237):
+    #   First, the prescreening construction: element-level sheet, reuses the existing
+    #     `accented` criterion (y/n/both) from the metrical class as-is — restricts the
+    #     candidate pair set to accent-eligible elements. Elements coded accented=n are
+    #     excluded from pairing (they can never independently host a pitch
+    #     accent, so their combination behavior is trivial by definition).
+    #     By explicit coordinator decision (2026-07-28): prescreening applies to every
+    #     planar element — category placeholders (e.g. NP{S,A}) and specific
+    #     non-category elements (e.g. individual pronouns) alike — rather than
+    #     restricting to formative-level elements only. This intersects with the open
+    #     question in issue #239 (elements conflate multiple levels of representation);
+    #     this class proceeds inclusively for now rather than waiting on that resolving,
+    #     and the resulting data is itself a concrete test case for #239's question of
+    #     whether category-level judgments behave differently from formative-level ones.
+    #   Then the general construction: pair-row sheet (Element_A, Element_B,
+    #     joint_accent={always,sometimes,never}), restricted to accent-eligible ×
+    #     accent-eligible pairs surviving prescreening.
+    #   Domain/span derivation from joint_accent data is deliberately deferred — the
+    #   coordinator wants the coding scheme validated against real data before
+    #   committing to a derivation method (interval-consistency vs. graph-based were
+    #   both discussed; neither has been chosen). See issue #237 discussion.
+    constructions:
+      - name: prescreening
+        row_type: element
+        produces_spans: false
+        criterion: accented
+      - name: general
+        row_type: pair_rows
+        pair_shape: element_pairs
+        depends_on: prescreening
+        staleness_check: element_set
+        criterion: joint_accent
+    required_criteria: []  # empty because criteria are construction-specific (mirrors
+      # segmental's pattern): prescreening uses accented, general uses joint_accent --
+      # neither is required on every row/construction of this class, so both go in
+      # optional_criteria instead, declared via construction_criteria in
+      # diagnostics_{lang_id}.yaml. required_criteria is checked uniformly per TSV
+      # row by check-codebook, which would incorrectly flag prescreening rows as
+      # missing joint_accent (and vice versa) if either were required here.
+    optional_criteria: [accented, joint_accent]
+    # The pair tab's obligatory core near the keystone comes from free_occurrence's
+    # keystone row: the positions a bound keystone depends on (issue #237, tier 1).
+    reads_from:
+      obligatory_core: {class: free_occurrence, construction: general,
+                        criteria: [free, dependent-on-left, dependent-on-right]}
+    span_rule: >
+      [DEFERRED — issue #237] Domain/span derivation from joint_accent pairwise data
+      has not been decided yet; the coordinator wants the coding scheme validated
+      against real data first. No spans are computed by this class until a derivation
+      method is chosen and this rule is filled in. No planars/phrasal_accent.py module
+      exists yet for the same reason — writing derivation logic ahead of that decision
+      would just be thrown away or risk becoming a silently-wrong default.
+    keystone_active_default: true  # Mirrors metrical: the verbstem has real
+      # accentuation properties that plausibly participate in phrasal grouping.
+      # Tentative pending the deferred span rule.
+
+  - name: segmental
+    display_name: "Segmental"
+    domain_type: phonological
+    domain_subtype: segmental
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has a segmental phonological process (vowel deletion,
+      consonant coalescence, nasality spreading, palatalization, aspiration, etc.) that
+      applies within a defined span of the verbal planar structure. One process per TSV.
+      Multiple segmental processes may identify different spans.
+    specificity: construction_specific
+    known_constructions:
+      # One TSV per segmental process. Non-exhaustive examples.
+      # Each construction uses its own criteria (see construction_criteria in
+      # diagnostics_{lang_id}.yaml); criteria are NOT shared across constructions.
+      - aspiration_prominence          # prosodically conditioned aspiration; criterion: aspirated; e.g., English
+      - aspiration_fusion              # aspiration-related segmental process; criterion: aspirated; e.g., Yukuna ch. 11
+      - flapping                       # flapping domain (t/d→ɾ); criteria: flapping_left, flapping_internal, flapping_right; e.g., English
+      # Vowel processes
+      - vowel syncope domain           # e.g., Araona: vcore-tamesuf
+      - vowel elision domain           # hiatus resolution; e.g., Chatino verbal prefix domain
+      - vowel fusion domain            # pronoun vowel fusion; e.g., Chatino pos. 13-17
+      - vowel overwriting domain       # CVʔV + vowel-initial pronoun; e.g., Mixtec
+      - vowel copying domain           # morphophonological copying; e.g., Hup
+      - vowel deletion domain          # e.g., Cherokee
+      - vowel lowering domain          # /u,i/→[o,e] near /q/; e.g., Quechua
+      - vowel harmony domain           # verb- or affix-conditioned harmony; e.g., Mocoví
+      - vocalic epenthesis domain      # cluster resolution; e.g., Mocoví
+      - echo vowel epenthesis domain   # stem-final epenthesis; e.g., Mebengokre
+      - syncope domain                 # high-vowel deletion in prefixed stems; e.g., Mebengokre
+      - suffix deletion domain         # function word final-syllable deletion; e.g., Quechua
+      - yod insertion domain           # /y/ epenthesis at vowel juncture; e.g., Chorote
+      # Consonant processes
+      - consonant coalescence domain   # e.g., Cup'ik uvular-velar: vbase-pn4
+      - final consonant deletion domain  # coda deletion at suffix boundary; e.g., Hup
+      - h-metathesis domain            # e.g., Cherokee
+      - final apocope domain           # e.g., Cherokee
+      # Spreading / assimilation
+      - nasality spreading domain      # e.g., Chatino: positions 13-17
+      - palatalization domain          # e.g., Chatino coronal, Chorote, Mocoví
+      - fortition domain               # palatal fortition; e.g., Mebengokre aj-verb
+    # required_criteria is empty because criteria are construction-specific: each
+    # construction listed in known_constructions uses its own criterion set (declared
+    # via construction_criteria in diagnostics_{lang_id}.yaml).  All known criteria
+    # are listed in optional_criteria so check-codebook can validate them when present.
+    required_criteria: []
+    optional_criteria: [aspirated, flapping_left, flapping_internal, flapping_right, applies]
+    span_rule: >
+      Construction-specific positive-evidence path:
+
+        Each construction declares its own criteria via construction_criteria in
+        diagnostics_{lang_id}.yaml. An element counts toward the span when ALL of its
+        construction's criteria are in {y, both}:
+
+        Single-criterion constructions (e.g. aspiration_prominence, or applies
+        for a process whose answers say only whether an element is inside):
+          aspirated (or applies) ∈ {y, both} → element counts toward the span.
+
+        Multi-criterion chain constructions (e.g. flapping):
+          ALL of flapping_left, flapping_internal, flapping_right ∈ {y, both}
+          → element counts toward the span (the flapping chain is unbroken at this
+          element). n or na at any criterion breaks the chain.
+
+        both counts toward the span in all cases: it indicates variable application
+        of the process. Where a gap lies between a both element and the keystone,
+        the strict span leaves it out and the loose span takes it in.
+
+        Complete: ALL elements in the position count toward the span.
+        Partial: at least one element counts toward the span.
+        The keystone's own answers count.
+        Returns six spans: strict, loose and local, each over complete and
+        partial positions. The local span runs from the leftmost to the
+        rightmost counting position and need not contain the keystone; its
+        extended span is the loose span.
+    keystone_active_default: true  # Adam confirmed 2026-04-17: the verbstem's
+                                   # segmental properties are real data, and no
+                                   # segmental criterion is self-referential on
+                                   # the keystone, so no keystone_na_criteria.
+
+  - name: tonal
+    display_name: "Tonal"
+    domain_type: phonological
+    domain_subtype: tonal
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has a general tonal phonological process (spreading,
+      assignment, or sandhi) that applies within a defined span of the verbal planar
+      structure but is NOT a tonosegmental overlay (i.e., not a tonal melody assigned to
+      a segmental span as the surface realisation of a grammatical or semantic feature —
+      those belong in tonosegmental). Examples include tonal spreading rules and tonal
+      assignment rules conditioned by morphological or phonological environment.
+      One rule per TSV.
+    specificity: construction_specific
+    known_constructions:
+      # One TSV per tonal rule. Non-exhaustive examples.
+      - H1-spreading domain       # e.g., Cherokee: pos. 11-21
+      - H3-assignment domain      # e.g., Cherokee: pos. 5/7-21
+    required_criteria: [applies]
+    optional_criteria: []
+    span_rule: >
+      An element counts toward the span if applies ∈ {y, both} (both: sometimes
+      inside the domain); the keystone's own answer counts. Complete position:
+      ALL elements in the position count. Partial position: at least one
+      element counts. Returns six spans: strict, loose and local, each over
+      complete and partial positions. Where a gap lies between a both element
+      and the keystone, the strict span leaves it out and the loose span takes
+      it in. The local span runs from the leftmost to the rightmost counting
+      position and need not contain the keystone; its extended span is the
+      loose span.
+    keystone_active_default: "[NEEDS REVIEW]"
+
+  - name: tonosegmental
+    display_name: "Tonosegmental"
+    domain_type: phonological
+    domain_subtype: tonal
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has a tonal melody assigned to a segmental span
+      as the surface realisation of a grammatical or semantic feature (e.g., a TAM
+      category, agreement feature, or lexical distinction). The domain is the span
+      over which the melody applies. Distinct from tonal.py, which covers general
+      tonal phonological processes (spreading, sandhi) not tied to a specific
+      morphological exponent. One melody per TSV.
+    specificity: construction_specific
+    known_constructions:
+      # One TSV per tonal melody. Non-exhaustive examples.
+      - tone melody domain        # e.g., Chatino TAM tonal alternations: pos. 10-13
+      - superhigh-assignment domain  # e.g., Cherokee: pos. 5/7-22
+    # target + trigger replaced applies (issue #70, decided 2026-12-29): a
+    # melody's trigger (the tense-aspect marker whose melody it is) need not
+    # lie among its targets, and the domain covers both.
+    required_criteria: [target, trigger]
+    optional_criteria: []
+    span_rule: >
+      An element counts toward the span if target ∈ {y, both} OR trigger ∈
+      {y, both}: the domain is the union of the melody's targets and its
+      trigger. The keystone's own answers count. Complete position: ALL
+      elements in the position count. Partial position: at least one element
+      counts. Returns six spans: strict, loose and local, each over complete
+      and partial positions. The local span runs from the leftmost to the
+      rightmost counting position and need not contain the keystone; its
+      extended span is the loose span.
+    keystone_active_default: "[NEEDS REVIEW]"
+
+  - name: intonational
+    display_name: "Intonational"
+    domain_type: phonological
+    domain_subtype: prosodic
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has an intonational phonological pattern (boundary
+      tone, pitch reset, declination, etc.) with a positively delimited domain in the
+      verbal planar structure. Distinct from tonosegmental (tonal melody overlays
+      encoding grammatical features) and tonal (general tonal spreading/assignment).
+      One pattern per TSV.
+    specificity: construction_specific
+    known_constructions: []
+    required_criteria: [applies]
+    optional_criteria: []
+    span_rule: >
+      An element counts toward the span if applies ∈ {y, both} (both: sometimes
+      inside the domain); the keystone's own answer counts. Complete position:
+      ALL elements in the position count. Partial position: at least one
+      element counts. Returns six spans: strict, loose and local, each over
+      complete and partial positions. Where a gap lies between a both element
+      and the keystone, the strict span leaves it out and the loose span takes
+      it in. The local span runs from the leftmost to the rightmost counting
+      position and need not contain the keystone; its extended span is the
+      loose span.
+    keystone_active_default: "[NEEDS REVIEW]"
+
+  - name: pausing
+    display_name: "Pausing"
+    domain_type: phonological
+    domain_subtype: prosodic
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when pausability can be elicited — i.e., when speakers' judgments or
+      natural behavior reveal a span within which prosodic pause insertion is blocked.
+      The pausing domain is a span that constitutes a pause unit; elements outside it
+      permit pause insertion.
+    specificity: general
+    required_criteria: [pause_domain]
+    optional_criteria: []
+    span_rule: >
+      A position counts toward the span if it contains an element where pause_domain=y.
+      Complete position: ALL elements in the position have pause_domain=y.
+      Partial position: at least one element has pause_domain=y.
+    keystone_active_default: "[NEEDS REVIEW]"
+
+  - name: play_language
+    display_name: "Play Language"
+    domain_type: phonological
+    applicability: conditional
+    applicability_conditions: >
+      Applicable when the language has documented play language (ludling) phenomena —
+      operations such as infixation, element reversal, or metathesis that target a
+      defined span of the verbal planar structure. Currently attested in Zenzontepec
+      Chatino (ch. 8). One operation type per TSV.
+    specificity: construction_specific
+    known_constructions:
+      # One TSV per ludling operation type.
+      - infixation ludling
+      - element reversal
+      - syllable metathesis
+      - initial-syllable transposition  # initial CV moved to end of form; e.g., Chatino (ch. 8);
+                                        # each lexical tone melody domain is its own target;
+                                        # compound verb stems each transpose independently
+    required_criteria: [applies]
+    optional_criteria: []
+    span_rule: >
+      A position counts toward the span if it contains an element where applies=y.
+      Complete position: ALL elements have applies=y. Partial position: at
+      least one element has applies=y.
+    keystone_active_default: "[NEEDS REVIEW]"

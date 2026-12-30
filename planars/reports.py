@@ -153,7 +153,11 @@ def _rows_from_metrical(result, lang_id):
     """Rows for whichever path the tab took (planars/metrical.py)."""
     spans = {"blocked": _METRICAL_BLOCKED_SPANS,
              "counting": _METRICAL_COUNTING_SPANS}[result["path"]]
-    return [_span_row(lang_id, "metrical", label, key, result) for key, label in spans]
+    # The counting path's spans are None when the keystone's answers put it
+    # outside (planars/positive_evidence.py): no row. The blocked path's
+    # always exist.
+    return [_span_row(lang_id, "metrical", label, key, result) for key, label in spans
+            if not (result["path"] == "counting" and result[key] is None)]
 
 
 def _rows_from_biuniq(result, lang_id):
@@ -179,16 +183,18 @@ def _make_simple_rows(analysis_name, span_list=None, prefix=None):
     if prefix is None:
         prefix = _SIMPLE_PREFIXES.get(analysis_name, analysis_name)
 
-    # A class listed in terms.yaml's local_analyses also has local spans; one
-    # with no counting position is None and gets no row (it covers nothing).
-    local = _LOCAL_SPANS if analysis_name in _LOCAL_ANALYSES else []
+    # A class listed in terms.yaml's local_analyses also has local spans. In
+    # those classes any span may be None ("none": a local span with no
+    # counting position; a strict or loose span when the keystone's answers
+    # put it outside, planars/positive_evidence.py) and gets no row, since it
+    # covers nothing. Every other class's spans always exist.
+    positive = analysis_name in _LOCAL_ANALYSES
+    local = _LOCAL_SPANS if positive else []
 
     def _fn(result, lang_id):
-        rows = [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
-                for key, label in span_list]
-        rows += [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
-                 for key, label in local if result.get(key) is not None]
-        return rows
+        return [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
+                for key, label in [*span_list, *local]
+                if not (positive and result[key] is None)]
 
     return _fn
 
@@ -310,15 +316,20 @@ def _span_rows(class_name: str, construction: str, result: dict, lang_id: str) -
 def _context_counting(class_name: str, result: dict) -> Optional[set]:
     """The positions a tab's context spans are read from (its partial
     positions), or None for a tab that takes none: a class not in
-    terms.yaml's context_analyses, or metrical's blocked-span path, which
-    has no counting positions. Any other result without them is an error."""
+    terms.yaml's context_analyses, metrical's blocked-span path, which has
+    no counting positions, or a tab whose keystone's answers put it outside
+    the domain. Any other result without them is an error."""
     if class_name not in _CONTEXT_ANALYSES:
         return None
     if class_name == "metrical" and result.get("path") == "blocked":
         return None
-    if "partial_positions" not in result:
+    if "partial_positions" not in result or "keystone_outside" not in result:
         raise KeyError(f"{class_name}: listed in terms.yaml context_analyses but its "
-                       f"result has no partial_positions")
+                       f"result has no partial_positions or keystone_outside")
+    if result["keystone_outside"]:
+        # A domain without the keystone has no span grown out from it in any
+        # context (its local span gives it).
+        return None
     return set(result["partial_positions"])
 
 
@@ -469,6 +480,10 @@ def _class_display_names() -> Dict[str, str]:
 def _print_context_spans(class_name: str, result: dict, lang_dir: Path) -> None:
     """Each context's minimal and maximal span under a tab's own summary, or
     a note that the contexts are unknown (no diagnostics file here)."""
+    if class_name in _CONTEXT_ANALYSES and result.get("keystone_outside"):
+        print("\nContext spans: none (the root does not count toward this domain; "
+              "its local span gives it)")
+        return
     if _context_counting(class_name, result) is None:
         return
     from planars.contexts import context_spans, load_contexts

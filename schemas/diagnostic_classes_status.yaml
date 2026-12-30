@@ -225,7 +225,7 @@ classes:
   # ---------------------------------------------------------------------------
 
   - name: metrical
-    span_rule_hash: "c2270447"
+    span_rule_hash: "b88bfb89"
     criterion_set_status: "[PROVISIONAL]"  # left-interaction and right-interaction are
       # [NEEDS REVIEW] — their role in the blocked-span rule is unresolved
       # (issue #17). May be removed, renamed, or replaced depending on resolution of
@@ -267,26 +267,26 @@ classes:
 
 
   - name: segmental
-    span_rule_hash: "5c4000b2"
+    span_rule_hash: "2b5444c5"
     # Formal abstract type in ch. 17 database schema.
     status: "[AUTO-DERIVED: likely stable — confirmed across 10+ language chapters; formal
       abstract type in ch. 17; coordinator sign-off needed to remove AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonal
-    span_rule_hash: "7a81e62d"
+    span_rule_hash: "9d1c165e"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonosegmental
-    span_rule_hash: "7387bcae"
+    span_rule_hash: "2e0acfbe"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: intonational
-    span_rule_hash: "7a81e62d"
+    span_rule_hash: "9d1c165e"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"

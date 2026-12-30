@@ -16,7 +16,12 @@ resolution, 6-8, keystone at 10). Its extended span is the loose span, so
 it is not computed twice.
 
 The keystone's own answers count: its rows are part of what the mask
-reads. A keystone coded na (keystone_active false) simply does not count.
+reads. When they put it outside the domain (answered, and no row counts:
+Chichewa hiatus resolution, the root answered n), there is no span that
+contains the keystone, so the strict and loose spans are None ("none") and
+the local span alone gives the domain; the context spans are left out too
+(planars/reports.py). A keystone coded na (keystone_active false), blank or
+? is not known to be outside, and the spans keep it inside as before.
 """
 from __future__ import annotations
 
@@ -33,6 +38,10 @@ from planars.spans import fmt_span, positive_evidence_spans
 # lengthening). Strict and loose spans then separate the two readings where
 # a gap lies between them.
 IN_SPAN_VALUES = frozenset({"y", "both"})
+
+# Keystone cells that say nothing about whether it is inside: blank (not yet
+# coded), na (the class is not active at the keystone) and ? (unknown).
+NOT_AN_ANSWER = frozenset({"", "na", "?"})
 
 Mask = Callable[[pd.DataFrame, List[str]], pd.Series]
 
@@ -97,8 +106,23 @@ def derive_positive(
         "element_table":           data_df,
         "missing_data":            missing_data,
         "criterion_cols":          criterion_cols,
-        **positive_evidence_spans(domain_df, element_mask, keystone_pos),
+        **positive_evidence_spans(domain_df, element_mask, keystone_pos,
+                                  keystone_outside(keystone_df, criterion_cols, mask)),
     }
+
+
+def keystone_outside(keystone_df: pd.DataFrame, criterion_cols: List[str], mask: Mask) -> bool:
+    """Whether the keystone's own answers put it outside the domain: it has
+    an answer (not blank, na or ?) and none of its rows counts. A keystone
+    coded na throughout (keystone_active false), blank (not yet coded) or ?
+    is not known to be outside, and the spans keep it inside, as before."""
+    if keystone_df.empty or not criterion_cols:
+        return False
+    answers = keystone_df[criterion_cols].astype(str).stack()
+    answered = ~answers.isin(NOT_AN_ANSWER)
+    if not answered.any():
+        return False
+    return not mask(keystone_df, criterion_cols).any()
 
 
 def format_positive(result: Dict[str, object], label: str, local: bool = True) -> str:
