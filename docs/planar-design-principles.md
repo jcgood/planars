@@ -12,11 +12,11 @@ A planar structure lists, left to right, the positions of the domain being studi
 
 **Status:** settled
 
-### A moving element has a position at each place it can occur
+### A variably ordered element has a position at each place it can occur
 
 When an element can occur in more than one place in the order, the planar gives it a position at each attested place (a "maximal" planar): English "not" at v:neg1 to v:neg4, the Chichewa reciprocal -an before the Causative (v:recp1) as well as after the Applicative (v:recp). The copies are the same element, spelled the same way. Each added position cites its evidence in Notes.
 
-**Why:** With element coding, the only way the tooling sees a permutation is one element occurring in two positions, or two elements sharing a Zone: nonpermutability's pair sheet is built from exactly those elements. A place an element can occur that has no position never reaches the coding. (Jeff and Adam, discussing how a span-based coding moves to element coding.)
+**Why:** With element coding, the only way the tooling sees a permutation is one element occurring in two positions, or two elements sharing a Zone: nonpermutability's pair sheet is built from exactly those elements. A place an element can occur that has no position never reaches the coding. (Jeff and Adam, discussing how a span-based coding becomes an element coding.)
 
 **Costs:** The planar then carries a nonpermutability result that every other diagnostic is coded against, so the evidence for each added position belongs in its Notes. Every class asks about the added positions, and spans counted in positions grow with how maximal a planar is, which a comparison across languages using span size has to allow for.
 
@@ -65,7 +65,7 @@ The keystone is the position named `v:verbstem`.
 
 An element is its form, so the same form in two positions is one element that occurs in both (English "not" at v:neg1 to v:neg4), which is what nonpermutability and the pair sheets read as variable ordering. When the same form is two different morphemes, end each with a tag in square brackets giving the morpheme's conventional gloss: Chichewa ku-[2ndOM] (second person object marker) and ku-[15/17] (class 15 and 17 marker). The tagged elements are then different elements everywhere.
 
-**Why a gloss:** The tag names the morpheme, not the position, because in a maximal planar one morpheme can occupy several positions (see the principle on moving elements): a moved element keeps its tag in every position it occurs in, and the pair sheet sees it move. A tag naming the position would make the two copies two elements and hide the permutation. A gloss may happen to echo a position name; that is incidental (Jeff, 2026-12-29, replacing position tags used earlier that day).
+**Why a gloss:** The tag names the morpheme, not the position, because in a maximal planar one morpheme can occupy several positions (see the principle on variably ordered elements): such an element keeps its tag in every position it occurs in, and the pair sheet sees its variable ordering. A tag naming the position would make the two copies two elements and hide the permutation. A gloss may happen to echo a position name; that is incidental (Jeff, 2026-12-29, replacing position tags used earlier that day).
 
 **How to write one:** One tag, at the end, after the form, with no space: ku-[2ndOM]. Write the gloss as in an interlinear gloss (Leipzig Glossing Rules abbreviations, Bantu noun classes as numbers). Sheets show the form bracketed as usual and the tag after it: [ku-][2ndOM].
 

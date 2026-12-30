@@ -441,8 +441,9 @@ element_tags:
   why_a_gloss: >
     The tag names the morpheme, not the position, because in a maximal
     planar one morpheme can occupy several positions (see the principle
-    on moving elements): a moved element keeps its tag in every position
-    it occurs in, and the pair sheet sees it move. A tag naming the
+    on variably ordered elements): such an element keeps its tag in every
+    position it occurs in, and the pair sheet sees its variable ordering.
+    A tag naming the
     position would make the two copies two elements and hide the
     permutation. A gloss may happen to echo a position name; that is
     incidental (Jeff, 2026-12-29, replacing position tags used earlier that
@@ -502,7 +503,7 @@ design_principles:
       position by position (Tallman, Auderset & Uchihara 2024).
     status: settled
 
-  - name: A moving element has a position at each place it can occur
+  - name: A variably ordered element has a position at each place it can occur
     principle: >
       When an element can occur in more than one place in the order, the
       planar gives it a position at each attested place (a "maximal"
@@ -516,7 +517,7 @@ design_principles:
       Zone: nonpermutability's pair sheet is built from exactly those
       elements. A place an element can occur that has no position never
       reaches the coding. (Jeff and Adam, discussing how a span-based
-      coding moves to element coding.)
+      coding becomes an element coding.)
     costs: >
       The planar then carries a nonpermutability result that every other
       diagnostic is coded against, so the evidence for each added position
