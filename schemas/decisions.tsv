@@ -1,1 +1,2 @@
 date	issue	decided by	decision	scope
+2026-12-30	#347	Jeff Good	In a keystone-agnostic class, an element answered na is no evidence: the strict span passes over it rather than breaking there. Only an element answered n (the process could apply but does not) makes a gap.	segmental; tonal; tonosegmental; intonational
