@@ -569,8 +569,8 @@ classes:
       # planar). Planned: a domain per syncretic form, its positions just
       # its own (raw span that position; anchored span to the keystone), as
       # evidence the slot is inside a word domain; a per-slot measure
-      # (meanings over forms); and syncretism across positions, by matching
-      # whole elements as strings (rule in the syncretism criterion). Nothing computes either yet: the span rule
+      # (meanings over forms); and syncretism across positions, by tag
+      # matching (rule in the syncretism criterion). Nothing computes either yet: the span rule
       # gains it when a language has answers.
       - name: syncretism
         group: one form, several meanings
