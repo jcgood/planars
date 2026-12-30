@@ -680,3 +680,33 @@
     caught_by: >-
       the refresh's decisions step, which reopens the issue with the command
       that records it; integrity-check's DECISIONS section lists the same.
+
+- id: keystone_relation_and_keystone_active
+  description: >-
+    whether a class's test is keystone-inherent or keystone-agnostic, and so
+    whether the root's row is answered in its element tabs (in an agnostic
+    class the root is an ordinary position: always answered, never na)
+  locations:
+    - {entity: schema_yaml, detail: "schemas/diagnostic_classes.yaml keystone_relation (inherent | agnostic | [NEEDS REVIEW]), read only through planars.schema_values.keystone_relation(); decides how planars/positive_evidence.py and planars/reports.py read the spans"}
+    - {entity: schema_yaml, detail: "schemas/diagnostic_classes.yaml keystone_active_default, which for an agnostic class with element tabs must be true"}
+    - {entity: diagnostics_yaml, detail: "coded_data/{lang}/lang_setup/diagnostics_{lang_id}.yaml keystone_active, a language's override, which for an agnostic class must not be false"}
+  authoritative: schema_yaml
+  cascade:
+    direction: manual
+    mechanism: >-
+      keystone_relation is the decision; keystone_active_default and each
+      language's keystone_active must agree with it, by hand (generate-sheets
+      reads keystone_active to start the root's cells blank or na).
+  drift_risk:
+    possible: true
+    note: >-
+      An agnostic class whose root is coded na would put the root outside
+      every domain without anyone having answered it, the reverse of what
+      the class means (decided 2026-12-30, Jeff).
+    caught_by: >-
+      check-codebook section 7g (in the daily refresh's codebook-error): a
+      class without a valid keystone_relation, an agnostic class whose
+      keystone_active_default is not true, a language whose keystone_active
+      for an agnostic class's span tab is not true, and a language coding a
+      class whose keystone_relation is [NEEDS REVIEW]; validate-coding marks a
+      root answered na where the keystone is active.

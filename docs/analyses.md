@@ -83,10 +83,12 @@ All analyses produce results using a common framework. A **position** counts tow
 - **Complete**: ALL elements in the position meet the condition
 - **Partial**: AT LEAST ONE element meets the condition
 
-Two span geometries are defined, each built outward from the **keystone position** (`v:verbstem`), so each contains it by definition (a few classes also report a *local span*, which need not contain it, and its *extended span*; terms in `schemas/terms.yaml`):
+Every class declares whether its test is **keystone-inherent** (defined by reference to the keystone, the verb root: ciscategorial, free occurrence, metrical and the other morphosyntactic classes) or **keystone-agnostic** (defined without it: where a process applies, as in segmental, tonal, tonosegmental, intonational and biuniqueness deviations). This is `keystone_relation` in `schemas/diagnostic_classes.yaml`; repair, pausing, play language and idiom are `[NEEDS REVIEW]` and derive no spans until decided. Agnostic is a toolkit extension: the book's diagnostics are all reckoned from the verbal core. Strict and loose differ only in how they treat a **gap** (a position that does not count):
 
-- **Strict**: Contiguous expansion from the keystone — stops at the first gap
-- **Loose**: Extends to the farthest in-span position on each side, regardless of gaps
+- **Strict**: A gap ends it. Inherent: contiguous expansion from the keystone, stopping at the first gap. Agnostic: the contiguous pieces of the counting positions, more than one where a gap lies inside.
+- **Loose**: Gaps are bridged. Inherent: to the farthest in-span position on each side of the keystone. Agnostic: from the leftmost counting position to the rightmost.
+
+An inherent class's spans contain the keystone by definition; an agnostic class's contain it only when the answers put it there. No class reports an *extended span* (a span stretched to the keystone): that is a comparison setting an analysis may switch on (`planars.spans.extend_to_keystone`), not a result. Terms in `schemas/terms.yaml`.
 
 This gives four span variants per analysis:
 
@@ -110,11 +112,11 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 | `nonpermutability` | `scopal` (pair-level) | 3 spans (strict, minimal flexible, maximal flexible) | [AUTO-DERIVED] ‡ |
 | `coreference` | `referential` (prescreening); `reflexive_allowed`, `pronoun_allowed`, `np_allowed` (pair-level, per construction) | 4 spans per construction (binder strict/loose + bindee strict/loose) | [AUTO-DERIVED: NEEDS REVIEW] § |
 | `free_occurrence` | `free`, `left-edge-of-free-form`, `right-edge-of-free-form`, `dependent-on-left`, `dependent-on-right` | 2 spans (minimal, maximal) | [AUTO-DERIVED] |
-| `segmental` | per construction: `aspirated`, the three `flapping_*`, or `applies` | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] ‡ |
-| `tonal` | `applies` (y/n/both) | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] |
-| `tonosegmental` | `target`, `trigger` (the domain is their union) | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] |
-| `intonational` | `applies` (y/n/both) | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] |
-| `biuniqueness_deviations` | `forms_relation` (morphemes tab); `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by`, `trigger_filled` (morphs tab) | 2 per domain (local, extended); one domain per deviating morpheme at a position | [AUTO-DERIVED] |
+| `segmental` | per construction: `aspirated`, the three `flapping_*`, or `applies` | 4, agnostic (strict/loose × complete/partial; strict in pieces around a gap) | [AUTO-DERIVED] ‡ |
+| `tonal` | `applies` (y/n/both) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
+| `tonosegmental` | `target`, `trigger` (the domain is their union) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
+| `intonational` | `applies` (y/n/both) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
+| `biuniqueness_deviations` | `forms_relation` (morphemes tab); `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by`, `trigger_filled` (morphs tab) | 1 per domain (deviation span, agnostic); one domain per deviating morpheme at a position | [AUTO-DERIVED] |
 | `repair` | `restart` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `pausing` | `pause_domain` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `idiom` | `idiomatic` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
@@ -137,9 +139,11 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 
 ### Segmental, tonal, tonosegmental, intonational (positive evidence)
 
-An element counts toward the span when its answers are `y` or `both` (`planars/positive_evidence.py`; each class's rule says which answers). Besides strict and loose spans, each reports a *local span*, leftmost to rightmost counting position, since these domains need not contain the verb root (Chichewa hiatus resolution, 6–8). A `both` element across a gap from the root (the Chichewa subject in tone doubling) is outside the strict span and inside the loose one.
+An element counts toward the span when its answers are `y` or `both` (`planars/positive_evidence.py`; each class's rule says which answers). These four classes are keystone-agnostic: the root is an ordinary position, answered like any other (never `na`; `check-codebook` checks that the keystone is active), and the domain need not contain it (Chichewa hiatus resolution, the root answered `n`: 6–8). A strict span with a gap inside comes in pieces, one span row each (`seg strict partial piece 1`, `piece 2`, ...): the Chichewa subject in tone doubling, `both` across a gap at 4, gives strict 3–3 + 5–23 and loose 3–23.
 
-**Contexts.** A language may declare *contexts* once in its diagnostics file (`contexts:`; format in `planars/contexts.py`): which positions a kind of clause can fill and which it must (the Chichewa imperative: OM, root, extensions, final vowel, *-ni*; root and final vowel obligatory). Each tab of these classes, and of metrical's counting path, then also gets a minimal span per context (outward from the root over the obligatory positions, the absent ones skipped, up to the first that does not count: penultimate lengthening in the imperative, 10–19) and a maximal one (the same over the possible positions). So one tab per phenomenon gives both the maximum and the context minima. The Colab notebooks read the contexts from the file's copy in the language's Drive folder (sync-diagnostics-yaml).
+Metrical's counting path reads its answers the same way but is keystone-inherent: it reports the metrical domain the root is in, built outward from the root, and `validate-coding` marks a root answered `n` there.
+
+**Contexts.** A language may declare *contexts* once in its diagnostics file (`contexts:`; format in `planars/contexts.py`): which positions a kind of clause can fill and which it must (the Chichewa imperative: OM, root, extensions, final vowel, *-ni*; root and final vowel obligatory). Each tab of these classes, and of metrical's counting path, then also gets a minimal span per context (outward from the root over the obligatory positions, the absent ones skipped, up to the first that does not count: penultimate lengthening in the imperative, 10–19) and a maximal one (the same over the possible positions). So one tab per phenomenon gives both the maximum and the context minima. How contexts read a keystone-agnostic class is still open (2026-12-30); for now such a tab gets context spans only when its root counts. The Colab notebooks read the contexts from the file's copy in the language's Drive folder (sync-diagnostics-yaml).
 
 ### Metrical (blocked-span constructions)
 

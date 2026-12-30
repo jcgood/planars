@@ -46,23 +46,22 @@ def derive_segmental_domains(
       element). n or na at any criterion breaks the chain.
 
     both counts toward the span in all cases: it indicates variable application
-    of the process. Where a gap lies between a both element and the keystone,
-    the strict span leaves it out and the loose span takes it in.
+    of the process.
 
     Complete: ALL elements in the position count toward the span.
     Partial: at least one element counts toward the span.
-    The keystone's own answers count.
-    Returns six spans: strict, loose and local, each over complete and
-    partial positions. The local span runs from the leftmost to the
-    rightmost counting position and need not contain the keystone; its
-    extended span is the loose span. When the keystone's own answers put
-    it outside the domain (answered, and none counts), there is no strict
-    or loose span (none) and the local span alone gives the domain.
+    Keystone-agnostic: the keystone is an ordinary position, and its own
+    answers count like any other's (Chichewa hiatus resolution, root
+    answered n: 6–8). Spans are read from the counting positions alone:
+    the loose span runs from the leftmost to the rightmost, and the strict
+    span is its contiguous pieces, more than one where a gap (a position
+    that does not count) lies inside. Each over complete and partial
+    positions. No span when no position counts.
 
-    (Chichewa vowel harmony and hiatus resolution use applies; hiatus
-    resolution's local span, 6-8, excludes the root.)
+    (Chichewa vowel harmony and hiatus resolution use applies.)
     """
-    return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, all_criteria_count)
+    return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
+                           "segmental")
 
 
 def format_result(result: Dict[str, object]) -> str:

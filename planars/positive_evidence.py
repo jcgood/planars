@@ -1,27 +1,31 @@
 """The shared span reading for classes read by positive evidence.
 
-Used by segmental, tonal, tonosegmental and intonational (and metrical's
-counting path, planars/metrical.py, which reports no local spans): each annotator answer says whether an
+Used by segmental, tonal, tonosegmental and intonational, and by metrical's
+counting path (planars/metrical.py): each annotator answer says whether an
 element is inside the domain, and the spans are read from the elements that
 count. Each module keeps its own span rule (which answers count) in its
 docstring and passes it here as an element mask; this module does the rest,
-so the four do not carry four copies of the same code.
+so the five do not carry five copies of the same code.
 
 What it returns, for every such class: the position sets (complete: every
-element counts; partial: at least one does), each position's k of n, and six
-spans: strict, loose and local, each over complete and partial positions
-(schemas/terms.yaml). The local span is what these classes add over the
-others: their domains need not contain the keystone (Chichewa hiatus
-resolution, 6-8, keystone at 10). Its extended span is the loose span, so
-it is not computed twice.
+element counts; partial: at least one does), each position's k of n, and four
+spans, strict and loose over complete and partial positions
+(planars.spans.positive_evidence_spans). How they are read follows the
+class's keystone_relation (schemas/diagnostic_classes.yaml, read through
+planars.schema_values; there is no default):
 
-The keystone's own answers count: its rows are part of what the mask
-reads. When they put it outside the domain (answered, and no row counts:
-Chichewa hiatus resolution, the root answered n), there is no span that
-contains the keystone, so the strict and loose spans are None ("none") and
-the local span alone gives the domain; the context spans are left out too
-(planars/reports.py). A keystone coded na (keystone_active false), blank or
-? is not known to be outside, and the spans keep it inside as before.
+- keystone-agnostic (segmental, tonal, tonosegmental, intonational): the
+  keystone is an ordinary position whose own answers count. The loose span
+  runs from the leftmost to the rightmost counting position, the strict span
+  is its contiguous pieces, and either may be empty: Chichewa hiatus
+  resolution, the root answered n, is 6-8 with the keystone at 10.
+- keystone-inherent (metrical's counting path): the domain is the one the
+  keystone is in, so the spans are built outward from it and contain it by
+  definition. The keystone answered n contradicts that; validate-coding
+  reports it, and the spans are built as if it were inside.
+
+No class reports an extended span: stretching a span to the keystone is a
+comparison setting (planars.spans.extend_to_keystone), not a result.
 """
 from __future__ import annotations
 
@@ -31,17 +35,14 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 import pandas as pd
 
 from planars.io import load_filled_tsv
-from planars.spans import fmt_span, positive_evidence_spans
+from planars.schema_values import keystone_relation
+from planars.spans import fmt_pieces, fmt_span, positive_evidence_spans
 
 # Answers that put an element inside a domain: y always, both sometimes (an
 # element variably inside, e.g. the Chichewa subject in penultimate
 # lengthening). Strict and loose spans then separate the two readings where
 # a gap lies between them.
 IN_SPAN_VALUES = frozenset({"y", "both"})
-
-# Keystone cells that say nothing about whether it is inside: blank (not yet
-# coded), na (the class is not active at the keystone) and ? (unknown).
-NOT_AN_ANSWER = frozenset({"", "na", "?"})
 
 Mask = Callable[[pd.DataFrame, List[str]], pd.Series]
 
@@ -68,14 +69,18 @@ def derive_positive(
     _data: Optional[Tuple],
     required: Iterable[str],
     mask: Mask,
+    class_name: str,
 ) -> Dict[str, object]:
     """Read one filled tab of a positive-evidence class.
 
     ``required`` is the class's required criteria (checked as columns by
     load_filled_tsv); ``mask`` decides from the tab's criterion columns which
-    elements count. A tab with no criterion columns is an error when strict,
-    and gives no counting position otherwise (check-codebook's schema check).
+    elements count; ``class_name`` names the class whose keystone_relation
+    decides how the spans are read. A tab with no criterion columns is an
+    error when strict, and gives no counting position otherwise
+    (check-codebook's schema check).
     """
+    relation = keystone_relation(class_name)
     if _data is None:
         _data = load_filled_tsv(tsv_path, set(required), strict=strict)
     data_df, keystone_pos, pos_to_name, criterion_cols, keystone_df = _data
@@ -106,31 +111,15 @@ def derive_positive(
         "element_table":           data_df,
         "missing_data":            missing_data,
         "criterion_cols":          criterion_cols,
-        **positive_evidence_spans(domain_df, element_mask, keystone_pos,
-                                  keystone_outside(keystone_df, criterion_cols, mask)),
+        **positive_evidence_spans(domain_df, element_mask, keystone_pos, relation),
     }
 
 
-def keystone_outside(keystone_df: pd.DataFrame, criterion_cols: List[str], mask: Mask) -> bool:
-    """Whether the keystone's own answers put it outside the domain: it has
-    an answer (not blank, na or ?) and none of its rows counts. A keystone
-    coded na throughout (keystone_active false), blank (not yet coded) or ?
-    is not known to be outside, and the spans keep it inside, as before."""
-    if keystone_df.empty or not criterion_cols:
-        return False
-    answers = keystone_df[criterion_cols].astype(str).stack()
-    answered = ~answers.isin(NOT_AN_ANSWER)
-    if not answered.any():
-        return False
-    return not mask(keystone_df, criterion_cols).any()
-
-
-def format_positive(result: Dict[str, object], label: str, local: bool = True) -> str:
-    """A positive-evidence result as text; ``label`` names the class.
-    ``local=False`` leaves out the local spans (metrical's counting path,
-    whose domains always contain the root)."""
+def format_positive(result: Dict[str, object], label: str) -> str:
+    """A positive-evidence result as text; ``label`` names the class. A
+    keystone-agnostic strict span is shown as its pieces."""
     p = result["position_number_to_name"]
-    fmt = lambda span: fmt_span(span, p)
+    fmt = lambda span: fmt_pieces(span, p) if isinstance(span, list) else fmt_span(span, p)
     lines = []
     missing = result.get("missing_data", {})
     if missing:
@@ -153,9 +142,4 @@ def format_positive(result: Dict[str, object], label: str, local: bool = True) -
         f"Strict partial {label} span:  {fmt(result['strict_partial_span'])}",
         f"Loose partial {label} span:   {fmt(result['loose_partial_span'])}",
     ]
-    if local:
-        lines += [
-            f"Local complete {label} span:  {fmt(result['local_complete_span'])}",
-            f"Local partial {label} span:   {fmt(result['local_partial_span'])}",
-        ]
     return "\n".join(lines)

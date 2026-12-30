@@ -73,7 +73,8 @@ from planars.languages import get_display_name
 from planars.layout import class_folders
 from planars.spans import gained_position_counts
 from planars.schema_values import (
-    ELEMENT_ROWS, TRAILING_COLUMNS, is_keystone, row_columns, row_type,
+    ELEMENT_ROWS, KEYSTONE_AGNOSTIC, KEYSTONE_INHERENT, KEYSTONE_RELATION_NEEDS_REVIEW,
+    TRAILING_COLUMNS, is_keystone, keystone_relation, row_columns, row_type,
 )
 
 # ---------------------------------------------------------------------------
@@ -100,10 +101,10 @@ _FREEOC_SPANS         = list(_span_map.get("free_occurrence", {}).items())
 # Standard 4-span pattern shared by most simple modules.
 _SIMPLE_SPANS         = list(_span_map.get("simple_variants", {}).items())
 
-# The two local spans the classes read by positive evidence add
-# (planars/positive_evidence.py), and which classes those are.
-_LOCAL_SPANS          = list(_span_map.get("local_variants", {}).items())
-_LOCAL_ANALYSES       = frozenset(_span_map.get("local_analyses", []))
+# A keystone-agnostic strict span with a gap inside gives one row per piece,
+# labelled "... {suffix} N" with key "{key}_{suffix}N" (terms.yaml). Which
+# classes are agnostic is keystone_relation in diagnostic_classes.yaml.
+_STRICT_PIECE_SUFFIX  = _span_map["strict_piece_suffix"]
 
 # The per-context spans (planars/contexts.py) and the classes that get them.
 _CONTEXT_SPANS        = list(_span_map.get("context_variants", {}).items())
@@ -127,9 +128,17 @@ _BIUNIQ_VARIANTS = list(_BIUNIQ_MAP.get("variants", {}).items())
 
 def _span_row(lang_id, analysis, label, key, result):
     """One span row: `key` is the span's key in the derive function's result."""
-    l, r = result[key]
+    return _row(lang_id, analysis, label, key, result[key])
+
+
+def _row(lang_id, analysis, label, key, span, base_key=None):
+    """One span row for a (left, right) span. ``base_key``: the result key a
+    keystone-agnostic strict piece comes from (its weights are read from
+    that key's counterpart); the same as ``key`` otherwise."""
+    l, r = span
     return {"Language": lang_id, "Test_Labels": label, "Analysis": analysis,
-            "Span_Key": key, "Left_Edge": l, "Right_Edge": r, "Size": r - l + 1}
+            "Span_Key": key, "Left_Edge": l, "Right_Edge": r, "Size": r - l + 1,
+            "_Base_Key": base_key or key}
 
 
 def _rows_from_cisc(result, lang_id):
@@ -150,18 +159,15 @@ def _rows_from_nonint(result, lang_id):
 
 
 def _rows_from_metrical(result, lang_id):
-    """Rows for whichever path the tab took (planars/metrical.py)."""
+    """Rows for whichever path the tab took (planars/metrical.py). Both are
+    keystone-inherent, so every span exists."""
     spans = {"blocked": _METRICAL_BLOCKED_SPANS,
              "counting": _METRICAL_COUNTING_SPANS}[result["path"]]
-    # The counting path's spans are None when the keystone's answers put it
-    # outside (planars/positive_evidence.py): no row. The blocked path's
-    # always exist.
-    return [_span_row(lang_id, "metrical", label, key, result) for key, label in spans
-            if not (result["path"] == "counting" and result[key] is None)]
+    return [_span_row(lang_id, "metrical", label, key, result) for key, label in spans]
 
 
 def _rows_from_biuniq(result, lang_id):
-    """One pair of rows (local, extended) per biuniqueness deviation domain.
+    """One row (its deviation span) per biuniqueness deviation domain.
 
     Not a fixed label set like the other classes: a language has as many
     domains as it has deviating morphemes. Labels come from terms.yaml's
@@ -183,20 +189,41 @@ def _make_simple_rows(analysis_name, span_list=None, prefix=None):
     if prefix is None:
         prefix = _SIMPLE_PREFIXES.get(analysis_name, analysis_name)
 
-    # A class listed in terms.yaml's local_analyses also has local spans. In
-    # those classes any span may be None ("none": a local span with no
-    # counting position; a strict or loose span when the keystone's answers
-    # put it outside, planars/positive_evidence.py) and gets no row, since it
-    # covers nothing. Every other class's spans always exist.
-    positive = analysis_name in _LOCAL_ANALYSES
-    local = _LOCAL_SPANS if positive else []
+    # How the spans are read follows the class's keystone_relation
+    # (diagnostic_classes.yaml). Inherent: every span exists, one row each.
+    # Agnostic (planars/positive_evidence.py): a loose span may be None (no
+    # counting position) and gets no row; a strict span is a list of pieces,
+    # one row for a single piece and one per piece where a gap lies inside.
+    # Not yet decided ([NEEDS REVIEW]): no rows; integrity-check reports a
+    # language with answers for such a class.
+    relation = keystone_relation(analysis_name)
 
-    def _fn(result, lang_id):
+    def _inherent(result, lang_id):
         return [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
-                for key, label in [*span_list, *local]
-                if not (positive and result[key] is None)]
+                for key, label in span_list]
 
-    return _fn
+    def _agnostic(result, lang_id):
+        rows = []
+        for key, label in span_list:
+            value = result[key]
+            if value is None:
+                continue
+            if not isinstance(value, list):
+                rows.append(_row(lang_id, analysis_name, f"{prefix} {label}", key, value))
+            elif len(value) == 1:
+                rows.append(_row(lang_id, analysis_name, f"{prefix} {label}", key, value[0]))
+            else:
+                for n, piece in enumerate(value, start=1):
+                    rows.append(_row(lang_id, analysis_name,
+                                     f"{prefix} {label} {_STRICT_PIECE_SUFFIX} {n}",
+                                     f"{key}_{_STRICT_PIECE_SUFFIX}{n}", piece, base_key=key))
+        return rows
+
+    def _undecided(result, lang_id):
+        return []
+
+    return {KEYSTONE_INHERENT: _inherent, KEYSTONE_AGNOSTIC: _agnostic,
+            KEYSTONE_RELATION_NEEDS_REVIEW: _undecided}[relation]
 
 
 # ---------------------------------------------------------------------------
@@ -247,12 +274,11 @@ _STANDARD_WEIGHTS = {
     "strict_partial_span": ("strict_complete_span", "position_counts"),
     "loose_partial_span":  ("loose_complete_span",  "position_counts"),
 }
-# The classes with local spans: a local partial span's counterpart is the
-# local complete span, which may be None (then every position is gained).
-_LOCAL_WEIGHTS = {
-    **_STANDARD_WEIGHTS,
-    "local_partial_span": ("local_complete_span", "position_counts"),
-}
+# In a keystone-agnostic class the counterpart may be None (a loose complete
+# span with no complete position: every position is gained) or a list of
+# pieces (a strict complete span), and a strict partial span's rows are its
+# pieces, each weighed against the complete pieces (planars.spans.
+# gained_position_counts).
 
 _WEIGHTED_SPANS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "ciscategorial":     _STANDARD_WEIGHTS,
@@ -274,10 +300,10 @@ _WEIGHTED_SPANS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "free_occurrence":         {},
     "biuniqueness_deviations": {},
     "repair":                  _STANDARD_WEIGHTS,
-    "segmental":               _LOCAL_WEIGHTS,
-    "tonal":                   _LOCAL_WEIGHTS,
-    "tonosegmental":           _LOCAL_WEIGHTS,
-    "intonational":            _LOCAL_WEIGHTS,
+    "segmental":               _STANDARD_WEIGHTS,
+    "tonal":                   _STANDARD_WEIGHTS,
+    "tonosegmental":           _STANDARD_WEIGHTS,
+    "intonational":            _STANDARD_WEIGHTS,
     "pausing":                 _STANDARD_WEIGHTS,
     "proform":                 _STANDARD_WEIGHTS,
     "play_language":           _STANDARD_WEIGHTS,
@@ -301,13 +327,14 @@ def _span_rows(class_name: str, construction: str, result: dict, lang_id: str) -
     counterparts = {counterpart for counterpart, _counts in weighted.values()}
     rows = row_fn(result, lang_id)
     for row in rows:
-        key = row["Span_Key"]
+        # A keystone-agnostic strict piece is weighed as the span it is a piece of.
+        key = row.pop("_Base_Key", row["Span_Key"])
         row["Construction"] = construction
         if key in weighted:
             counterpart, counts_key = weighted[key]
             row["Position_Basis"] = "partial"
             row["Gained_Positions"] = gained_position_counts(
-                result[key], result[counterpart], result[counts_key])
+                (row["Left_Edge"], row["Right_Edge"]), result[counterpart], result[counts_key])
         else:
             row["Position_Basis"] = "complete" if key in counterparts else ""
             row["Gained_Positions"] = []
@@ -317,18 +344,22 @@ def _context_counting(class_name: str, result: dict) -> Optional[set]:
     """The positions a tab's context spans are read from (its partial
     positions), or None for a tab that takes none: a class not in
     terms.yaml's context_analyses, metrical's blocked-span path, which has
-    no counting positions, or a tab whose keystone's answers put it outside
-    the domain. Any other result without them is an error."""
+    no counting positions, or a keystone-agnostic tab whose keystone does not
+    count. Any other result without them is an error.
+
+    Provisional (Jeff, 2026-12-30, open): context spans are read outward from
+    the keystone (planars/contexts.py), which fits a keystone-inherent class;
+    how they are read in an agnostic class is not yet decided, so for now an
+    agnostic tab takes them only when its keystone counts."""
     if class_name not in _CONTEXT_ANALYSES:
         return None
     if class_name == "metrical" and result.get("path") == "blocked":
         return None
-    if "partial_positions" not in result or "keystone_outside" not in result:
+    if "partial_positions" not in result or "keystone_relation" not in result:
         raise KeyError(f"{class_name}: listed in terms.yaml context_analyses but its "
-                       f"result has no partial_positions or keystone_outside")
-    if result["keystone_outside"]:
-        # A domain without the keystone has no span grown out from it in any
-        # context (its local span gives it).
+                       f"result has no partial_positions or keystone_relation")
+    if (result["keystone_relation"] == KEYSTONE_AGNOSTIC
+            and result["keystone_position"] not in result["partial_positions"]):
         return None
     return set(result["partial_positions"])
 
@@ -351,6 +382,7 @@ def _context_rows(class_name: str, construction: str, result: dict, lang_id: str
     for context, spans in context_spans(contexts, counting, result["keystone_position"]).items():
         for key, variant in _CONTEXT_SPANS:
             row = _span_row(lang_id, class_name, f"{prefix} {context} {variant}", key, spans)
+            row.pop("_Base_Key")
             row.update(Construction=construction, Position_Basis="partial", Gained_Positions=[])
             rows.append(row)
     return rows
@@ -480,9 +512,9 @@ def _class_display_names() -> Dict[str, str]:
 def _print_context_spans(class_name: str, result: dict, lang_dir: Path) -> None:
     """Each context's minimal and maximal span under a tab's own summary, or
     a note that the contexts are unknown (no diagnostics file here)."""
-    if class_name in _CONTEXT_ANALYSES and result.get("keystone_outside"):
-        print("\nContext spans: none (the root does not count toward this domain; "
-              "its local span gives it)")
+    if (class_name in _CONTEXT_ANALYSES and result.get("keystone_relation") == KEYSTONE_AGNOSTIC
+            and result["keystone_position"] not in result["partial_positions"]):
+        print("\nContext spans: none (the root does not count toward this domain)")
         return
     if _context_counting(class_name, result) is None:
         return

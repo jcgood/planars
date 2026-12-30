@@ -7,9 +7,7 @@ Criteria: aspirated
 Segmental domain complete positions: [2, 6, 7, 9, 11, 14, 16, 17, 19, 21, 23, 25, 26, 30, 32, 33, 36, 37, 38]
 Segmental domain partial positions:  [1, 2, 3, 5, 6, 7, 8, 9, 11, 14, 16, 17, 19, 21, 23, 25, 26, 27, 28, 29, 30, 32, 33, 34, 36, 37, 38]
 
-Strict complete segmental span: positions 30–30  (v:verbstem → v:verbstem)
+Strict complete segmental span: positions 2–2  (v:frontedXP → v:frontedXP) + positions 6–7  (v:ad-S1 → v:ad-VP1) + positions 9–9  (v:sd-S2 → v:sd-S2) + positions 11–11  (v:ad-VP2 → v:ad-VP2) + positions 14–14  (v:ad-S3 → v:ad-S3) + positions 16–17  (v:ad-VP3 → v:ad-V1) + positions 19–19  (v:ad-S4 → v:ad-S4) + positions 21–21  (v:ad-VP4 → v:ad-VP4) + positions 23–23  (v:ad-S5 → v:ad-S5) + positions 25–26  (v:ad-VP5 → v:ad-V2) + positions 30–30  (v:verbstem → v:verbstem) + positions 32–33  (v:ad-V3 → v:obj-R) + positions 36–38  (v:ad-VP6 → v:rightedge)
 Loose complete segmental span:  positions 2–38  (v:frontedXP → v:rightedge)
-Strict partial segmental span:  positions 25–30  (v:ad-VP5 → v:verbstem)
+Strict partial segmental span:  positions 1–3  (v:leftedge → v:frontedauxiliary) + positions 5–9  (v:npsubj1 → v:sd-S2) + positions 11–11  (v:ad-VP2 → v:ad-VP2) + positions 14–14  (v:ad-S3 → v:ad-S3) + positions 16–17  (v:ad-VP3 → v:ad-V1) + positions 19–19  (v:ad-S4 → v:ad-S4) + positions 21–21  (v:ad-VP4 → v:ad-VP4) + positions 23–23  (v:ad-S5 → v:ad-S5) + positions 25–30  (v:ad-VP5 → v:verbstem) + positions 32–34  (v:ad-V3 → v:obj-part) + positions 36–38  (v:ad-VP6 → v:rightedge)
 Loose partial segmental span:   positions 1–38  (v:leftedge → v:rightedge)
-Local complete segmental span:  positions 2–38  (v:frontedXP → v:rightedge)
-Local partial segmental span:   positions 1–38  (v:leftedge → v:rightedge)

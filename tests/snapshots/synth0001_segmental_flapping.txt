@@ -12,9 +12,7 @@ Criteria: flapping_left, flapping_internal, flapping_right
 Segmental domain complete positions: []
 Segmental domain partial positions:  []
 
-Strict complete segmental span: positions 30–30  (v:verbstem → v:verbstem)
-Loose complete segmental span:  positions 30–30  (v:verbstem → v:verbstem)
-Strict partial segmental span:  positions 30–30  (v:verbstem → v:verbstem)
-Loose partial segmental span:   positions 30–30  (v:verbstem → v:verbstem)
-Local complete segmental span:  none (no position counts toward the span)
-Local partial segmental span:   none (no position counts toward the span)
+Strict complete segmental span: none (no position counts toward the span)
+Loose complete segmental span:  none (no position counts toward the span)
+Strict partial segmental span:  none (no position counts toward the span)
+Loose partial segmental span:   none (no position counts toward the span)

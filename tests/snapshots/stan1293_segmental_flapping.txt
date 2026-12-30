@@ -7,9 +7,7 @@ Criteria: flapping_left, flapping_internal, flapping_right
 Segmental domain complete positions: [2, 6, 7, 9, 11, 14, 16, 17, 19, 21, 23, 25, 26, 30, 32, 33, 35, 36, 37, 38]
 Segmental domain partial positions:  [2, 5, 6, 7, 9, 11, 14, 16, 17, 19, 21, 23, 25, 26, 30, 32, 33, 34, 35, 36, 37, 38]
 
-Strict complete segmental span: positions 30–30  (v:verbstem → v:verbstem)
+Strict complete segmental span: positions 2–2  (v:frontedXP → v:frontedXP) + positions 6–7  (v:ad-S1 → v:ad-VP1) + positions 9–9  (v:sd-S2 → v:sd-S2) + positions 11–11  (v:ad-VP2 → v:ad-VP2) + positions 14–14  (v:ad-S3 → v:ad-S3) + positions 16–17  (v:ad-VP3 → v:ad-V1) + positions 19–19  (v:ad-S4 → v:ad-S4) + positions 21–21  (v:ad-VP4 → v:ad-VP4) + positions 23–23  (v:ad-S5 → v:ad-S5) + positions 25–26  (v:ad-VP5 → v:ad-V2) + positions 30–30  (v:verbstem → v:verbstem) + positions 32–33  (v:ad-V3 → v:obj-R) + positions 35–38  (v:rec → v:rightedge)
 Loose complete segmental span:  positions 2–38  (v:frontedXP → v:rightedge)
-Strict partial segmental span:  positions 30–30  (v:verbstem → v:verbstem)
+Strict partial segmental span:  positions 2–2  (v:frontedXP → v:frontedXP) + positions 5–7  (v:npsubj1 → v:ad-VP1) + positions 9–9  (v:sd-S2 → v:sd-S2) + positions 11–11  (v:ad-VP2 → v:ad-VP2) + positions 14–14  (v:ad-S3 → v:ad-S3) + positions 16–17  (v:ad-VP3 → v:ad-V1) + positions 19–19  (v:ad-S4 → v:ad-S4) + positions 21–21  (v:ad-VP4 → v:ad-VP4) + positions 23–23  (v:ad-S5 → v:ad-S5) + positions 25–26  (v:ad-VP5 → v:ad-V2) + positions 30–30  (v:verbstem → v:verbstem) + positions 32–38  (v:ad-V3 → v:rightedge)
 Loose partial segmental span:   positions 2–38  (v:frontedXP → v:rightedge)
-Local complete segmental span:  positions 2–38  (v:frontedXP → v:rightedge)
-Local partial segmental span:   positions 2–38  (v:frontedXP → v:rightedge)

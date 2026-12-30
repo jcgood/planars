@@ -40,18 +40,16 @@ def derive_intonational_domains(
     Span rule (mirrors diagnostic_classes.yaml)
     -------------------------------------------
     An element counts toward the span if applies ∈ {y, both} (both: sometimes
-    inside the domain); the keystone's own answer counts. Complete position:
-    ALL elements in the position count. Partial position: at least one
-    element counts. Returns six spans: strict, loose and local, each over
-    complete and partial positions. Where a gap lies between a both element
-    and the keystone, the strict span leaves it out and the loose span takes
-    it in. The local span runs from the leftmost to the rightmost counting
-    position and need not contain the keystone; its extended span is the
-    loose span. When the keystone's own answers put it outside the domain
-    (answered, and none counts), there is no strict or loose span (none)
-    and the local span alone gives the domain.
+    inside the domain). Complete position: ALL elements in the position
+    count. Partial position: at least one element counts.
+    Keystone-agnostic: the keystone is an ordinary position whose own answer
+    counts. The loose span runs from the leftmost to the rightmost counting
+    position; the strict span is its contiguous pieces (more than one where
+    a gap lies inside). Each over complete and partial positions. No span
+    when no position counts.
     """
-    return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, all_criteria_count)
+    return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
+                           "intonational")
 
 
 def format_result(result: Dict[str, object]) -> str:

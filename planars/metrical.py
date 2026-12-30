@@ -39,8 +39,14 @@ def derive_metrical_domains(
       penultimate_lengthening (criterion applies: is the element inside the
       stretch that ends in one lengthened penult?) and disyllabic_minimality
       (criterion counts_toward_minimum: does it count toward the two-syllable
-      minimum?), Chichewa, decided 2026-12-29. The root is inside every such
-      domain, so no local span is reported.
+      minimum?), Chichewa, decided 2026-12-29.
+
+    Both paths are keystone-inherent (keystone_relation in
+    diagnostic_classes.yaml): each reports the metrical domain the keystone
+    is in, so its spans contain the keystone by definition (Jeff,
+    2026-12-30). Other metrical domains are not reported; a test of whether
+    they partition the whole (hypothesis 3) would need them, and the
+    counting path's answers mark only one stretch.
 
     A tab with some but not all of the blocked-span criteria is an error: it
     is neither path.
@@ -73,14 +79,16 @@ def derive_metrical_domains(
     penultimate_lengthening with applies, disyllabic_minimality with
     counts_toward_minimum):
       An element counts toward the span when ALL of its tab's criteria are
-      in {y, both}; the keystone's own answers count. Complete: ALL elements
-      in the position count. Partial: at least one does. Returns four spans
-      (strict/loose × complete/partial). Where a gap lies between a both
-      element and the keystone, the strict span leaves it out and the loose
-      span takes it in (Chichewa penultimate lengthening: subject both,
-      strict 5–23, loose 3–23). When the keystone's own answers put it
-      outside the domain (answered, and none counts), there is no span
-      (none).
+      in {y, both}. Complete: ALL elements in the position count. Partial:
+      at least one does. Keystone-inherent, like the blocked-span path: the
+      domain reported is the metrical domain the keystone is in, so it
+      contains the keystone by definition. Returns four spans
+      (strict/loose × complete/partial), built outward from the keystone.
+      Where a gap lies between a both element and the keystone, the strict
+      span leaves it out and the loose span takes it in (Chichewa
+      penultimate lengthening: subject both, strict 5–23, loose 3–23). The
+      keystone answered n contradicts the definition: validate-coding
+      reports it as an error.
 
     Returns a dict with keystone_position, position_number_to_name,
     element_table, missing_data and path ("blocked" or "counting"). The
@@ -95,7 +103,8 @@ def derive_metrical_domains(
     criterion_cols = set(_data[3])
     blocked_here = criterion_cols & BLOCKED_CRITERIA
     if not blocked_here:
-        result = derive_positive(None, strict, _data, _REQUIRED_CRITERIA, all_criteria_count)
+        result = derive_positive(None, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
+                                 "metrical")
         result["path"] = "counting"
         return result
     if blocked_here != BLOCKED_CRITERIA:
@@ -165,8 +174,7 @@ def derive_metrical_domains(
 def format_result(result: Dict[str, object]) -> str:
     """Format a derive_metrical_domains result dict as a human-readable string."""
     if result.get("path") == "counting":
-        # The root is inside every counting-path domain: no local spans.
-        return format_positive(result, "metrical", local=False)
+        return format_positive(result, "metrical")
     p = result["position_number_to_name"]
     fmt = lambda span: fmt_span(span, p)
     lines = []

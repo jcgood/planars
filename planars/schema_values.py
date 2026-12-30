@@ -273,6 +273,30 @@ def required_criteria(class_name: str) -> frozenset:
     return frozenset(cls["required_criteria"] or [])
 
 
+# A class's keystone_relation (schemas/terms.yaml, "keystone-inherent test",
+# "keystone-agnostic test"). NEEDS_REVIEW: not yet decided; no spans are
+# derived from such a class's answers until it is.
+KEYSTONE_INHERENT = "inherent"
+KEYSTONE_AGNOSTIC = "agnostic"
+KEYSTONE_RELATION_NEEDS_REVIEW = "[NEEDS REVIEW]"
+KEYSTONE_RELATIONS = (KEYSTONE_INHERENT, KEYSTONE_AGNOSTIC, KEYSTONE_RELATION_NEEDS_REVIEW)
+
+
+def keystone_relation(class_name: str) -> str:
+    """The class's ``keystone_relation`` in diagnostic_classes.yaml: whether
+    its test is defined by reference to the keystone (``inherent``: strict and
+    loose spans built outward from it), without it (``agnostic``: spans read
+    from the domain's own positions), or not yet decided (``[NEEDS REVIEW]``).
+    Raises if the field is missing or holds anything else: there is no
+    default."""
+    cls = _class_entry(class_name)
+    value = cls.get("keystone_relation")
+    if value not in KEYSTONE_RELATIONS:
+        raise KeyError(f"diagnostic_classes.yaml class {class_name!r}: keystone_relation "
+                       f"must be one of {list(KEYSTONE_RELATIONS)}, got {value!r}")
+    return value
+
+
 PAIR_ROWS = "pair_rows"
 KEYED_ROWS = "keyed_rows"
 ROW_TYPES = (ELEMENT_ROWS, PAIR_ROWS, KEYED_ROWS)

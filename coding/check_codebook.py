@@ -295,7 +295,7 @@ def _check_chart_keys() -> List[str]:
     from planars.reports import (
         _BIUNIQ_VARIANTS, _CISC_SPANS, _NONINT_SPANS, _METRICAL_BLOCKED_SPANS,
         _SUBSPAN_CATS, _SUBSPAN_VARIANTS, _SIMPLE_SPANS, _NONPERM_SPANS, _FREEOC_SPANS,
-        _LOCAL_SPANS, _LOCAL_ANALYSES, _METRICAL_COUNTING_SPANS,
+        _METRICAL_COUNTING_SPANS,
     )
     from planars.io import load_filled_tsv
 
@@ -446,10 +446,8 @@ def _check_chart_keys() -> List[str]:
         ("play_language",         play_language.derive_play_language_domains, play_language._REQUIRED_CRITERIA),
         ("idiom",                 idiom.derive_idiom_domains,                 idiom._REQUIRED_CRITERIA),
     ]
-    local_keys = [k for k, _ in _LOCAL_SPANS]
     for name, derive_fn, req_criteria in simple_cases:
-        keys = simple_keys + (local_keys if name in _LOCAL_ANALYSES else [])
-        _check(name, derive_fn, keys,
+        _check(name, derive_fn, simple_keys,
                _make_minimal_tsv(list(req_criteria)),
                req_criteria)
 
@@ -633,6 +631,71 @@ def _check_no_diagnostics_tsv(root: Path = ROOT) -> List[str]:
         f"(git -C coded_data rm {p.parent.parent.name}/lang_setup/{p.name})"
         for p in sorted((root / "coded_data").glob("*/lang_setup/diagnostics_*.tsv"))
     ]
+
+
+def _check_keystone_relations(diag_classes: dict, root: Path = ROOT) -> List[str]:
+    """7g. Every class declares a keystone_relation (inherent, agnostic or
+    "[NEEDS REVIEW]"; schemas/terms.yaml), and the languages respect it:
+
+    - a language coding a class whose relation is "[NEEDS REVIEW]" gets no
+      spans from it (planars/reports.py), so that is an error until the
+      relation is decided (a class with no analysis yet, like phrasal_accent,
+      derives no spans either way and is left alone);
+    - in a keystone-agnostic class the keystone is an ordinary position, so
+      each of its element-row tabs that produces spans must have the keystone
+      active (answered, not na).
+    """
+    from planars.schema_values import (
+        KEYSTONE_AGNOSTIC, KEYSTONE_RELATION_NEEDS_REVIEW, keystone_relation, row_type,
+        ELEMENT_ROWS,
+    )
+    from planars.reports import _CLASS_HANDLERS, span_constructions
+    from coding.make_forms import resolve_keystone_active
+
+    errors: List[str] = []
+    relations = {}
+    for name in diag_classes:
+        try:
+            relations[name] = keystone_relation(name)
+        except KeyError as e:
+            errors.append(str(e).strip('"'))
+            continue
+        # An agnostic class's element tabs answer the root like any position,
+        # so its default must say so (the two fields agree, or this fails).
+        if (relations[name] == KEYSTONE_AGNOSTIC and name in _CLASS_HANDLERS
+                and diag_classes[name].get("keystone_active_default") is not True
+                and any(row_type(name, c) == ELEMENT_ROWS
+                        for c in (span_constructions(name) or ["general"]))):
+            errors.append(f"[{name}] keystone-agnostic, so keystone_active_default must be true "
+                          f"in diagnostic_classes.yaml (the root is an ordinary position)")
+    for yaml_path in sorted((root / "coded_data").glob("*/lang_setup/diagnostics_*.yaml")):
+        lang_id = yaml_path.parent.parent.name
+        data = _yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
+        for class_name, entry in (data.get("classes") or {}).items():
+            relation = relations.get(class_name)
+            # Only a class with an analysis (planars/reports.py's one list)
+            # would derive spans; phrasal_accent's span rule is deferred (#237).
+            if relation == KEYSTONE_RELATION_NEEDS_REVIEW and class_name in _CLASS_HANDLERS:
+                errors.append(
+                    f"[{lang_id}/{class_name}] keystone_relation is \"[NEEDS REVIEW]\" in "
+                    f"diagnostic_classes.yaml, so no spans are derived from this class: decide "
+                    f"whether its test is keystone-inherent or keystone-agnostic first")
+            if relation != KEYSTONE_AGNOSTIC:
+                continue
+            spans = span_constructions(class_name)
+            constructions = (entry or {}).get("constructions") or ["general"]
+            for construction in constructions:
+                if spans is not None and construction not in spans:
+                    continue
+                if row_type(class_name, construction) != ELEMENT_ROWS:
+                    continue
+                if resolve_keystone_active(lang_id, class_name, construction,
+                                           data_dir=yaml_path.parent) is not True:
+                    errors.append(
+                        f"[{lang_id}/{class_name}/{construction}] {class_name} is "
+                        f"keystone-agnostic, so the root is an ordinary position and must be "
+                        f"answered: set keystone_active: true in diagnostics_{lang_id}.yaml")
+    return errors
 
 
 def _report_keystone_active_unresolved(
@@ -880,6 +943,9 @@ def main(args: argparse.Namespace | None = None) -> None:
     7d. Every <placeholder> value is declared.
     7e. Every reads_from names a real class, tab and criteria.
     7f. Every prefill_by_label names a real criterion, value and label.
+    7g. Every class declares keystone_relation; no language codes a class whose
+        relation is "[NEEDS REVIEW]"; a keystone-agnostic class's span tabs
+        have the keystone active.
     8. keystone_active_default "[NEEDS REVIEW]" for active classes with no language override;
        8b, the classes with no active instance yet whose default is unresolved.
     9. Schema stubs: classes with no language coverage (ready-to-paste YAML entries).
@@ -926,6 +992,9 @@ def main(args: argparse.Namespace | None = None) -> None:
 
     print("7f. Checking every prefill_by_label names a real criterion, value and label ...")
     all_errors.extend(_check_prefill_by_label(diag_classes, codebook))
+
+    print("7g. Checking every class's keystone_relation, and the languages against it ...")
+    all_errors.extend(_check_keystone_relations(diag_classes))
 
     coverage = _collect_coverage()
     lang_ids = sorted({l for langs in coverage.values() for l in langs})

@@ -45,16 +45,17 @@ def derive_tonosegmental_domains(
     -------------------------------------------
     An element counts toward the span if target ∈ {y, both} OR trigger ∈
     {y, both}: the domain is the union of the melody's targets and its
-    trigger. The keystone's own answers count. Complete position: ALL
-    elements in the position count. Partial position: at least one element
-    counts. Returns six spans: strict, loose and local, each over complete
-    and partial positions. The local span runs from the leftmost to the
-    rightmost counting position and need not contain the keystone; its
-    extended span is the loose span. When the keystone's own answers put
-    it outside the domain (answered, and none counts), there is no strict
-    or loose span (none) and the local span alone gives the domain.
+    trigger. Complete position: ALL elements in the position count.
+    Partial position: at least one element counts.
+    Keystone-agnostic: the keystone is an ordinary position whose own
+    answers count. The loose span runs from the leftmost to the rightmost
+    counting position; the strict span is its contiguous pieces (more than
+    one where a gap lies inside). Each over complete and partial positions.
+    No span when no position counts. (A gap often lies between a trigger
+    and its targets.)
     """
-    return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, any_criterion_counts)
+    return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, any_criterion_counts,
+                           "tonosegmental")
 
 
 def format_result(result: Dict[str, object]) -> str:

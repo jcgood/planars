@@ -585,7 +585,7 @@ analyses:
           does the process apply to this element? y = always; both = sometimes
           (e.g. only with some neighbours); n = never; na = the process cannot
           reach this element at all. The domain need not contain the verb root
-          (local span).
+          (keystone-agnostic); the root itself is answered y, both or n, never na.
 
   # suprasegmental is retired as of issue #100. Constructions redistributed to:
   #   metrical (stress_domain) — uses accented/obligatory/independence (blocked-span)
@@ -606,7 +606,7 @@ analyses:
           Whether the tonal phonological process applies to this element.
           y = always within the domain of the tonal rule; both = sometimes (the
           Chichewa subject in tone doubling: in some sentences it is inside);
-          n = never. The domain need not contain the verb root (local span).
+          n = never. The domain need not contain the verb root (keystone-agnostic).
 
   - name: tonosegmental
     description: >

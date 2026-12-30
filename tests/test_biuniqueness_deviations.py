@@ -99,27 +99,29 @@ def result(tmp_path):
 def test_each_worked_row_lands_in_the_expected_domain(result):
     d = domains_by_key(result)
     expected = {
-        ("extended_exponence", "PROG", None): ((22, 31), (22, 31)),
-        ("allomorphy", "do", "v:frontedauxiliary"): ((3, 5), (3, 30)),
-        ("allomorphy", "sing", "v:verbstem"): ((12, 30), (12, 30)),
-        ("allomorphy", "will", "v:modal1"): ((5, 8), (5, 30)),
-        ("cumulative_exponence", "go", "v:verbstem"): ((30, 31), (30, 31)),
-        ("cumulative_exponence", "sing", "v:verbstem"): ((30, 31), (30, 31)),
-        ("cumulative_exponence", "will", "v:modal1"): ((8, 10), (8, 30)),
-        ("zero_morph", "cut", "v:verbstem"): ((30, 31), (30, 31)),
+        ("extended_exponence", "PROG", None): (22, 31),
+        ("allomorphy", "do", "v:frontedauxiliary"): (3, 5),
+        ("allomorphy", "sing", "v:verbstem"): (12, 30),
+        ("allomorphy", "will", "v:modal1"): (5, 8),
+        ("cumulative_exponence", "go", "v:verbstem"): (30, 31),
+        ("cumulative_exponence", "sing", "v:verbstem"): (30, 31),
+        ("cumulative_exponence", "will", "v:modal1"): (8, 10),
+        ("zero_morph", "cut", "v:verbstem"): (30, 31),
     }
     assert set(d) == set(expected)
-    for key, (local, extended) in expected.items():
-        assert d[key]["local_span"] == local, key
-        assert d[key]["extended_span"] == extended, key
+    for key, span in expected.items():
+        assert d[key]["deviation_span"] == span, key
+        assert "extended_span" not in d[key]
 
 
-def test_a_local_span_can_miss_the_keystone_but_the_extended_one_never_does(result):
-    """does is conditioned by the subject: v:frontedauxiliary..v:npsubj1."""
+def test_a_deviation_span_can_miss_the_keystone(result):
+    """does is conditioned by the subject: v:frontedauxiliary..v:npsubj1. The
+    extended span (to the keystone) is a comparison setting, not reported."""
+    from planars.spans import extend_to_keystone
     do = domains_by_key(result)[("allomorphy", "do", "v:frontedauxiliary")]
     keystone = result["keystone_position"]
-    assert not (do["local_span"][0] <= keystone <= do["local_span"][1])
-    assert do["extended_span"][0] <= keystone <= do["extended_span"][1]
+    assert not (do["deviation_span"][0] <= keystone <= do["deviation_span"][1])
+    assert extend_to_keystone(do["deviation_span"], keystone) == (3, 30)
 
 
 def test_one_morpheme_at_one_position_gets_one_domain_per_type(result):

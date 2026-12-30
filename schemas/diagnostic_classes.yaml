@@ -62,6 +62,16 @@
 #   known_constructions      non-exhaustive examples (construction_specific classes only)
 #   required_criteria        diagnostic criterion columns that must appear in diagnostics_{lang_id}.yaml for this class
 #   optional_criteria        diagnostic criterion columns that may appear but are not required
+#   keystone_relation        inherent | agnostic | "[NEEDS REVIEW]"  (required; no default)
+#                            Whether the class's test is defined by reference to the
+#                            keystone (schemas/terms.yaml, "keystone-inherent test",
+#                            "keystone-agnostic test"). Fixed by the class's definition,
+#                            never by one language's facts. inherent: strict and loose
+#                            spans are built outward from the keystone. agnostic: they
+#                            are read from the domain's own positions, and the keystone
+#                            is an ordinary position. "[NEEDS REVIEW]": not yet decided;
+#                            no spans are derived from the class's answers until it is.
+#                            Read only through planars.schema_values.keystone_relation().
 #   keystone_active_default  true | false | "[NEEDS REVIEW]"
 #                            Whether the keystone position (v:verbstem) is an active
 #                            participant in this analysis class by default. true = the
@@ -146,6 +156,7 @@ classes:
 
   - name: ciscategorial
     display_name: "Ciscategorial"
+    keystone_relation: inherent
     domain_type: morphosyntactic
     applicability: universal
     applicability_conditions: >
@@ -170,6 +181,7 @@ classes:
 
   - name: subspanrepetition
     display_name: "Subspan Repetition"
+    keystone_relation: inherent
     domain_type: morphosyntactic  # maximal (widescope) domain; per ch. 01 the minimal
     # (narrowscope/fillable) domain is classified as indeterminate in the book's taxonomy
     # because it is ambiguous between ellipsis (phonological) and gapping (morphosyntactic).
@@ -232,6 +244,7 @@ classes:
 
   - name: noninterruption
     display_name: "Noninterruption"
+    keystone_relation: inherent
     domain_type: morphosyntactic
     applicability: universal
     applicability_conditions: >
@@ -250,6 +263,7 @@ classes:
 
   - name: nonpermutability
     display_name: "Nonpermutability"
+    keystone_relation: inherent
     domain_type: morphosyntactic
     applicability: universal
     applicability_conditions: >
@@ -315,6 +329,7 @@ classes:
 
   - name: coreference
     display_name: "Coreference"
+    keystone_relation: inherent
     domain_type: morphosyntactic
     applicability: conditional
     applicability_conditions: >
@@ -399,6 +414,7 @@ classes:
 
   - name: free_occurrence
     display_name: "Free Occurrence"
+    keystone_relation: inherent
     domain_type: indeterminate
     applicability: universal
     applicability_conditions: >
@@ -450,6 +466,7 @@ classes:
 
   - name: proform
     display_name: "Proform"
+    keystone_relation: inherent
     domain_type: morphosyntactic
     applicability: conditional
     applicability_conditions: >
@@ -470,6 +487,8 @@ classes:
 
   - name: idiom
     display_name: "Idiom"
+    keystone_relation: "[NEEDS REVIEW]"  # inherent if an idiom must contain the
+      # root; agnostic if any fixed stretch counts (Jeff, 2026-12-30: decide when needed)
     domain_type: morphosyntactic
     applicability: conditional
     applicability_conditions: >
@@ -491,6 +510,7 @@ classes:
 
   - name: biuniqueness_deviations
     display_name: "Biuniqueness deviations"
+    keystone_relation: agnostic
     domain_type: indeterminate
     applicability: conditional
     applicability_conditions: >
@@ -567,7 +587,7 @@ classes:
       # Coded by the elements tab's syncretism criterion (2026-12-29;
       # homophony is not syncretism, and is coded as separate elements in the
       # planar). Planned: a domain per syncretic form, its positions just
-      # its own (local span that position; extended span to the keystone), as
+      # its own (deviation span that position), as
       # evidence the slot is inside a word domain; a per-slot measure
       # (meanings over forms); and syncretism across positions, by morpheme
       # matching (rule in the syncretism criterion). Nothing computes either yet: the span rule
@@ -602,15 +622,15 @@ classes:
       A domain is one morpheme at one position for one deviation type (for
       extended_exponence, one morpheme across all the positions of its pieces). Its
       positions are that position plus every conditioned_by position of its forms
-      of that type. Two spans per domain: the local span, leftmost to rightmost of
-      those positions, which contains the keystone only if it falls inside; and the
-      extended span, the same positions extended to include the keystone,
-      so it can be compared with every other class. No strict/loose or
-      partial/complete variants.
+      of that type. One span per domain, the deviation span: leftmost to rightmost
+      of those positions, which contains the keystone only if it falls inside
+      (keystone-agnostic). The positions between were never asked about, so there
+      are no strict/loose or partial/complete variants.
     keystone_active_default: false
 
   - name: repair
     display_name: "Repair"
+    keystone_relation: "[NEEDS REVIEW]"  # decide when a language codes it (Jeff, 2026-12-30)
     domain_type: phonological
     applicability: conditional
     applicability_conditions: >
@@ -630,6 +650,9 @@ classes:
 
   - name: metrical
     display_name: "Metrical"
+    keystone_relation: inherent  # both paths report the metrical domain the keystone
+      # is in (Jeff, 2026-12-30). Limit: a partition test (hypothesis 3) would need
+      # the other metrical domains, which the counting path's answers do not give.
     domain_type: phonological
     domain_subtype: prosodic
     applicability: conditional
@@ -672,14 +695,16 @@ classes:
       penultimate_lengthening with applies, disyllabic_minimality with
       counts_toward_minimum):
         An element counts toward the span when ALL of its tab's criteria are
-        in {y, both}; the keystone's own answers count. Complete: ALL elements
-        in the position count. Partial: at least one does. Returns four spans
-        (strict/loose × complete/partial). Where a gap lies between a both
-        element and the keystone, the strict span leaves it out and the loose
-        span takes it in (Chichewa penultimate lengthening: subject both,
-        strict 5–23, loose 3–23). When the keystone's own answers put it
-        outside the domain (answered, and none counts), there is no span
-        (none).
+        in {y, both}. Complete: ALL elements in the position count. Partial:
+        at least one does. Keystone-inherent, like the blocked-span path: the
+        domain reported is the metrical domain the keystone is in, so it
+        contains the keystone by definition. Returns four spans
+        (strict/loose × complete/partial), built outward from the keystone.
+        Where a gap lies between a both element and the keystone, the strict
+        span leaves it out and the loose span takes it in (Chichewa
+        penultimate lengthening: subject both, strict 5–23, loose 3–23). The
+        keystone answered n contradicts the definition: validate-coding
+        reports it as an error.
     keystone_active_default: true  # The verbstem has real stress/accent properties
       # (accented, obligatory, independence) that participate in the blocked-span
       # boundary computation. Keystone rows must be annotated with real values.
@@ -690,6 +715,7 @@ classes:
 
   - name: phrasal_accent
     display_name: "Phrasal (Pitch) Accent Grouping"
+    keystone_relation: "[NEEDS REVIEW]"  # its span rule is deferred (#237)
     domain_type: phonological
     applicability: conditional
     applicability_conditions: >
@@ -756,6 +782,7 @@ classes:
 
   - name: segmental
     display_name: "Segmental"
+    keystone_relation: agnostic
     domain_type: phonological
     domain_subtype: segmental
     applicability: conditional
@@ -818,18 +845,17 @@ classes:
           element). n or na at any criterion breaks the chain.
 
         both counts toward the span in all cases: it indicates variable application
-        of the process. Where a gap lies between a both element and the keystone,
-        the strict span leaves it out and the loose span takes it in.
+        of the process.
 
         Complete: ALL elements in the position count toward the span.
         Partial: at least one element counts toward the span.
-        The keystone's own answers count.
-        Returns six spans: strict, loose and local, each over complete and
-        partial positions. The local span runs from the leftmost to the
-        rightmost counting position and need not contain the keystone; its
-        extended span is the loose span. When the keystone's own answers put
-        it outside the domain (answered, and none counts), there is no strict
-        or loose span (none) and the local span alone gives the domain.
+        Keystone-agnostic: the keystone is an ordinary position, and its own
+        answers count like any other's (Chichewa hiatus resolution, root
+        answered n: 6–8). Spans are read from the counting positions alone:
+        the loose span runs from the leftmost to the rightmost, and the strict
+        span is its contiguous pieces, more than one where a gap (a position
+        that does not count) lies inside. Each over complete and partial
+        positions. No span when no position counts.
     keystone_active_default: true  # Adam confirmed 2026-04-17: the verbstem's
                                    # segmental properties are real data, and no
                                    # segmental criterion is self-referential on
@@ -837,6 +863,7 @@ classes:
 
   - name: tonal
     display_name: "Tonal"
+    keystone_relation: agnostic
     domain_type: phonological
     domain_subtype: tonal
     applicability: conditional
@@ -857,20 +884,19 @@ classes:
     optional_criteria: []
     span_rule: >
       An element counts toward the span if applies ∈ {y, both} (both: sometimes
-      inside the domain); the keystone's own answer counts. Complete position:
-      ALL elements in the position count. Partial position: at least one
-      element counts. Returns six spans: strict, loose and local, each over
-      complete and partial positions. Where a gap lies between a both element
-      and the keystone, the strict span leaves it out and the loose span takes
-      it in. The local span runs from the leftmost to the rightmost counting
-      position and need not contain the keystone; its extended span is the
-      loose span. When the keystone's own answers put it outside the domain
-      (answered, and none counts), there is no strict or loose span (none)
-      and the local span alone gives the domain.
-    keystone_active_default: "[NEEDS REVIEW]"
+      inside the domain). Complete position: ALL elements in the position
+      count. Partial position: at least one element counts.
+      Keystone-agnostic: the keystone is an ordinary position whose own answer
+      counts. The loose span runs from the leftmost to the rightmost counting
+      position; the strict span is its contiguous pieces (more than one where
+      a gap lies inside). Each over complete and partial positions. No span
+      when no position counts.
+    keystone_active_default: true  # keystone-agnostic: the root is an ordinary
+      # position and is answered (Jeff, 2026-12-30)
 
   - name: tonosegmental
     display_name: "Tonosegmental"
+    keystone_relation: agnostic
     domain_type: phonological
     domain_subtype: tonal
     applicability: conditional
@@ -894,18 +920,19 @@ classes:
     span_rule: >
       An element counts toward the span if target ∈ {y, both} OR trigger ∈
       {y, both}: the domain is the union of the melody's targets and its
-      trigger. The keystone's own answers count. Complete position: ALL
-      elements in the position count. Partial position: at least one element
-      counts. Returns six spans: strict, loose and local, each over complete
-      and partial positions. The local span runs from the leftmost to the
-      rightmost counting position and need not contain the keystone; its
-      extended span is the loose span. When the keystone's own answers put
-      it outside the domain (answered, and none counts), there is no strict
-      or loose span (none) and the local span alone gives the domain.
-    keystone_active_default: "[NEEDS REVIEW]"
+      trigger. Complete position: ALL elements in the position count.
+      Partial position: at least one element counts.
+      Keystone-agnostic: the keystone is an ordinary position whose own
+      answers count. The loose span runs from the leftmost to the rightmost
+      counting position; the strict span is its contiguous pieces (more than
+      one where a gap lies inside). Each over complete and partial positions.
+      No span when no position counts.
+    keystone_active_default: true  # keystone-agnostic: the root is an ordinary
+      # position and is answered (Jeff, 2026-12-30)
 
   - name: intonational
     display_name: "Intonational"
+    keystone_relation: agnostic
     domain_type: phonological
     domain_subtype: prosodic
     applicability: conditional
@@ -921,20 +948,19 @@ classes:
     optional_criteria: []
     span_rule: >
       An element counts toward the span if applies ∈ {y, both} (both: sometimes
-      inside the domain); the keystone's own answer counts. Complete position:
-      ALL elements in the position count. Partial position: at least one
-      element counts. Returns six spans: strict, loose and local, each over
-      complete and partial positions. Where a gap lies between a both element
-      and the keystone, the strict span leaves it out and the loose span takes
-      it in. The local span runs from the leftmost to the rightmost counting
-      position and need not contain the keystone; its extended span is the
-      loose span. When the keystone's own answers put it outside the domain
-      (answered, and none counts), there is no strict or loose span (none)
-      and the local span alone gives the domain.
-    keystone_active_default: "[NEEDS REVIEW]"
+      inside the domain). Complete position: ALL elements in the position
+      count. Partial position: at least one element counts.
+      Keystone-agnostic: the keystone is an ordinary position whose own answer
+      counts. The loose span runs from the leftmost to the rightmost counting
+      position; the strict span is its contiguous pieces (more than one where
+      a gap lies inside). Each over complete and partial positions. No span
+      when no position counts.
+    keystone_active_default: true  # keystone-agnostic: the root is an ordinary
+      # position and is answered (Jeff, 2026-12-30)
 
   - name: pausing
     display_name: "Pausing"
+    keystone_relation: "[NEEDS REVIEW]"  # decide when a language codes it (Jeff, 2026-12-30)
     domain_type: phonological
     domain_subtype: prosodic
     applicability: conditional
@@ -954,6 +980,7 @@ classes:
 
   - name: play_language
     display_name: "Play Language"
+    keystone_relation: "[NEEDS REVIEW]"  # decide when a language codes it (Jeff, 2026-12-30)
     domain_type: phonological
     applicability: conditional
     applicability_conditions: >

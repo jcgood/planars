@@ -36,11 +36,11 @@ rules cannot place is an error, never a silent default.
 A domain is one morpheme at one position for one deviation type (for
 extended_exponence, one morpheme across all the positions of its pieces). Its
 positions are that position plus every conditioned_by position of its forms
-of that type. Two spans per domain: the local span, leftmost to rightmost of
-those positions, which contains the keystone only if it falls inside; and the
-extended span, the same positions extended to include the keystone,
-so it can be compared with every other class. No strict/loose or
-partial/complete variants.
+of that type. One span per domain, the deviation span: leftmost to rightmost
+of those positions, which contains the keystone only if it falls inside
+(keystone-agnostic). The positions between were never asked about, so there
+are no strict/loose or partial/complete variants. No extended span is
+reported (planars.spans.extend_to_keystone is a comparison setting).
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ import yaml
 
 from planars.coreference import _load_planar_for_coreference
 from planars.position_cells import as_names
-from planars.spans import fmt_span, loose_span
+from planars.spans import fmt_span
 
 CLASS_NAME = "biuniqueness_deviations"
 
@@ -160,7 +160,7 @@ def derive_biuniqueness_deviations_domains(
     form_table (morphs rows with a derived `deviation_type` column),
     missing_data, and domains: a list of dicts with morpheme, position_name
     (None for extended_exponence, which spans all its pieces), type,
-    positions, local_span and extended_span.
+    positions and deviation_span.
     """
     if _data is not None:
         morphemes, morphs, keystone_pos, pos_to_name = _data
@@ -243,8 +243,7 @@ def derive_biuniqueness_deviations_domains(
             "position_name": pos_name,
             "type": dtype,
             "positions": sorted(positions),
-            "local_span": (min(positions), max(positions)),
-            "extended_span": loose_span(positions - {keystone_pos}, keystone_pos),
+            "deviation_span": (min(positions), max(positions)),
         })
 
     return {
@@ -274,8 +273,7 @@ def format_result(result: Dict[str, object]) -> str:
             lines += ["", f"== {current} =="]
         where = d["position_name"] or "(all its pieces)"
         lines.append(f"{d['morpheme']} at {where}:")
-        lines.append(f"  local span:    {fmt_span(d['local_span'], p)}")
-        lines.append(f"  extended span: {fmt_span(d['extended_span'], p)}")
+        lines.append(f"  deviation span: {fmt_span(d['deviation_span'], p)}")
     if not result["domains"]:
         lines += ["", "No biuniqueness deviations found."]
     return "\n".join(lines)

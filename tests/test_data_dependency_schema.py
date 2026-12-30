@@ -66,6 +66,7 @@ def test_facts_have_expected_ids():
         "decision_record",
         "change_record",
         "result_stamp",
+        "keystone_relation_and_keystone_active",
     }
 
 

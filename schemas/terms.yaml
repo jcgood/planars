@@ -44,10 +44,31 @@ terms:
   - term: keystone
     definition: >
       The semantic head of the planar structure — in a verbal planar structure, the
-      verb root. Identified by Position_Name == "v:verbstem". Every planar structure
-      has exactly one keystone position. Strict, loose and extended spans
-      contain it by definition, but it is never itself one of the positions
-      tested against a span rule.
+      verb root, identified by Position_Name == "v:verbstem" (the only planar type
+      so far; a nominal planar's keystone will be its noun root). Every planar
+      structure has exactly one keystone position. In a keystone-inherent class,
+      the strict and loose spans are built outward from it and contain it by
+      definition, and it is never itself one of the positions tested against the
+      span rule. In a keystone-agnostic class it is an ordinary position.
+
+  - term: keystone-inherent test
+    definition: >
+      A test defined by reference to the keystone: what combines with it, what
+      must accompany it, how far a property reaches from it (ciscategorial,
+      free occurrence, nonpermutability, metrical). Its domain contains the
+      keystone by definition, and its strict and loose spans are built outward
+      from it. Declared per class (keystone_relation in
+      schemas/diagnostic_classes.yaml), from the class's definition, never from
+      one language's facts or from how a language's analysis phrases a process.
+
+  - term: keystone-agnostic test
+    definition: >
+      A test defined without reference to the keystone: where a process applies
+      (hiatus resolution applies at a vowel–vowel juncture wherever one falls).
+      Its domain is read from its own positions, and contains the keystone only
+      when the answers put it there; the keystone is an ordinary position.
+      Declared per class, like keystone-inherent. Toolkit extension
+      (2026-12-30): the book's diagnostics are all reckoned from the verbal core.
 
   - term: partial position
     definition: >
@@ -63,28 +84,31 @@ terms:
   - term: span
     definition: >
       The general word: the stretch of planar positions a domain covers, written
-      as its leftmost and rightmost positions (e.g. 6–8). Strict, loose, local and
-      extended spans are kinds of span, differing in how the stretch is read and
-      whether it must contain the keystone.
+      as its leftmost and rightmost positions (e.g. 6–8). Strict, loose and
+      deviation spans are kinds of span. Three choices that are independent of
+      each other decide one: complete or partial positions, strict or loose
+      (whether a gap ends it), and, where a language declares contexts, the
+      context's minimal or maximal span.
 
-  - term: local span
+  - term: deviation span
     definition: >
-      A span read from the domain's own positions alone: leftmost to rightmost.
-      It does not need the keystone, and contains it only when the facts put it
-      there (Chichewa hiatus resolution: 6–8, keystone at 10). Used for domains
-      that need not include the keystone: biuniqueness deviations, and the
-      classes read by positive evidence (segmental, tonal, tonosegmental,
-      intonational), where it is taken over complete and over partial
-      positions like their strict and loose spans. Called the "raw span"
-      until 2026-12-29.
+      A biuniqueness deviation domain's span: from the leftmost to the rightmost
+      of a morpheme's position and the positions its forms of that deviation type
+      depend on (for extended exponence, all its pieces' positions). The
+      positions between were never asked about, so it has no strict or loose
+      reading. Keystone-agnostic: it contains the keystone only if the keystone
+      falls inside. Called the "local span" until 2026-12-30, the "raw span"
+      before that.
 
   - term: extended span
     definition: >
-      A local span extended to include the keystone (hiatus resolution: 6–10),
-      so it can be compared with spans that contain the keystone by definition.
-      For the classes read by positive evidence it is their loose span over
-      the same positions, so it is not reported a second time. Called the
-      "anchored span" until 2026-12-29.
+      A span stretched to include the keystone (Chichewa hiatus resolution,
+      6–8, becomes 6–10). Not a result: stretching is mechanical and follows
+      from the definition, so no class reports it. An analysis that compares a
+      keystone-agnostic span with spans that contain the keystone by definition
+      may switch it on (planars.spans.extend_to_keystone), and records that it
+      did. In a keystone-inherent class it is the loose span by definition.
+      Called the "anchored span" until 2026-12-29.
 
   - term: context
     definition: >
@@ -95,20 +119,31 @@ terms:
       class read by positive evidence, each context gives a minimal span
       (outward from the keystone over its obligatory positions, up to the
       first that does not count) and a maximal span (the same over its
-      possible positions). Toolkit extension (2026-12-29).
+      possible positions). Toolkit extension (2026-12-29). How a context's
+      spans are read in a keystone-agnostic class is still open (Jeff,
+      2026-12-30): for now they are read outward from the keystone, as above,
+      and only for a tab whose keystone counts.
+
+  - term: gap
+    definition: >
+      A position inside a span's stretch that does not count toward it. Strict
+      and loose spans differ only in how they treat gaps.
 
   - term: strict span
     definition: >
-      The contiguous range of in-span positions containing the keystone, built
-      outward from it, so it contains the keystone by definition.
-      Expansion stops at the first gap (a position outside the span) on either side.
-      Analogous to a minimal domain derived by positive evidence only.
+      A span that a gap ends. In a keystone-inherent class: the contiguous range
+      of in-span positions containing the keystone, built outward from it, so it
+      contains the keystone by definition; expansion stops at the first gap on
+      either side. In a keystone-agnostic class: the contiguous pieces of the
+      in-span positions, more than one where a gap lies inside (vowel harmony
+      skipping a neutral vowel).
 
   - term: loose span
     definition: >
-      The range from the farthest in-span position on the left to the farthest
-      on the right of the keystone, regardless of intervening gaps. Always >= the
-      strict span. Analogous to a maximal domain.
+      A span that bridges gaps. In a keystone-inherent class: the range from the
+      farthest in-span position on the left of the keystone to the farthest on
+      its right. In a keystone-agnostic class: the range from the leftmost
+      in-span position to the rightmost. Always covers the strict span.
 
   - term: ciscategorial
     definition: >
@@ -273,19 +308,15 @@ chart_labels:
         dependent-on-left/right list that includes the keystone.
 
   biuniqueness_deviations:
-    # Not a fixed label set: one pair of rows per domain found, labelled
-    # "biuniq {type} {morpheme}@{position} local|extended" (position omitted for
+    # Not a fixed label set: one row per domain found, labelled
+    # "biuniq {type} {morpheme}@{position} deviation" (position omitted for
     # extended_exponence, whose domain spans all its pieces).
-    - label: "biuniq {type} {morpheme}@{position} local"
+    - label: "biuniq {type} {morpheme}@{position} deviation"
       meaning: >
-        A biuniqueness deviation domain's local span: from the morpheme's position to
-        the farthest position that conditions its forms of that type. Contains the
+        A biuniqueness deviation domain's deviation span: from the morpheme's position
+        to the farthest position that conditions its forms of that type. Contains the
         keystone only if the keystone falls inside it. {type} is extended_exponence,
         allomorphy, cumulative_exponence or zero_morph.
-    - label: "biuniq {type} {morpheme}@{position} extended"
-      meaning: >
-        The same domain's extended span: extended to include the keystone, so it can
-        be compared with every other class's spans, which contain the keystone.
 
   repair:
     - label: "repair strict complete"
@@ -298,22 +329,24 @@ chart_labels:
       meaning: Loose span over partial positions where at least one element is within the repair domain.
 
   segmental:
+    # Keystone-agnostic, like tonal, tonosegmental and intonational (the same
+    # labels follow each class's name): spans need not contain the keystone, and
+    # a span is absent when no position counts.
     - label: "seg strict complete"
-      meaning: Strict span over complete positions where the segmental phonological process applies to all elements.
+      meaning: >
+        Strict span over complete positions where the segmental process applies to all
+        elements: a contiguous stretch with no gap. Where a gap lies inside, one row per
+        piece, labelled "seg strict complete piece 1", "piece 2", ... from the left.
     - label: "seg loose complete"
-      meaning: Loose span over complete positions where the segmental process applies to all elements.
+      meaning: >
+        Loose span over complete positions: leftmost to rightmost position where the
+        process applies to every element, gaps bridged.
     - label: "seg strict partial"
-      meaning: Strict span over partial positions where the segmental process applies to at least one element.
+      meaning: >
+        Strict span over partial positions (the process applies to at least one element);
+        pieces as for "seg strict complete".
     - label: "seg loose partial"
       meaning: Loose span over partial positions where the segmental process applies to at least one element.
-    - label: "seg local complete"
-      meaning: >
-        Local span over complete positions: leftmost to rightmost position where the
-        process applies to every element; need not contain the keystone. Absent when no
-        position is complete. The same pair ("local complete", "local partial") follows
-        the class name for tonal, tonosegmental and intonational.
-    - label: "seg local partial"
-      meaning: Local span over partial positions (the process applies to at least one element).
 
   pausing:
     - label: "pause strict complete"
@@ -377,18 +410,12 @@ span_label_map:
     strict_partial_span:  "strict partial"
     loose_partial_span:   "loose partial"
 
-  # Classes read by positive evidence whose domains need not contain the
-  # keystone (planars/positive_evidence.py): their rows add these two local
-  # spans to the four above. A local span with no counting position has no row.
-  local_variants:
-    local_complete_span: "local complete"
-    local_partial_span:  "local partial"
-
-  local_analyses:
-    - segmental
-    - tonal
-    - tonosegmental
-    - intonational
+  # Which classes are keystone-agnostic is keystone_relation in
+  # diagnostic_classes.yaml, not a list here. In an agnostic class a strict
+  # span with a gap inside gives one row per piece: label "... piece N",
+  # key "{key}_piece{N}" (planars/reports.py); a span with no counting
+  # position has no row.
+  strict_piece_suffix: piece
 
   # Classes whose tabs also get a minimal and a maximal span per context the
   # language declares (planars/contexts.py; metrical on its counting path
@@ -425,14 +452,13 @@ span_label_map:
     pausing:         pause
     play_language:   play
 
-  # One pair of rows per domain (see chart_labels above): the label is
+  # One row per domain (see chart_labels above): the label is
   # "{prefix} {type} {morpheme}@{position} {variant}", with variant taken from
   # the result-dict span key.
   biuniqueness_deviations:
     prefix: biuniq
     variants:
-      local_span:    local
-      extended_span: extended
+      deviation_span: deviation
 
   ciscategorial:
     strict_complete_span: "cisc strict complete"
@@ -509,8 +535,28 @@ retired_terms:
       - docs/data-layer-implementation-plan.md
       - NonCollaborative/docs/PLANARSVIZ_LIBRARY_PROGRESS.md
       - notebooks/archive/
+  - pattern: "local span"
+    replaced_by: >
+      "deviation span" (biuniqueness deviations) or "loose span" (a
+      keystone-agnostic class read by positive evidence)
+    retired: 2026-12-30
+    why: &local_rename >
+      Once keystone-agnostic classes have strict and loose spans of their own,
+      "local" no longer says what sets a span apart (Jeff, 2026-12-30). In
+      biuniqueness the span covers positions that were never asked about, so it
+      gets its own name; in the agnostic classes read by positive evidence it is
+      the loose span.
+    kept_in: &local_rename_kept
+      - schemas/terms.yaml
+      - schemas/archive/
+      - schemas/changes.tsv
+  - pattern: "local_span"
+    replaced_by: "deviation_span, or loose_complete_span / loose_partial_span"
+    retired: 2026-12-30
+    why: *local_rename
+    kept_in: *local_rename_kept
   - pattern: "raw span"
-    replaced_by: "local span"
+    replaced_by: "deviation span (local span 2026-12-29 to 2026-12-30)"
     retired: 2026-12-29
     why: &span_rename >
       "Raw" said nothing about what set the span apart (it need not contain the
@@ -522,7 +568,7 @@ retired_terms:
       - schemas/archive/
       - schemas/changes.tsv
   - pattern: "raw_span"
-    replaced_by: "local_span"
+    replaced_by: "deviation_span"
     retired: 2026-12-29
     why: *span_rename
     kept_in: *span_rename_kept

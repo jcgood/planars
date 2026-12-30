@@ -168,7 +168,7 @@ classes:
     collection_required: "n"
 
   - name: biuniqueness_deviations
-    span_rule_hash: "5dc8ad80"
+    span_rule_hash: "39414ee3"
     criterion_set_status: "[PROVISIONAL]"  # Designed 2026-10-11 (#254) and not yet
       # run on real annotation; columns may change once Adam fills the morphs tab.
     status: "[AUTO-DERIVED]"  # Span definition and deviation-type rules designed with
@@ -225,7 +225,7 @@ classes:
   # ---------------------------------------------------------------------------
 
   - name: metrical
-    span_rule_hash: "b88bfb89"
+    span_rule_hash: "11862eab"
     criterion_set_status: "[PROVISIONAL]"  # left-interaction and right-interaction are
       # [NEEDS REVIEW] — their role in the blocked-span rule is unresolved
       # (issue #17). May be removed, renamed, or replaced depending on resolution of
@@ -267,26 +267,26 @@ classes:
 
 
   - name: segmental
-    span_rule_hash: "2b5444c5"
+    span_rule_hash: "834767fd"
     # Formal abstract type in ch. 17 database schema.
     status: "[AUTO-DERIVED: likely stable — confirmed across 10+ language chapters; formal
       abstract type in ch. 17; coordinator sign-off needed to remove AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonal
-    span_rule_hash: "9d1c165e"
+    span_rule_hash: "249679ac"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonosegmental
-    span_rule_hash: "2e0acfbe"
+    span_rule_hash: "80b3f003"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: intonational
-    span_rule_hash: "9d1c165e"
+    span_rule_hash: "249679ac"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"

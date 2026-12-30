@@ -708,7 +708,37 @@ def validate_annotation_rows(
 
         records.append(record)
 
+    issues.extend(_keystone_outside_inherent_domain(records, param_cols, col_index,
+                                                    tab_name, class_name))
     return records, issues
+
+
+def _keystone_outside_inherent_domain(records: List[Dict], param_cols: List[str],
+                                      col_index: Dict[str, int], tab_name: str,
+                                      class_name: Optional[str]) -> List[ValidationIssue]:
+    """Metrical's counting path is keystone-inherent: it reports the metrical
+    domain the root is in (schemas/diagnostic_classes.yaml), so a root
+    answered n there contradicts the definition. One error per such answer.
+    The blocked-span path's criteria (accented, obligatory, independence)
+    are not about whether the root is inside, so they are left alone."""
+    from planars.metrical import BLOCKED_CRITERIA
+    if class_name != "metrical" or set(param_cols) & BLOCKED_CRITERIA:
+        return []
+    issues = []
+    for row_num, record in enumerate(records, start=2):
+        if record.get("Position_Name", "").strip().lower() != _KEYSTONE_NAME:
+            continue
+        label = record.get("Element", "?")
+        for param in param_cols:
+            if record.get(param) == "n":
+                issues.append(_invalid(
+                    f"{tab_name} row {row_num} '{label}'", row_num, label, param, "n",
+                    "the root can't be outside: this tab is the metrical domain the root is in",
+                    (row_num - 1, col_index[param]),
+                    f"'n' in '{param}' on the root, but this tab reports the metrical domain "
+                    f"the root is in, so the root cannot be outside it. Check the answer, or "
+                    f"whether this stretch belongs in a different tab"))
+    return issues
 
 
 def annotation_status(
