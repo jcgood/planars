@@ -357,8 +357,18 @@ analyses:
           never stored: the meanings its elements cover (an na element counts
           as one) over its number of forms. A syncretic form is also a
           deviation domain of its own position: though bound to one slot, it is
-          evidence that the slot is inside a word domain. The planar's element
-          tags are mnemonic only and are never read for this. Homophony is not
+          evidence that the slot is inside a word domain. Across positions,
+          nothing is annotated: an element (form and tag, matched as a whole
+          string) found in two positions is syncretic across them when some
+          other element is found in only one of the two, which shows the
+          paradigm distinguishes them (Chichewa subject and object markers: 11
+          of the subject marker's 12 elements, e.g. li-[5], are shared; a-,
+          wa- and dzi- are not). This works because a form has one tag in
+          every position. Limit: an element in one position only may be a
+          value the other lacks (object reflexive dzi-) rather than a
+          different form for the same value (a- vs wa- for classes 2 and 6);
+          string matching counts both as evidence (Jeff, 2026-12-29). Tags
+          are compared only as strings, never read for meaning. Homophony is not
           syncretism: different morphemes sharing a form are separate
           elements in the planar, each with its own tag (Chichewa agreement
           ku-[2ndOBJ/15/17] and tense-aspect ku-[PROG]), and are never compared
