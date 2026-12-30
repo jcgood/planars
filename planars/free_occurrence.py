@@ -65,7 +65,7 @@ def derive_free_occurrence_spans(
 
     dependent-on-left/right list one or more position numbers separated by
     commas (e.g. 8, 12, 30), meaning any one of them is enough for the element
-    to surface (#318; commas since 2026-12-29, planars/position_cells.py).
+    to surface (#318; commas since 2026-12-29).
 
     Maximal free occurrence span = leftmost to rightmost free-occurrence-internal
     position.
@@ -83,8 +83,9 @@ def derive_free_occurrence_spans(
     dependent-on-right) apply only to bound elements (free=n); free elements (free=y)
     receive na in all annotation columns.
 
-    A dependent-on cell that is not positions (e.g. 3,4) raises with strict;
-    otherwise it is treated as unannotated and listed in missing_data.
+    A dependent-on cell that is not positions (e.g. 3|4, refused for the comma
+    form; parsing is planars/position_cells.py) raises with strict; otherwise
+    it is treated as unannotated and listed in missing_data.
 
     Args:
         tsv_path: Path to the filled free_occurrence TSV.
