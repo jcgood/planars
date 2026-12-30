@@ -168,14 +168,14 @@ def derive_nonpermutability_domains(
     -------------------------------------------
     Three span types (all strict — non-permutability domains are inherently
     contiguous). Whether a position counts toward the span is decided per-position
-    w.r.t. the keystone anchor.
+    w.r.t. the keystone.
 
     STRICT NON-PERMUTABLE SPAN (structurally derived; no annotation required):
       A position counts toward the span iff:
         (1) It is a Slot (Zones are always excluded).
         (2) All elements at that position appear in only one position in the planar
             (multi-slot elements have structurally variable order, so they cannot
-            anchor a strictly fixed chain).
+            be part of a strictly fixed chain).
       The span is the largest contiguous chain of positions that count toward the
       span, from the keystone outward; the first gap or position outside the span
       halts expansion.

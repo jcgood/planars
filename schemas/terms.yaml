@@ -45,8 +45,9 @@ terms:
     definition: >
       The semantic head of the planar structure — in a verbal planar structure, the
       verb root. Identified by Position_Name == "v:verbstem". Every planar structure
-      has exactly one keystone position. It anchors all span computations but is
-      never itself one of the positions tested against a span rule.
+      has exactly one keystone position. Strict, loose and extended spans
+      contain it by definition, but it is never itself one of the positions
+      tested against a span rule.
 
   - term: partial position
     definition: >
@@ -59,9 +60,31 @@ terms:
       A position in which ALL elements satisfy the span rule for a given
       analysis. Complete positions define a more conservative span.
 
+  - term: span
+    definition: >
+      The general word: the stretch of planar positions a domain covers, written
+      as its leftmost and rightmost positions (e.g. 6–8). Strict, loose, local and
+      extended spans are kinds of span, differing in how the stretch is read and
+      whether it must contain the keystone.
+
+  - term: local span
+    definition: >
+      A span read from the domain's own positions alone: leftmost to rightmost.
+      It does not need the keystone, and contains it only when the facts put it
+      there (Chichewa hiatus resolution: 6–8, keystone at 10). Used for domains
+      that need not include the keystone (biuniqueness deviations). Called the
+      "raw span" until 2026-12-29.
+
+  - term: extended span
+    definition: >
+      A local span extended to include the keystone (hiatus resolution: 6–10),
+      so it can be compared with spans that contain the keystone by definition.
+      Called the "anchored span" until 2026-12-29.
+
   - term: strict span
     definition: >
-      The contiguous range of in-span positions anchored at the keystone.
+      The contiguous range of in-span positions containing the keystone, built
+      outward from it, so it contains the keystone by definition.
       Expansion stops at the first gap (a position outside the span) on either side.
       Analogous to a minimal domain derived by positive evidence only.
 
@@ -227,18 +250,18 @@ chart_labels:
 
   biuniqueness_deviations:
     # Not a fixed label set: one pair of rows per domain found, labelled
-    # "biuniq {type} {morpheme}@{position} raw|anchored" (position omitted for
+    # "biuniq {type} {morpheme}@{position} local|extended" (position omitted for
     # extended_exponence, whose domain spans all its pieces).
-    - label: "biuniq {type} {morpheme}@{position} raw"
+    - label: "biuniq {type} {morpheme}@{position} local"
       meaning: >
-        A biuniqueness deviation domain as derived: from the morpheme's position to
+        A biuniqueness deviation domain's local span: from the morpheme's position to
         the farthest position that conditions its forms of that type. Contains the
         keystone only if the keystone falls inside it. {type} is extended_exponence,
         allomorphy, cumulative_exponence or zero_morph.
-    - label: "biuniq {type} {morpheme}@{position} anchored"
+    - label: "biuniq {type} {morpheme}@{position} extended"
       meaning: >
-        The same domain expanded to include the keystone, so it can be compared with
-        every other class's keystone-anchored spans.
+        The same domain's extended span: extended to include the keystone, so it can
+        be compared with every other class's spans, which contain the keystone.
 
   repair:
     - label: "repair strict complete"
@@ -349,8 +372,8 @@ span_label_map:
   biuniqueness_deviations:
     prefix: biuniq
     variants:
-      raw_span:      raw
-      anchored_span: anchored
+      local_span:    local
+      extended_span: extended
 
   ciscategorial:
     strict_complete_span: "cisc strict complete"
@@ -419,3 +442,35 @@ retired_terms:
       - docs/data-layer-implementation-plan.md
       - NonCollaborative/docs/PLANARSVIZ_LIBRARY_PROGRESS.md
       - notebooks/archive/
+  - pattern: "raw span"
+    replaced_by: "local span"
+    retired: 2026-12-29
+    why: &span_rename >
+      "Raw" said nothing about what set the span apart (it need not contain the
+      keystone), and "anchored" mixed a nautical metaphor with the keystone's
+      architectural one (Jeff). Plain names: a local span is read from the domain's
+      own positions; an extended span is a local span extended to include the keystone.
+    kept_in: &span_rename_kept
+      - schemas/terms.yaml
+      - schemas/archive/
+      - schemas/changes.tsv
+  - pattern: "raw_span"
+    replaced_by: "local_span"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept
+  - pattern: "anchored span"
+    replaced_by: "extended span"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept
+  - pattern: "anchored_span"
+    replaced_by: "extended_span"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept
+  - pattern: "keystone-anchored"
+    replaced_by: "extended span (or: contains the keystone)"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept

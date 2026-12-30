@@ -83,7 +83,7 @@ All analyses produce results using a common framework. A **position** counts tow
 - **Complete**: ALL elements in the position meet the condition
 - **Partial**: AT LEAST ONE element meets the condition
 
-Two span geometries are defined, anchored at the **keystone position** (`v:verbstem`):
+Two span geometries are defined, each built outward from the **keystone position** (`v:verbstem`), so each contains it by definition (a few classes also report a *local span*, which need not contain it, and its *extended span*; terms in `schemas/terms.yaml`):
 
 - **Strict**: Contiguous expansion from the keystone — stops at the first gap
 - **Loose**: Extends to the farthest in-span position on each side, regardless of gaps
@@ -114,7 +114,7 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 | `tonal` | `applies` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `tonosegmental` | `applies` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `intonational` | `applies` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
-| `biuniqueness_deviations` | `forms_relation` (morphemes tab); `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by`, `trigger_filled` (morphs tab) | 2 per domain (raw, keystone-anchored); one domain per deviating morpheme at a position | [AUTO-DERIVED] |
+| `biuniqueness_deviations` | `forms_relation` (morphemes tab); `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by`, `trigger_filled` (morphs tab) | 2 per domain (local, extended); one domain per deviating morpheme at a position | [AUTO-DERIVED] |
 | `repair` | `restart` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `pausing` | `pause_domain` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `idiom` | `idiomatic` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
@@ -167,7 +167,7 @@ Two-stage annotation workflow:
 
 ### Free occurrence
 
-Five criteria: `free`, `left-edge-of-free-form`, `right-edge-of-free-form`, `dependent-on-left`, `dependent-on-right`. The keystone row carries a real `free` value (`keystone_active_default: true`), but all annotation columns are always `na` on the keystone (it is the anchor, not a dependent). Two spans:
+Five criteria: `free`, `left-edge-of-free-form`, `right-edge-of-free-form`, `dependent-on-left`, `dependent-on-right`. The keystone row carries a real `free` value (`keystone_active_default: true`), but all annotation columns are always `na` on the keystone (the others depend on it, not it on them). Two spans:
 
 - **Minimal**: if keystone `free=y`, the keystone position alone; if `free=n`, the span from the nearest position in the keystone's `dependent-on-left` to the nearest in its `dependent-on-right`.
 - **Maximal**: from the leftmost to rightmost free-occurrence-internal position. A position is internal if any element has `left-edge-of-free-form=y` (left of keystone), `right-edge-of-free-form=y` (right of keystone), or the keystone position number among its `dependent-on-left`/`dependent-on-right` positions.
@@ -234,7 +234,7 @@ Three-stage annotation, each tab generated from the one before:
 
 The deviation type of each form is **derived, never annotated**: co-occurring forms → extended exponence; phonologically conditioned forms and the elsewhere form carry no deviation; `trigger_filled=y` → allomorphy; `trigger_filled=n` → zero morph if the form equals the elsewhere form, otherwise cumulative exponence. A row the rules can't place is an error.
 
-A **domain** is one morpheme at one position for one type (extended exponence: one morpheme across all its pieces). It covers that position plus every `conditioned_by` position of those forms. Two spans per domain: the **raw** span (contains the keystone only if the keystone falls inside — *does*, conditioned by the subject, spans `v:frontedauxiliary`–`v:npsubj1`) and the **keystone-anchored** span, for comparison with every other class.
+A **domain** is one morpheme at one position for one type (extended exponence: one morpheme across all its pieces). It covers that position plus every `conditioned_by` position of those forms. Two spans per domain: the **local** span (contains the keystone only if the keystone falls inside — *does*, conditioned by the subject, spans `v:frontedauxiliary`–`v:npsubj1`) and the **extended** span, extended to include the keystone, for comparison with every other class.
 
 ---
 

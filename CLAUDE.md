@@ -258,8 +258,9 @@ should make sense to someone who has never written a test.
   logged with its module change, before committing.
 - **Imported TSVs** are `coded_data/{lang_id}/{class_name}/{construction}.tsv`;
   archives go under `coded_data/{lang_id}/archive/{class_name}/`.
-- **The keystone** is the row with `Position_Name == 'v:verbstem'`; it anchors
-  every span and is never in the positions a span expands over (`planars/io.py`).
+- **The keystone** is the row with `Position_Name == 'v:verbstem'`; strict,
+  loose and extended spans contain it, and it is never in the positions a
+  span expands over (`planars/io.py`).
 - **Analysis status** (`status` in `schemas/diagnostic_classes_status.yaml`;
   its values are listed in that file's header). **Only a coordinator (Adam
   Tallman or an equivalent domain expert) promotes a class out of

@@ -109,17 +109,17 @@ def test_each_worked_row_lands_in_the_expected_domain(result):
         ("zero_morph", "cut", "v:verbstem"): ((30, 31), (30, 31)),
     }
     assert set(d) == set(expected)
-    for key, (raw, anchored) in expected.items():
-        assert d[key]["raw_span"] == raw, key
-        assert d[key]["anchored_span"] == anchored, key
+    for key, (local, extended) in expected.items():
+        assert d[key]["local_span"] == local, key
+        assert d[key]["extended_span"] == extended, key
 
 
-def test_a_raw_span_can_miss_the_keystone_but_the_anchored_one_never_does(result):
+def test_a_local_span_can_miss_the_keystone_but_the_extended_one_never_does(result):
     """does is conditioned by the subject: v:frontedauxiliary..v:npsubj1."""
     do = domains_by_key(result)[("allomorphy", "do", "v:frontedauxiliary")]
     keystone = result["keystone_position"]
-    assert not (do["raw_span"][0] <= keystone <= do["raw_span"][1])
-    assert do["anchored_span"][0] <= keystone <= do["anchored_span"][1]
+    assert not (do["local_span"][0] <= keystone <= do["local_span"][1])
+    assert do["extended_span"][0] <= keystone <= do["extended_span"][1]
 
 
 def test_one_morpheme_at_one_position_gets_one_domain_per_type(result):

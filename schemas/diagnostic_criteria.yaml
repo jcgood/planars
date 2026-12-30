@@ -245,9 +245,9 @@ analyses:
     description: >
       Tests which positions are free-occurrence-internal — i.e., which positions can
       be part of a span containing exactly one free form. A position is
-      free-occurrence-internal if (a) it is to the left of the anchor (keystone) and
-      left-edge-of-free-form=y, (b) to the right of the anchor and
-      right-edge-of-free-form=y, or (c) dependent on the anchor via dependent-on-left
+      free-occurrence-internal if (a) it is to the left of the keystone and
+      left-edge-of-free-form=y, (b) to the right of the keystone and
+      right-edge-of-free-form=y, or (c) dependent on the keystone via dependent-on-left
       or dependent-on-right. The maximal span runs from the leftmost to rightmost such
       position. The minimal span is the keystone alone (if free) or the positions the
       keystone depends on (if bound). Classified as indeterminate (Tallman et al. 2024)
@@ -270,7 +270,7 @@ analyses:
         description: >
           Whether this element can be the first element in an utterance that is a
           single free form (i.e., the minimal free occurrence domain can begin here).
-          Only asked for elements to the left of the keystone anchor. Bound elements
+          Only asked for elements to the left of the keystone. Bound elements
           (free=n) that cannot serve as the left edge of any free-form utterance
           receive n; free elements that can begin a standalone utterance receive y.
 
@@ -279,7 +279,7 @@ analyses:
         description: >
           Whether this element can be the last element in an utterance that is a
           single free form (i.e., the minimal free occurrence domain can end here).
-          Only asked for elements to the right of the keystone anchor. Bound elements
+          Only asked for elements to the right of the keystone. Bound elements
           (free=n) that cannot serve as the right edge of any free-form utterance
           receive n; free elements that can end a standalone utterance receive y.
 

@@ -51,16 +51,16 @@ def derive_free_occurrence_spans(
     All annotation columns (left-edge-of-free-form, right-edge-of-free-form,
     dependent-on-left, dependent-on-right) apply to bound elements (free=n) only;
     free elements (free=y) receive na in all annotation columns. The keystone
-    always has na in all annotation columns (it is the anchor, not a dependent).
+    always has na in all annotation columns (the others depend on it, not it on them).
 
     Span rule (mirrors diagnostic_classes.yaml)
     -------------------------------------------
     A position is free-occurrence-internal if ANY of the following hold:
-      1. It is to the left of the anchor (keystone) and left-edge-of-free-form=y for
+      1. It is to the left of the keystone and left-edge-of-free-form=y for
          at least one element.
-      2. It is to the right of the anchor and right-edge-of-free-form=y for at least
+      2. It is to the right of the keystone and right-edge-of-free-form=y for at least
          one element.
-      3. At least one of its elements lists the anchor's position number among
+      3. At least one of its elements lists the keystone's position number among
          its dependent-on-left or dependent-on-right positions.
 
     dependent-on-left/right list one or more position numbers separated by
@@ -72,7 +72,7 @@ def derive_free_occurrence_spans(
 
     Minimal free occurrence span:
       - If the keystone element is free (free=y): the span is the keystone position
-        alone (the single-free-form utterance is just the anchor).
+        alone (the single-free-form utterance is just the keystone).
       - If the keystone is bound (free=n): the span runs from the nearest position
         listed in its dependent-on-left to the nearest listed in its
         dependent-on-right (the smallest frame in which it can surface), or from

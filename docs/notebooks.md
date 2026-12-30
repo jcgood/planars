@@ -25,7 +25,7 @@ One notebook per language. Shows how complete each construction is (with its rev
 
 ### How to read the domain chart
 
-The chart shows horizontal segments — one per analysis type — laid out on a shared position axis anchored at the keystone (`v:verbstem`). Each segment represents a span: how far a particular domain extends to the left and right of the keystone.
+The chart shows horizontal segments — one per analysis type — laid out on a shared position axis centred on the keystone (`v:verbstem`). Each segment represents a span: how far a particular domain extends to the left and right of the keystone.
 
 The four span variants appear as distinct rows or colors within each analysis:
 - **Strict complete** — the domain defined only by positions where every element is in the span, with no gaps

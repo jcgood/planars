@@ -145,7 +145,7 @@ def _rows_from_metrical(result, lang_id):
 
 
 def _rows_from_biuniq(result, lang_id):
-    """One pair of rows (raw, anchored) per biuniqueness deviation domain.
+    """One pair of rows (local, extended) per biuniqueness deviation domain.
 
     Not a fixed label set like the other classes: a language has as many
     domains as it has deviating morphemes. Labels come from terms.yaml's

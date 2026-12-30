@@ -282,14 +282,14 @@ classes:
     span_rule: >
       Three span types (all strict — non-permutability domains are inherently
       contiguous). Whether a position counts toward the span is decided per-position
-      w.r.t. the keystone anchor.
+      w.r.t. the keystone.
 
       STRICT NON-PERMUTABLE SPAN (structurally derived; no annotation required):
         A position counts toward the span iff:
           (1) It is a Slot (Zones are always excluded).
           (2) All elements at that position appear in only one position in the planar
               (multi-slot elements have structurally variable order, so they cannot
-              anchor a strictly fixed chain).
+              be part of a strictly fixed chain).
         The span is the largest contiguous chain of positions that count toward the
         span, from the keystone outward; the first gap or position outside the span
         halts expansion.
@@ -419,11 +419,11 @@ classes:
     # free elements (free=y) receive na in all annotation columns. See issue #99.
     span_rule: >
       A position is free-occurrence-internal if ANY of the following hold:
-        1. It is to the left of the anchor (keystone) and left-edge-of-free-form=y for
+        1. It is to the left of the keystone and left-edge-of-free-form=y for
            at least one element.
-        2. It is to the right of the anchor and right-edge-of-free-form=y for at least
+        2. It is to the right of the keystone and right-edge-of-free-form=y for at least
            one element.
-        3. At least one of its elements lists the anchor's position number among
+        3. At least one of its elements lists the keystone's position number among
            its dependent-on-left or dependent-on-right positions.
 
       dependent-on-left/right list one or more position numbers separated by
@@ -435,7 +435,7 @@ classes:
 
       Minimal free occurrence span:
         - If the keystone element is free (free=y): the span is the keystone position
-          alone (the single-free-form utterance is just the anchor).
+          alone (the single-free-form utterance is just the keystone).
         - If the keystone is bound (free=n): the span runs from the nearest position
           listed in its dependent-on-left to the nearest listed in its
           dependent-on-right (the smallest frame in which it can surface), or from
@@ -567,7 +567,7 @@ classes:
       # Coded by the elements tab's syncretism criterion (2026-12-29;
       # homophony is not syncretism, and is coded as separate elements in the
       # planar). Planned: a domain per syncretic form, its positions just
-      # its own (raw span that position; anchored span to the keystone), as
+      # its own (local span that position; extended span to the keystone), as
       # evidence the slot is inside a word domain; a per-slot measure
       # (meanings over forms); and syncretism across positions, by morpheme
       # matching (rule in the syncretism criterion). Nothing computes either yet: the span rule
@@ -602,9 +602,9 @@ classes:
       A domain is one morpheme at one position for one deviation type (for
       extended_exponence, one morpheme across all the positions of its pieces). Its
       positions are that position plus every conditioned_by position of its forms
-      of that type. Two spans per domain: the raw span, leftmost to rightmost of
+      of that type. Two spans per domain: the local span, leftmost to rightmost of
       those positions, which contains the keystone only if it falls inside; and the
-      keystone-anchored span, the same positions expanded to include the keystone,
+      extended span, the same positions extended to include the keystone,
       so it can be compared with every other class. No strict/loose or
       partial/complete variants.
     keystone_active_default: false
