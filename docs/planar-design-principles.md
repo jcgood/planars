@@ -63,17 +63,19 @@ The keystone is the position named `v:verbstem`.
 
 ### Telling apart different morphemes with the same form
 
-An element is its form, so the same form in two positions is one element that occurs in both (English "not" at v:neg1 to v:neg4), which is what nonpermutability and the pair sheets read as variable ordering. When the same form is two different morphemes, end each with a tag in square brackets giving the morpheme's conventional gloss: Chichewa ku-[2SG.OM] (second person singular object marker) and ku-[17.SM] (class 17 subject marker). The tagged elements are then different elements everywhere.
+An element is its form, so the same form in two positions is one element that occurs in both (English "not" at v:neg1 to v:neg4), which is what nonpermutability and the pair sheets read as variable ordering. When the same form is two different morphemes, end each with a tag in square brackets giving the morpheme's conventional gloss: Chichewa ku-[2ndOM] (second person object marker) and ku-[15/17] (class 15 and 17 marker). The tagged elements are then different elements everywhere.
 
 **Why a gloss:** The tag names the morpheme, not the position, because in a maximal planar one morpheme can occupy several positions (see the principle on moving elements): a moved element keeps its tag in every position it occurs in, and the pair sheet sees it move. A tag naming the position would make the two copies two elements and hide the permutation. A gloss may happen to echo a position name; that is incidental (Jeff, 2026-12-29, replacing position tags used earlier that day).
 
-**How to write one:** One tag, at the end, after the form, with no space: ku-[2SG.OM]. Write the gloss as in an interlinear gloss (Leipzig Glossing Rules abbreviations, Bantu noun classes as numbers). Sheets show the form bracketed as usual and the tag after it: [ku-][2SG.OM].
+**How to write one:** One tag, at the end, after the form, with no space: ku-[2ndOM]. Write the gloss as in an interlinear gloss (Leipzig Glossing Rules abbreviations, Bantu noun classes as numbers). Sheets show the form bracketed as usual and the tag after it: [ku-][2ndOM].
 
 **Consistency:** A form tagged anywhere must be tagged everywhere it appears (an error otherwise), so no untagged copy is left to read as the same element. The same tag in two positions means the same morpheme in both.
 
-**Within a position:** Homophonous morphemes in the same position are separate elements too, each with its own gloss: Chichewa subject a-[1.SM], a-[2.SM], a-[6.SM]. A position then lists one element per morpheme, not per form, and every class asks about each one.
+**Within a position:** Homophones in the same position are one element whose tag joins their glosses with slashes: Chichewa subject a-[1/2/6] (classes 1, 2 and 6), ti-[1PL/13]. Splitting them would build homophony into the planar where vagueness suffices, and would hide deviations from biuniqueness the analysis should find. Split a form only where the analysis needs the morphemes apart (Chichewa 2sg subject u-[2sgSM], second person object ku-[2ndOM], which -ni at v:2pl disambiguates for number).
 
-**Status:** Conventional glosses, one element per morpheme, within a position as across positions (Jeff, 2026-12-29).
+**Gloss style:** The position supplies the function (subject, object), so a tag gives only the gloss where that is enough: ti-[1PL/13], not ti-[1PL.SM]. Add the function only where the bare gloss would be ambiguous (ku-[2ndOM]: "2" alone is class 2).
+
+**Status:** Conventional glosses, slash-joined for homophones within a position (Jeff, 2026-12-29).
 
 ### Category labels and forms
 

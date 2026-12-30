@@ -80,6 +80,7 @@ def render(planar: dict) -> str:
     add(f"**How to write one:** {_text(tags['form'])}\n")
     add(f"**Consistency:** {_text(tags['consistency'])}\n")
     add(f"**Within a position:** {_text(tags['within_a_position'])}\n")
+    add(f"**Gloss style:** {_text(tags['gloss_style'])}\n")
     add(f"**Status:** {_text(tags['status'])}\n")
 
     types = planar["element_type_conventions"]

@@ -1,5 +1,5 @@
 """Element tags (schemas/planar.yaml element_tags): the same form is two
-elements when each is tagged with its gloss (ku-[17.SM], ku-[2SG.OM])."""
+elements when each is tagged with its gloss (ku-[15/17], ku-[2ndOM])."""
 from __future__ import annotations
 
 import pandas as pd
@@ -12,7 +12,8 @@ from planars.elements import element_form, element_tag, wrap_element
 
 @pytest.mark.parametrize("element, form, tag, shown", [
     ("ku-[SM]", "ku-", "SM", "[ku-][SM]"),
-    ("ku-[2SG.OM]", "ku-", "2SG.OM", "[ku-][2SG.OM]"),
+    ("ku-[2ndOM]", "ku-", "2ndOM", "[ku-][2ndOM]"),
+    ("a-[1/2/6]", "a-", "1/2/6", "[a-][1/2/6]"),
     ("-a[FV]", "-a", "FV", "[-a][FV]"),
     ("kodi[QM]", "kodi", "QM", "kodi[QM]"),
     ("ku-", "ku-", None, "[ku-]"),
