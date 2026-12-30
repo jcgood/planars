@@ -70,6 +70,7 @@ inventing new terminology:
 |---|---|
 | `planar_sheet` | The Drive spreadsheet showing one language's positions/elements (`planar_spreadsheet_id`): a read-only copy of `planar_tsv`, rebuilt by `sync-planar`. Always derived since Phase 10 unit 11b (2026-10-24); until then it was a second editable copy, imported daily. |
 | `diagnostics_sheet` | The Drive spreadsheet mirroring `diagnostics_{lang_id}.yaml`: a read-only copy. Always derived — never itself authoritative. |
+| `diagnostics_file` | `diagnostics_{lang_id}.yaml` copied as it is to the language's Drive folder (sync-diagnostics-yaml), read only by the Colab notebooks. Always derived — never itself authoritative. |
 | `annotation_sheet` | A live Drive spreadsheet for one analysis class (one tab per construction), where annotators enter judgments. The primary source for annotation data. |
 | `status_sheet` | Locked, read-only per-language completion-status spreadsheet. Always derived — never authoritative for anything. |
 | `collaborator_doc` | The per-language Google Doc for free-text collaborator notes; its text is kept in `records/notes.txt` (a `record_file`), and what is new is the Doc's difference from it (until 2026-10-30, a content hash in `notes_state.json`). |

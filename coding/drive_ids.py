@@ -1,5 +1,6 @@
-"""Where each language's class sheets, status sheet and notification issue
-are, read from and written to the ID file (``drive_config.json``), and where
+"""Where each language's class sheets, status sheet, raw diagnostics file and
+notification issue are, read from and written to the ID file
+(``drive_config.json``), and where
 its planar structure Sheet is (read only here; generate-sheets records it).
 
 Phase 10 unit 11c (``docs/ownership-design.md`` § 6 item 7): the ID file is
@@ -21,6 +22,7 @@ A language's entry in the ID file::
       "folder_id": ...,                # and the other keys its writers own
       "class_sheets": {"ciscategorial": {"id": "1O3d…", "version": 2}, …},
       "status_sheet_id": "1ebu…",
+      "diagnostics_file": {"id": "1Xa9…", "sha256": "3f2c…"},
       "notification_issue": 243
     }
 
@@ -35,6 +37,7 @@ CLASS_SHEETS = "class_sheets"
 STATUS_SHEET_ID = "status_sheet_id"
 PLANAR_SHEET_ID = "planar_spreadsheet_id"
 NOTIFICATION_ISSUE = "notification_issue"
+DIAGNOSTICS_FILE = "diagnostics_file"
 
 _SHEETS_URL = "https://docs.google.com/spreadsheets/d/{}"
 
@@ -98,6 +101,17 @@ def status_sheet_id(config: Dict, lang_id: str) -> Optional[str]:
 
 def set_status_sheet_id(config: Dict, lang_id: str, spreadsheet_id: str) -> None:
     config.setdefault(lang_id, {})[STATUS_SHEET_ID] = spreadsheet_id
+
+
+def diagnostics_file(config: Dict, lang_id: str) -> Dict[str, str]:
+    """The raw diagnostics file on Drive (sync-diagnostics-yaml): ``{"id":
+    file ID, "sha256": fingerprint of what was last uploaded}``, or {} if
+    none has been uploaded yet."""
+    return dict(_lang(config, lang_id).get(DIAGNOSTICS_FILE) or {})
+
+
+def set_diagnostics_file(config: Dict, lang_id: str, file_id: str, sha256: str) -> None:
+    config.setdefault(lang_id, {})[DIAGNOSTICS_FILE] = {"id": file_id, "sha256": sha256}
 
 
 def notification_issue(config: Dict, lang_id: str) -> Optional[int]:

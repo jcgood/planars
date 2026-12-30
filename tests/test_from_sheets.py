@@ -17,12 +17,38 @@ LANGS = ["stan1293", "arao1248", "synth0001"]
 LANGS_SORTED = sorted(LANGS)
 
 
-def _download(lang_id, dest):
-    fake = FakeDriveDoorway.from_fixtures()
+def _download(lang_id, dest, fake=None):
+    fake = fake or FakeDriveDoorway.from_fixtures()
     return download_language(
         lang_id, dest,
         list_files=lambda q: fake.list_files(q, fields="files(id, name, properties)"),
-        open_spreadsheet=fake.open_spreadsheet)
+        open_spreadsheet=fake.open_spreadsheet,
+        download_file=lambda fid: fake._files[fid].content)
+
+
+def test_contexts_reach_the_notebooks(tmp_path):
+    """The diagnostics file's Drive copy is downloaded, so a language's
+    contexts give the same context spans from the sheets as locally."""
+    import yaml
+    from coding import drive_door
+    lang = "stan1293"
+    local_root = tmp_path / "local"
+    shutil.copytree(FROZEN_CODED_DATA / lang, local_root / "coded_data" / lang)
+    diag = local_root / "coded_data" / lang / "lang_setup" / f"diagnostics_{lang}.yaml"
+    data = yaml.safe_load(diag.read_text(encoding="utf-8"))
+    data["contexts"] = {"bare": {"possible": "all", "obligatory": ["v:verbstem"]}}
+    diag.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+    fake = FakeDriveDoorway.from_fixtures()
+    fake.create_file(diag.name, parents=[], content=diag.read_bytes(), mimetype="text/plain",
+                     properties=drive_door.lang_file(drive_door.DIAGNOSTICS_FILE, lang).labels())
+    got = _download(lang, tmp_path / "sheets", fake)
+    assert (got.root / "coded_data" / lang / "lang_setup" / diag.name).read_bytes() == diag.read_bytes()
+
+    want_df, _ = reports.language_spans(lang, local_root)
+    got_df, _ = reports.language_spans(lang, got.root)
+    assert want_df["Test_Labels"].str.contains("seg bare minimal").any()
+    pd.testing.assert_frame_equal(_sorted(got_df), _sorted(want_df))
 
 
 def _sorted(df):
@@ -67,7 +93,8 @@ def test_a_busy_google_is_waited_out(tmp_path, monkeypatch):
     got = download_language(
         "synth0001", tmp_path,
         list_files=lambda q: fake.list_files(q, fields="files(id, name, properties)"),
-        open_spreadsheet=open_spreadsheet)
+        open_spreadsheet=open_spreadsheet,
+        download_file=lambda fid: fake._files[fid].content)
     assert busy["left"] == 0
     assert (got.root / "coded_data" / "synth0001" / "lang_setup" / "planar_synth0001.tsv").exists()
 

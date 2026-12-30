@@ -692,7 +692,7 @@ def main(args: argparse.Namespace | None = None) -> None:
             for change in rebuild_locked_tabs(ss, class_name, lang_id,
                                               planar_path, apply=apply):
                 any_changes = True
-                print(f"    [locked tab] {'' if apply else 'would '}{change}")
+                print(f"    [locked tab] {change}{'' if apply else ' (dry run: not yet written)'}")
 
             # Ensure the Status tab exists with every column planar.yaml gives
             # it and a row per construction, and every tab is in its place

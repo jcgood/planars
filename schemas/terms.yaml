@@ -86,6 +86,17 @@ terms:
       the same positions, so it is not reported a second time. Called the
       "anchored span" until 2026-12-29.
 
+  - term: context
+    definition: >
+      A kind of clause whose form fixes which planar positions can be filled
+      and which must be (Chichewa imperative: object marker, root,
+      extensions, final vowel and 2pl -ni possible; root and final vowel
+      obligatory). Declared once per language in its diagnostics file. For a
+      class read by positive evidence, each context gives a minimal span
+      (outward from the keystone over its obligatory positions, up to the
+      first that does not count) and a maximal span (the same over its
+      possible positions). Toolkit extension (2026-12-29).
+
   - term: strict span
     definition: >
       The contiguous range of in-span positions containing the keystone, built
@@ -378,6 +389,20 @@ span_label_map:
     - tonal
     - tonosegmental
     - intonational
+
+  # Classes whose tabs also get a minimal and a maximal span per context the
+  # language declares (planars/contexts.py; metrical on its counting path
+  # only). Labelled "{prefix} {context} minimal|maximal".
+  context_variants:
+    context_minimal_span: minimal
+    context_maximal_span: maximal
+
+  context_analyses:
+    - segmental
+    - tonal
+    - tonosegmental
+    - intonational
+    - metrical
 
   simple_analyses:
     - repair

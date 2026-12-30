@@ -676,7 +676,8 @@ def test_the_new_sheet_is_recorded_in_the_id_file_and_only_it_is_found_by_label(
     download_language(
         "stan1293", env.coded.parent / "from_sheets",
         list_files=lambda q: env.doorway.list_files(q, fields="files(id, name, properties)"),
-        open_spreadsheet=lambda sid: opened.append(sid) or env.doorway.spreadsheet(sid))
+        open_spreadsheet=lambda sid: opened.append(sid) or env.doorway.spreadsheet(sid),
+        download_file=lambda fid: env.doorway._files[fid].content)
     assert new_id in opened and old_id not in opened
 
 

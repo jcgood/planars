@@ -105,6 +105,10 @@ _SIMPLE_SPANS         = list(_span_map.get("simple_variants", {}).items())
 _LOCAL_SPANS          = list(_span_map.get("local_variants", {}).items())
 _LOCAL_ANALYSES       = frozenset(_span_map.get("local_analyses", []))
 
+# The per-context spans (planars/contexts.py) and the classes that get them.
+_CONTEXT_SPANS        = list(_span_map.get("context_variants", {}).items())
+_CONTEXT_ANALYSES     = frozenset(_span_map.get("context_analyses", []))
+
 _subspan_map    = _span_map.get("subspanrepetition", {})
 _SUBSPAN_CATS   = _subspan_map.get("categories", {})
 _SUBSPAN_VARIANTS = list(_subspan_map.get("variants", {}).items())
@@ -303,6 +307,44 @@ def _span_rows(class_name: str, construction: str, result: dict, lang_id: str) -
             row["Gained_Positions"] = []
     return rows
 
+def _context_counting(class_name: str, result: dict) -> Optional[set]:
+    """The positions a tab's context spans are read from (its partial
+    positions), or None for a tab that takes none: a class not in
+    terms.yaml's context_analyses, or metrical's blocked-span path, which
+    has no counting positions. Any other result without them is an error."""
+    if class_name not in _CONTEXT_ANALYSES:
+        return None
+    if class_name == "metrical" and result.get("path") == "blocked":
+        return None
+    if "partial_positions" not in result:
+        raise KeyError(f"{class_name}: listed in terms.yaml context_analyses but its "
+                       f"result has no partial_positions")
+    return set(result["partial_positions"])
+
+
+def _context_rows(class_name: str, construction: str, result: dict, lang_id: str,
+                  contexts) -> list:
+    """A minimal and a maximal span row per context (planars/contexts.py),
+    for a tab whose class takes them. Labelled "{prefix} {context} minimal"
+    or "maximal". Read from the partial positions, so Position_Basis
+    "partial" (the laminar analysis's partial selection takes them, its
+    complete one does not); no weights (nothing is gained over a complete
+    counterpart)."""
+    counting = _context_counting(class_name, result)
+    if counting is None or not contexts:
+        return []
+    from planars.contexts import context_spans
+    prefix = ("metr" if class_name == "metrical"
+              else _SIMPLE_PREFIXES.get(class_name, class_name))
+    rows = []
+    for context, spans in context_spans(contexts, counting, result["keystone_position"]).items():
+        for key, variant in _CONTEXT_SPANS:
+            row = _span_row(lang_id, class_name, f"{prefix} {context} {variant}", key, spans)
+            row.update(Construction=construction, Position_Basis="partial", Gained_Positions=[])
+            rows.append(row)
+    return rows
+
+
 def span_constructions(class_name: str) -> Optional[frozenset]:
     """The class's constructions that produce spans, or None if every one does.
 
@@ -401,10 +443,13 @@ def _collect_spans(repo_root: Path, lang_id: Optional[str] = None):
         if not lang_dir.is_dir():
             continue
         lid = lang_dir.name
+        from planars.contexts import load_contexts
+        contexts = load_contexts(lang_dir)   # None: unknown (no diagnostics file)
         for class_name, construction, tsv in _span_tabs(lang_dir):
             derive_fn = _CLASS_HANDLERS[class_name][0]
             result = derive_fn(tsv, strict=False)
             rows.extend(_span_rows(class_name, construction, result, lid))
+            rows.extend(_context_rows(class_name, construction, result, lid, contexts))
             if lid not in lang_meta:
                 lang_meta[lid] = {
                     "keystone_pos": result["keystone_position"],
@@ -419,6 +464,24 @@ def _class_display_names() -> Dict[str, str]:
     text = _res_files("schemas").joinpath("diagnostic_classes.yaml").read_text(encoding="utf-8")
     return {c["name"]: c.get("display_name") or c["name"]
             for c in (yaml.safe_load(text) or {}).get("classes", [])}
+
+
+def _print_context_spans(class_name: str, result: dict, lang_dir: Path) -> None:
+    """Each context's minimal and maximal span under a tab's own summary, or
+    a note that the contexts are unknown (no diagnostics file here)."""
+    if _context_counting(class_name, result) is None:
+        return
+    from planars.contexts import context_spans, load_contexts
+    from planars.spans import fmt_span
+    contexts = load_contexts(lang_dir)
+    if contexts is None:
+        print("\nContexts: unknown (this language's diagnostics file is not here)")
+        return
+    names = result["position_number_to_name"]
+    for context, spans in context_spans(contexts, _context_counting(class_name, result),
+                                        result["keystone_position"]).items():
+        print(f"\nContext {context}: minimal {fmt_span(spans['context_minimal_span'], names)}; "
+              f"maximal {fmt_span(spans['context_maximal_span'], names)}")
 
 
 def print_class_reports(repo_root, lang_id: Optional[str] = None) -> None:
@@ -440,6 +503,7 @@ def print_class_reports(repo_root, lang_id: Optional[str] = None) -> None:
             try:
                 result = _CLASS_HANDLERS[class_name][0](tsv, strict=False)
                 print(module.format_result(result))
+                _print_context_spans(class_name, result, lang_dir)
             except Exception as e:
                 print(f"  (No result for this tab yet: {e})")
     if not found_any:

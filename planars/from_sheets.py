@@ -12,13 +12,18 @@ That list was the manifest, which went stale.
 
     coded_data/{lang_id}/{class}/{construction}.tsv   one per construction tab
     coded_data/{lang_id}/lang_setup/planar_{lang_id}.tsv   from the planar Sheet
+    coded_data/{lang_id}/lang_setup/diagnostics_{lang_id}.yaml   from its Drive copy
 
 Each construction tab is found by its tab labels, so a tab renamed by hand
 is still found. Each is written exactly as the sheet holds it: its header,
-and every row padded or cut to the header's width. The reports then read
+and every row padded or cut to the header's width. The diagnostics file is
+the copy sync-diagnostics-yaml puts in the language's folder (2026-12-29),
+found by its label, so the reports see the language's contexts
+(``planars/contexts.py``) here as they do locally; before its first sync
+there is none, and the contexts are reported unknown. The reports then read
 ``dest`` as their ``repo_root`` (``planars.reports``). What the diagnostics
-YAML expects but no sheet has yet is not known here, since the YAML is not
-on Drive; ``validate-coding`` reports that to the coordinator.
+file expects but no sheet has yet is reported by ``validate-coding`` to the
+coordinator, not here.
 
 It also returns each class sheet's Status tab (``planars.schema_values.status_map``).
 
@@ -46,6 +51,7 @@ from planars.schema_values import STATUS_TAB, status_map
 
 ListFiles = Callable[[str], List[Dict[str, Any]]]
 OpenSpreadsheet = Callable[[str], Any]
+DownloadFile = Callable[[str], bytes]
 
 _TAB_FIELDS = "sheets(properties(sheetId,title,index),developerMetadata)"
 
@@ -93,8 +99,10 @@ def _construction_tabs(ss) -> List[Any]:
 
 
 def download_language(lang_id: str, dest: Path, *, list_files: ListFiles,
-                      open_spreadsheet: OpenSpreadsheet) -> Language:
-    """Read ``lang_id``'s class sheets and planar Sheet into ``dest``."""
+                      open_spreadsheet: OpenSpreadsheet,
+                      download_file: DownloadFile) -> Language:
+    """Read ``lang_id``'s class sheets, planar Sheet and diagnostics file
+    into ``dest``. ``download_file`` returns a Drive file's bytes."""
     dest = Path(dest)
     lang_dir = dest / "coded_data" / lang_id
     result = Language(lang_id, dest)
@@ -106,6 +114,16 @@ def download_language(lang_id: str, dest: Path, *, list_files: ListFiles,
     planar = retry(lambda: open_spreadsheet(planars_[0]["id"]))
     _write_tsv(lang_dir / "lang_setup" / f"planar_{lang_id}.tsv",
                retry(lambda: planar.worksheets()[0].get_all_values()))
+
+    diag_files = _live(retry(lambda: list_files(_query(L.DIAGNOSTICS_FILE, lang_id))))
+    if len(diag_files) > 1:
+        raise RuntimeError(f"expected at most one diagnostics file labelled for {lang_id}, "
+                           f"found {len(diag_files)}")
+    if diag_files:
+        content = retry(lambda: download_file(diag_files[0]["id"]))
+        path = lang_dir / "lang_setup" / f"diagnostics_{lang_id}.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
 
     by_class: Dict[str, str] = {}
     for f in _live(retry(lambda: list_files(_query(L.CLASS_SHEET, lang_id)))):
@@ -141,7 +159,8 @@ def open_language(lang_id: str, drive_service, gc, dest: Optional[Path] = None) 
     and gspread client, into ``dest`` (a new temporary folder if not given)."""
     root = Path(dest) if dest else _temp_root()
     return download_language(lang_id, root, list_files=_colab_list_files(drive_service),
-                             open_spreadsheet=gc.open_by_key)
+                             open_spreadsheet=gc.open_by_key,
+                             download_file=_colab_download_file(drive_service))
 
 
 def open_all_languages(drive_service, gc, dest: Optional[Path] = None) -> Dict[str, Language]:
@@ -149,15 +168,24 @@ def open_all_languages(drive_service, gc, dest: Optional[Path] = None) -> Dict[s
     temporary one), for the project-wide reports. Each ``Language`` has the
     same ``root``."""
     list_files = _colab_list_files(drive_service)
+    download_file = _colab_download_file(drive_service)
     root = Path(dest) if dest else _temp_root()
     return {lang_id: download_language(lang_id, root, list_files=list_files,
-                                       open_spreadsheet=gc.open_by_key)
+                                       open_spreadsheet=gc.open_by_key,
+                                       download_file=download_file)
             for lang_id in languages(list_files)}
 
 
 def _temp_root() -> Path:
     import tempfile
     return Path(tempfile.mkdtemp(prefix="planars_sheets_"))
+
+
+def _colab_download_file(drive_service) -> DownloadFile:
+    """A file's bytes, read with the notebook's Drive service (read only)."""
+    def download_file(file_id: str) -> bytes:
+        return drive_service.files().get_media(fileId=file_id, supportsAllDrives=True).execute()
+    return download_file
 
 
 def _colab_list_files(drive_service) -> ListFiles:

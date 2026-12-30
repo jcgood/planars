@@ -196,6 +196,8 @@ COPY_SHEETS: Dict[str, Tuple[str, str]] = {
 # kind in KINDS is one or the other (tests/test_drive_door.py checks), and
 # every kind's sharing is checked (rule 5).
 NOTES_DOC = "notes_doc"
+# The raw diagnostics file, copied as it is for the notebooks (2026-12-29).
+DIAGNOSTICS_FILE = drive_labels.DIAGNOSTICS_FILE
 SHEET_KINDS: FrozenSet[str] = frozenset({CLASS_SHEET, *COPY_SHEETS, STATUS_SHEET,
                                          PROPOSAL_SHEET})
 # A language's weekly analysis charts (Phase 4d), named by dataset
@@ -205,7 +207,7 @@ ANALYSIS_DATASETS: FrozenSet[str] = frozenset(
     f"{grouping}_{selection}" for grouping in ("types", "classes")
     for selection in ("all", "complete", "partial", "distinct"))
 FILE_KINDS: FrozenSet[str] = frozenset({NOTES_DOC, "report", "charts", ANALYSIS_CHARTS,
-                                        "notebook", "folder"})
+                                        "notebook", "folder", DIAGNOSTICS_FILE})
 # The kinds of file that may be put in Drive's trash (rule 8): the tooling
 # writes every cell of them, so nobody's work is in one. (The manifest was
 # one too, for one run of migrations/trash_manifest.py, 2026-10-29.)
@@ -257,6 +259,7 @@ KINDS: Dict[str, Dict[str, Any]] = {
     STATUS_SHEET:        {"lang": _LANG, "class": None, "name": None},
     PROPOSAL_SHEET:      {"lang": _LANG, "class": None, "name": None},
     NOTES_DOC:          {"lang": _LANG, "class": None, "name": None},
+    DIAGNOSTICS_FILE:    {"lang": _LANG, "class": None, "name": None},
     "report":            {"lang": _LANG, "class": None, "name": None},
     # A language's contributor charts, one PDF per grouping
     # (laminar/contributor_charts.py; coding/laminar_charts.py).

@@ -1,9 +1,10 @@
 Connecting to Google APIs...
+  [stan1293] Drive copy of the file already up to date
   [stan1293]   - removed: a_class_the_yaml_never_heard_of
   [stan1293]   + added:   ciscategorial
   [stan1293]   + added:   biuniqueness_deviations / morphs
   [stan1293]   ~ changed: subspanrepetition
   [stan1293] Updated → diagnostics Sheet
 
-Done: 1 Sheet(s) updated.
+Done: 1 language(s) updated (Sheet or Drive copy of the file).
 Drive door (enforce): checked 2 write(s) to 1 tab(s) or file(s); 0 broke a rule.

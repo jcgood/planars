@@ -462,7 +462,7 @@ def status_sheet_spec(lang_id: str, data_dir: Path) -> StatusSheetSpec:
 
 # ---------------------------------------------------------------------------
 # Files that are not spreadsheets: notes Docs, notebooks, PDF reports,
-# contributor chart PDFs and folders
+# contributor chart PDFs, folders and the raw diagnostics file
 # ---------------------------------------------------------------------------
 
 # What may be written into a file of each kind (``content_problems``).
@@ -470,11 +470,13 @@ NO_CONTENT = "nothing"                    # a folder
 ACKNOWLEDGMENTS = "acknowledgment lines"  # the notes Doc: the annotator's text
 NOTEBOOK_JSON = "a notebook"              # a Jupyter notebook's JSON
 PDF = "a PDF"
+DIAGNOSTICS_YAML = "a diagnostics file"   # diagnostics_{lang_id}.yaml, as it is
 
 _DOC_MIME = "application/vnd.google-apps.document"
 _FOLDER_MIME = "application/vnd.google-apps.folder"
 _JSON_MIME = "application/json"
 _PDF_MIME = "application/pdf"
+_TEXT_MIME = "text/plain"   # Drive previews it; YAML has no type of its own there
 
 # The folders the project's top-level folders are called (the language
 # folder is called by its Glottocode). Only names given here are made.
@@ -498,8 +500,8 @@ class FileSpec:
 
 
 def file_spec(identity) -> FileSpec:
-    """The spec for a notes Doc, report, charts PDF, notebook or folder
-    (``identity`` is a ``drive_door.Identity``). The one place each is named:
+    """The spec for a notes Doc, report, charts PDF, notebook, folder or raw
+    diagnostics file (``identity`` is a ``drive_door.Identity``). The one place each is named:
     the commands that make these files call this for the name."""
     from planars.languages import get_display_name
     from .drive_door import folder
@@ -511,6 +513,9 @@ def file_spec(identity) -> FileSpec:
                         folder("language", lang), _DOC_MIME, ACKNOWLEDGMENTS, True)
     if kind == "report":
         return FileSpec(f"report_{lang}.pdf", folder("language", lang), _PDF_MIME, PDF, True)
+    if kind == "diagnostics_file":
+        return FileSpec(f"diagnostics_{lang}.yaml", folder("language", lang), _TEXT_MIME,
+                        DIAGNOSTICS_YAML, True)
     if kind == "charts":
         by = {"classes": "class", "types": "type"}[identity.name]
         return FileSpec(f"charts_by_{by}_{lang}.pdf", folder("language", lang), _PDF_MIME,
@@ -554,6 +559,15 @@ def content_problems(spec: FileSpec, content: bytes) -> List[str]:
                 "acknowledgment lines to it (check-notes), never replaces it"]
     if spec.content == PDF:
         return [] if content.startswith(b"%PDF-") else ["what is sent is not a PDF"]
+    if spec.content == DIAGNOSTICS_YAML:
+        import yaml
+        try:
+            data = yaml.safe_load(content.decode("utf-8"))
+        except (UnicodeDecodeError, yaml.YAMLError) as exc:
+            return [f"what is sent is not YAML ({exc})"]
+        if not (isinstance(data, dict) and data.get("language") and isinstance(data.get("classes"), dict)):
+            return ["what is sent is not a diagnostics file (no language and classes)"]
+        return []
     import json
     try:
         data = json.loads(content.decode("utf-8"))
@@ -603,6 +617,9 @@ _SHARING: Dict[str, Dict[str, Optional[str]]] = {
     # changes to either are proposed on the proposal sheet.
     "planar_sheet":      {"who": _ANNOTATOR, "role": READER, "link": None},
     "diagnostics_sheet": {"who": _ANNOTATOR, "role": READER, "link": None},
+    # The raw diagnostics file the notebooks read: no grants of its own; the
+    # language folder it sits in lets its annotator read it.
+    "diagnostics_file":  {"who": _NOBODY, "role": None, "link": None},
     # Built by the tooling, read by the annotator (generate-status-sheet).
     "status_sheet":      {"who": _ANNOTATOR, "role": READER, "link": None},
     # Where the annotator proposes changes to the sources (unit 11a). The

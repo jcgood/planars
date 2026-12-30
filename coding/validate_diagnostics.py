@@ -16,6 +16,9 @@ Checks:
                       constructions in the schema); no duplicates within a class
   - keystone_active — if present, must be bool or a
                       {construction: bool} dict
+  - contexts        — if present, each context's possible and obligatory
+                      positions name positions of the language's planar
+                      (planars/contexts.py, which says what else must hold)
   - Glottocode      — lang_id matches Glottocode format; advisory if not
                       verified (in the local cache or schemas/languages.yaml)
   - Schema conform  — every criterion is in the allowed set for its class
@@ -40,6 +43,7 @@ from .glottolog import (is_valid_format as _is_valid_glottocode, cached_entry as
                         is_synthetic as _is_synthetic)
 
 ROOT = Path(__file__).resolve().parent.parent
+CODED_DATA = ROOT / "coded_data"   # for the planar that contexts are checked against
 _LANGUAGES_YAML = ROOT / "schemas" / "languages.yaml"
 
 
@@ -188,7 +192,8 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
 
     Parameters
     ----------
-    data    : parsed YAML dict (top-level keys: language, classes)
+    data    : parsed YAML dict (top-level keys: language, classes, and
+              optionally contexts)
     lang_id : expected language ID (from the planar filename)
     """
     issues: List[ValidationIssue] = []
@@ -353,6 +358,23 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
                     f"'keystone_active' must be a bool (true/false) or a dict mapping "
                     f"construction names to bool; got: {ka!r}"
                 ))
+
+    # ------------------------------------------------------------------
+    # 5b. contexts (optional; planars/contexts.py), checked against the
+    #     language's planar
+    # ------------------------------------------------------------------
+    if "contexts" in data:
+        from planars.contexts import parse_contexts, planar_names
+        planar = CODED_DATA / lang_id / "lang_setup" / f"planar_{lang_id}.tsv"
+        if not planar.exists():
+            issues.append(ValidationIssue(
+                "error", f"{filename} [contexts]",
+                f"contexts name planar positions, but {planar.name} is not beside the file"))
+        else:
+            try:
+                parse_contexts(data["contexts"], planar_names(planar))
+            except ValueError as exc:
+                issues.append(ValidationIssue("error", f"{filename} [contexts]", str(exc)))
 
     # ------------------------------------------------------------------
     # 6. Glottocode format + cache advisory (synthetic languages exempt)

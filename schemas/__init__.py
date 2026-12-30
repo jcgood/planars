@@ -147,6 +147,10 @@ diagnostics_{lang_id}.yaml  (per-language, lives in coded_data/{lang_id}/lang_se
       - A criterion missing from the file means it doesn't apply to the
         language; present but blank on a sheet means not yet coded.
       - ``notes`` is an optional string (class-level).
+      - ``contexts`` (optional, top level, beside ``classes``) declares the
+        language's contexts once: each context's ``possible`` and
+        ``obligatory`` positions, by planar position name (``possible: all``
+        for every position). Format and spans: ``planars/contexts.py``.
     Workflow:
       - Coordinators edit this YAML directly, then log the edit with
         ``log-change --lang LANG_ID`` (coordinator guide, "Editing a source
@@ -157,5 +161,7 @@ diagnostics_{lang_id}.yaml  (per-language, lives in coded_data/{lang_id}/lang_se
       - The diagnostics Sheet is a read-only copy of this file (the daily
         refresh rebuilds it); an annotator proposes a change on the
         language's proposal sheet, and ``accept-proposal`` writes it here.
+        The file itself is also copied as it is to the language's Drive
+        folder for the notebooks (sync-diagnostics-yaml).
     Validated by ``coding/validate_diagnostics.py:validate_diagnostics_yaml()``.
 """

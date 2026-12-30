@@ -74,6 +74,12 @@ def env(monkeypatch, tmp_path):
     # writes. test_an_unprotected_sheet_is_protected_once checks the rest.
     for lang in DIAG_ID:
         protect(doorway.spreadsheet(DIAG_ID[lang]), sheet(doorway, lang))
+    # The recorded state also predates the file's Drive copy (2026-12-29):
+    # each language's file is put there as an earlier run would have left it,
+    # so the tests below see a copy already up to date.
+    # test_the_file_is_copied_to_drive_once checks the first upload.
+    for lang in DIAG_ID:
+        record_file_copy(doorway, config, lang)
     doorway.clear_mutations()
     drive_doorway.set_doorway(doorway)
 
@@ -116,6 +122,19 @@ def yaml_rows(lang=LANG) -> List[List[str]]:
     path = sdy.CODED_DATA / lang / "lang_setup" / f"diagnostics_{lang}.yaml"
     df = _yaml_to_grid_df(yaml.safe_load(path.read_text(encoding="utf-8")), lang)
     return [list(df.columns)] + [[str(v) for v in row] for _, row in df.iterrows()]
+
+
+def record_file_copy(doorway, config, lang) -> None:
+    """Put the language's file on the stand-in Drive and record it in the ID
+    file, as a run of the command would have."""
+    import hashlib
+    from coding import drive_door, drive_ids
+    content = (sdy.CODED_DATA / lang / "lang_setup" / f"diagnostics_{lang}.yaml").read_bytes()
+    file_id = doorway.create_file(f"diagnostics_{lang}.yaml", parents=[config[lang]["folder_id"]],
+                                  content=content, mimetype="text/plain",
+                                  properties=drive_door.lang_file(
+                                      drive_door.DIAGNOSTICS_FILE, lang).labels())
+    drive_ids.set_diagnostics_file(config, lang, file_id, hashlib.sha256(content).hexdigest())
 
 
 def make_stale(doorway, lang=LANG) -> None:
@@ -376,7 +395,66 @@ def test_one_unreachable_sheet_does_not_stop_the_others(env):
     # class, issue #279) must not withhold the update (the _sync_to_sheet
     # blocking-filter fix, issue #283), on top of the intended skip for
     # LANG's unreachable sheet.
-    assert "Done: 2 Sheet(s) updated." in out
+    assert "Done: 2 language(s) updated" in out
+
+
+# ---------------------------------------------------------------------------
+# The file's Drive copy, for the notebooks (2026-12-29)
+# ---------------------------------------------------------------------------
+
+def _copies(doorway, lang=LANG):
+    from coding import drive_door
+    return [f for f in doorway._files.values()
+            if f.properties.get("planars_kind") == drive_door.DIAGNOSTICS_FILE
+            and f.properties.get("planars_lang") == lang]
+
+
+def test_the_file_is_copied_to_drive_once(env, monkeypatch):
+    """The first run puts the file, byte for byte, in the language's folder
+    through the doorway and records it; the next run changes nothing."""
+    doorway, run = env
+    for f in _copies(doorway):
+        del doorway._files[f.id]
+    saved = {}
+    blank = FakeDriveDoorway.drive_config()
+    for lang in DIAG_ID:
+        if lang != LANG:
+            record_file_copy(doorway, blank, lang)
+    monkeypatch.setattr(drive_module, "_load_drive_config",
+                        lambda: json.loads(json.dumps(saved.get("config", blank))))
+    monkeypatch.setattr(drive_module, "_save_drive_config",
+                        lambda c: saved.__setitem__("config", json.loads(json.dumps(c))))
+    doorway.clear_mutations()
+
+    dry = run(["sdy", "--lang", LANG])
+    assert f"[{LANG}] Would create → diagnostics file on Drive" in dry
+    assert doorway.mutations == [] and not _copies(doorway)
+
+    out = run(["sdy", "--lang", LANG, "--apply"])
+    assert f"[{LANG}] Created → diagnostics file on Drive" in out
+    (copy,) = _copies(doorway)
+    path = sdy.CODED_DATA / LANG / "lang_setup" / f"diagnostics_{LANG}.yaml"
+    assert copy.content == path.read_bytes()
+    assert copy.name == f"diagnostics_{LANG}.yaml"
+    assert saved["config"][LANG]["diagnostics_file"]["id"] == copy.id
+
+    doorway.clear_mutations()
+    again = run(["sdy", "--lang", LANG, "--apply"])
+    assert "Drive copy of the file already up to date" in again
+    assert doorway.mutations == []
+
+
+def test_a_changed_file_updates_its_copy(env):
+    """An edit to the YAML replaces the copy's content in place (same file)."""
+    doorway, run = env
+    (before,) = _copies(doorway)
+    path = sdy.CODED_DATA / LANG / "lang_setup" / f"diagnostics_{LANG}.yaml"
+    path.write_text(path.read_text(encoding="utf-8") + "# edited\n", encoding="utf-8")
+    out = run(["sdy", "--lang", LANG, "--apply"])
+    assert f"[{LANG}] Updated → diagnostics file on Drive" in out
+    (after,) = _copies(doorway)
+    assert after.id == before.id
+    assert after.content.endswith(b"# edited\n")
 
 
 def test_an_unprotected_sheet_is_protected_once(env):

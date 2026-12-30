@@ -22,6 +22,10 @@ ARCHIVED = "archived"
 # Kinds of file the Colab side looks for.
 CLASS_SHEET = "class_sheet"
 PLANAR_SHEET = "planar_sheet"
+# The raw diagnostics_{lang_id}.yaml (sync-diagnostics-yaml), which the
+# notebooks read for what the grid copy on the diagnostics Sheet cannot
+# carry, e.g. a language's contexts (planars/contexts.py).
+DIAGNOSTICS_FILE = "diagnostics_file"
 
 # A class-sheet tab's labels, as Sheets developer metadata on the tab
 # (document visibility, so any coordinator's client reads them): its kind

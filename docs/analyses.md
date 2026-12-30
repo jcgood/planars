@@ -139,6 +139,8 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 
 An element counts toward the span when its answers are `y` or `both` (`planars/positive_evidence.py`; each class's rule says which answers). Besides strict and loose spans, each reports a *local span*, leftmost to rightmost counting position, since these domains need not contain the verb root (Chichewa hiatus resolution, 6–8). A `both` element across a gap from the root (the Chichewa subject in tone doubling) is outside the strict span and inside the loose one.
 
+**Contexts.** A language may declare *contexts* once in its diagnostics file (`contexts:`; format in `planars/contexts.py`): which positions a kind of clause can fill and which it must (the Chichewa imperative: OM, root, extensions, final vowel, *-ni*; root and final vowel obligatory). Each tab of these classes, and of metrical's counting path, then also gets a minimal span per context (outward from the root over the obligatory positions, the absent ones skipped, up to the first that does not count: penultimate lengthening in the imperative, 10–19) and a maximal one (the same over the possible positions). So one tab per phenomenon gives both the maximum and the context minima. The Colab notebooks read the contexts from the file's copy in the language's Drive folder (sync-diagnostics-yaml).
+
 ### Metrical (blocked-span constructions)
 
 Metrical's stress-domain path is a `blocked_span`: expand from the keystone outward, stopping just before the first blocking position. Two domain types are defined:

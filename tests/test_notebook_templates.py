@@ -48,7 +48,8 @@ def _download(fake, lang_id, dest):
     return download_language(
         lang_id, dest,
         list_files=lambda q: fake.list_files(q, fields="files(id, name, properties)"),
-        open_spreadsheet=fake.open_spreadsheet)
+        open_spreadsheet=fake.open_spreadsheet,
+        download_file=lambda fid: fake._files[fid].content)
 
 
 @pytest.fixture(autouse=True)

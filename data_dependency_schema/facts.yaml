@@ -48,13 +48,18 @@
   locations:
     - {entity: diagnostics_yaml, detail: "coded_data/{lang}/lang_setup/diagnostics_{lang_id}.yaml -- coordinator-facing source of truth"}
     - {entity: diagnostics_sheet, detail: "the live diagnostics spreadsheet (diagnostics_spreadsheet_id)"}
+    - {entity: diagnostics_file, detail: "the file's copy, as it is, in the language's Drive folder (drive_config diagnostics_file), read by the Colab notebooks (planars/from_sheets.py)"}
   authoritative: diagnostics_yaml
   cascade:
     direction: automatic
     mechanism: >-
       sync-diagnostics-yaml --apply pushes diagnostics_yaml's content to
-      diagnostics_sheet, in data-refresh.yml every day. Every command reads
-      diagnostics_yaml itself (make_forms._read_diagnostics_for_language).
+      diagnostics_sheet, and the file itself to diagnostics_file when its
+      fingerprint differs from the one drive_config records, in
+      data-refresh.yml every day. Every command reads diagnostics_yaml
+      itself (make_forms._read_diagnostics_for_language); only the notebooks
+      read diagnostics_file (2026-12-29: for what the Sheet's grid cannot
+      carry, a language's contexts).
   drift_risk:
     possible: true
     note: >-

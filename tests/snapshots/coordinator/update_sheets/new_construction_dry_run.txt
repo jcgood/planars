@@ -36,9 +36,11 @@ DRY RUN — Languages: ['arao1248', 'stan1293', 'synth0001']
   segmental
     [aspiration_prominence] up to date
     [flapping] up to date
+    [locked tab] Instructions: refresh (its source has changed) (dry run: not yet written)
 
   metrical
     [stress_domain] up to date
+    [locked tab] Instructions: refresh (its source has changed) (dry run: not yet written)
 
   free_occurrence
     [general] up to date
@@ -81,9 +83,11 @@ DRY RUN — Languages: ['arao1248', 'stan1293', 'synth0001']
   segmental
     [aspiration_prominence] up to date
     [flapping] up to date
+    [locked tab] Instructions: refresh (its source has changed) (dry run: not yet written)
 
   metrical
     [stress_domain] up to date
+    [locked tab] Instructions: refresh (its source has changed) (dry run: not yet written)
 
   nonpermutability
     [element_prescreening] up to date

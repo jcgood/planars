@@ -1,11 +1,12 @@
 Dry run — nothing is written.
 
 Connecting to Google APIs...
+  [stan1293] Drive copy of the file already up to date
   [stan1293]   - removed: a_class_the_yaml_never_heard_of
   [stan1293]   + added:   ciscategorial
   [stan1293]   + added:   biuniqueness_deviations / morphs
   [stan1293]   ~ changed: subspanrepetition
   [stan1293] Would update → diagnostics Sheet
 
-Dry run complete: 1 Sheet(s) would be updated.
+Dry run complete: 1 language(s) would be updated (Sheet or Drive copy of the file).
   → run: python -m coding sync-diagnostics-yaml --lang stan1293 --apply

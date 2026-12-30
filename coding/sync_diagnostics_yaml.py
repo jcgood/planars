@@ -8,7 +8,12 @@ Usage:
 
 The YAML is the diagnostics' one home; the Sheet is a read-only copy made
 from it for the annotator, and nothing is read back from it (Phase 10 unit
-11b). The coordinator edits the YAML (by hand, or with ``accept-proposal``
+11b). The file itself is also copied as it is to the language's Drive
+folder (``diagnostics_{lang_id}.yaml``, a ``diagnostics_file``), when it
+changed, for the Colab notebooks (``planars/from_sheets.py``): they read
+from it what the Sheet's grid cannot carry, such as the language's
+contexts (``planars/contexts.py``; 2026-12-29). Both go through the
+doorway. The coordinator edits the YAML (by hand, or with ``accept-proposal``
 from the language's proposal sheet). Until 2026-10-27 the command also
 wrote a ``diagnostics_{lang_id}.tsv`` copy beside the YAML, and the Sheet
 direction was ``--to-sheet``; the TSV was deleted (ownership-design Q5) and
@@ -135,12 +140,13 @@ def _describe_changes(current_df: pd.DataFrame, new_df: pd.DataFrame) -> List[st
 
 
 def _sync_to_sheet(lang_id: str, config: dict, apply: bool, error_langs: List[str]) -> bool:
-    """Sync YAML → Google Sheet for one language.
+    """Sync YAML → Google Sheet (and the file's Drive copy) for one language.
 
-    Validates the YAML, renders it as rows, compares them with the
+    Validates the YAML, copies the file itself to Drive if it changed
+    (``_sync_file``), renders it as rows, compares them with the
     diagnostics Sheet, and with ``apply`` rewrites the Sheet if they differ.
     The Sheet is the tooling's (annotators read it), so nothing on it is lost.
-    Returns True if changes were made (or would be).
+    Returns True if changes were made (or would be), to either.
     """
     from .drive_doorway import get_doorway
 
@@ -152,6 +158,7 @@ def _sync_to_sheet(lang_id: str, config: dict, apply: bool, error_langs: List[st
     if not diag_id:
         print(f"  [{lang_id}] No diagnostics_spreadsheet_id in the ID file — skipping")
         return False
+    file_changed = _sync_file(lang_id, config, apply)
 
     new_df = _yaml_to_grid_df(yaml_data, lang_id)
 
@@ -160,7 +167,7 @@ def _sync_to_sheet(lang_id: str, config: dict, apply: bool, error_langs: List[st
         current_rows = ss.sheet1.get_all_values()
     except Exception as e:
         print(f"  [{lang_id}] Could not read Sheet: {e}")
-        return False
+        return file_changed
 
     # Read-only for everyone but its owner, coordinators included (they are
     # writers on the root folder); checked every run.
@@ -174,7 +181,7 @@ def _sync_to_sheet(lang_id: str, config: dict, apply: bool, error_langs: List[st
         ).fillna("")
         if current_df.reset_index(drop=True).equals(new_df.reset_index(drop=True)):
             print(f"  [{lang_id}] Sheet already up to date")
-            return False
+            return file_changed
         for line in _describe_changes(current_df, new_df):
             print(f"  [{lang_id}]   {line}")
     else:
@@ -189,6 +196,44 @@ def _sync_to_sheet(lang_id: str, config: dict, apply: bool, error_langs: List[st
     else:
         print(f"  [{lang_id}] Would update → diagnostics Sheet")
 
+    return True
+
+
+def _sync_file(lang_id: str, config: dict, apply: bool) -> bool:
+    """Copy the YAML as it is to the language's Drive folder, for the
+    notebooks (planars/from_sheets.py), which read from it what the Sheet's
+    grid cannot carry (a language's contexts, planars/contexts.py). Written
+    through the doorway, which checks it against its file spec
+    (sheet_spec.file_spec); uploaded only when its fingerprint differs from
+    the last upload's (kept in the ID file), so Drive gains no daily revision.
+    Called only for a YAML that passed validation. Returns True if it was
+    (or would be) uploaded."""
+    import hashlib
+    from . import drive, drive_door, drive_ids
+    from .drive_doorway import get_doorway
+
+    yaml_path = CODED_DATA / lang_id / "lang_setup" / f"diagnostics_{lang_id}.yaml"
+    content = yaml_path.read_bytes()
+    sha = hashlib.sha256(content).hexdigest()
+    last = drive_ids.diagnostics_file(config, lang_id)
+    if last.get("sha256") == sha:
+        print(f"  [{lang_id}] Drive copy of the file already up to date")
+        return False
+    folder_id = config.get(lang_id, {}).get("folder_id")
+    if not folder_id:
+        print(f"  [{lang_id}] No folder_id in the ID file — the file is not copied to Drive")
+        return False
+    if not apply:
+        print(f"  [{lang_id}] Would {'update' if last else 'create'} → diagnostics file on Drive")
+        return True
+    file_id = drive.create_or_update_file(
+        get_doorway(), content, folder_id, last.get("id"),
+        identity=drive_door.lang_file(drive_door.DIAGNOSTICS_FILE, lang_id))
+    drive_ids.set_diagnostics_file(config, lang_id, file_id, sha)
+    # Saved per language, as generate-reports does, so a later failure
+    # cannot lose this file's ID and make the next run create a duplicate.
+    drive._save_drive_config(config)
+    print(f"  [{lang_id}] {'Updated' if last else 'Created'} → diagnostics file on Drive")
     return True
 
 
@@ -246,9 +291,10 @@ def main(args: argparse.Namespace | None = None) -> None:
         changed += _sync_to_sheet(lang_id, config, apply, error_langs)
     print()
     if apply:
-        print(f"Done: {changed} Sheet(s) updated.")
+        print(f"Done: {changed} language(s) updated (Sheet or Drive copy of the file).")
     else:
-        print(f"Dry run complete: {changed} Sheet(s) would be updated.")
+        print(f"Dry run complete: {changed} language(s) would be updated "
+              f"(Sheet or Drive copy of the file).")
         if changed:
             print(f"  → run: {_apply_command(lang_filter)}")
     if error_langs:

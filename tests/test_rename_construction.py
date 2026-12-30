@@ -10,6 +10,7 @@ take each tab's construction from its label, which must follow the rename.)
 """
 from __future__ import annotations
 
+import copy
 import io
 import json
 import sys
@@ -81,9 +82,13 @@ def _give_old_names(doorway, coded: Path) -> None:
 def env(monkeypatch, tmp_path):
     doorway = FakeDriveDoorway.from_fixtures()
     coded = use_frozen_coded_data(monkeypatch, tmp_path)
+    # The ID file lives in memory across runs, so a record one run writes
+    # (the diagnostics file's Drive copy) is there for the next.
+    saved = {"config": FakeDriveDoorway.drive_config()}
     for mod in (rc, sys.modules["coding.drive"]):
-        monkeypatch.setattr(mod, "_load_drive_config", FakeDriveDoorway.drive_config)
-    monkeypatch.setattr(sys.modules["coding.drive"], "_save_drive_config", lambda cfg: None)
+        monkeypatch.setattr(mod, "_load_drive_config", lambda: copy.deepcopy(saved["config"]))
+    monkeypatch.setattr(sys.modules["coding.drive"], "_save_drive_config",
+                        lambda cfg: saved.update(config=copy.deepcopy(cfg)))
     drive_doorway.set_doorway(doorway)
     _give_old_names(doorway, coded)
 

@@ -11,6 +11,7 @@
       "enum": [
         "planar_sheet",
         "diagnostics_sheet",
+        "diagnostics_file",
         "annotation_sheet",
         "status_sheet",
         "collaborator_doc",

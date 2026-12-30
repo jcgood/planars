@@ -1,8 +1,11 @@
 Dry run — nothing is written.
 
 Connecting to Google APIs...
+  [arao1248] Drive copy of the file already up to date
   [arao1248] Sheet already up to date
+  [stan1293] Drive copy of the file already up to date
   [stan1293] Sheet already up to date
+  [synth0001] Drive copy of the file already up to date
   [synth0001] Sheet already up to date
 
-Dry run complete: 0 Sheet(s) would be updated.
+Dry run complete: 0 language(s) would be updated (Sheet or Drive copy of the file).
