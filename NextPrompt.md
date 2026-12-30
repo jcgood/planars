@@ -36,7 +36,8 @@ annotators waits on Jeff (#338).
 
 **Chichewa [nyan1308], span coding to element coding** (2026-12-29).
 Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
-private, in planars-data). Waits on Jeff for the questions listed there.
+private, in planars-data). Design settled; next: draft Chichewa's
+diagnostics file and build the schema changes it lists.
 
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
