@@ -435,9 +435,10 @@ element_tags:
     that occurs in both (English "not" at v:neg1 to v:neg4), which is what
     nonpermutability and the pair sheets read as variable ordering. When
     the same form is two different morphemes, end each with a tag in square
-    brackets giving the morpheme's conventional gloss: Chichewa ku-[2ndOM]
-    (second person object marker) and ku-[15/17] (class 15 and 17
-    marker). The tagged elements are then different elements everywhere.
+    brackets giving the morpheme's conventional gloss: Chichewa subject
+    marker ku-[15/17] (classes 15 and 17) and tense-aspect ku-[PROG]
+    (progressive). The tagged elements are then different elements
+    everywhere.
   why_a_gloss: >
     The tag names the morpheme, not the position, because in a maximal
     planar one morpheme can occupy several positions (see the principle
@@ -449,10 +450,10 @@ element_tags:
     incidental (Jeff, 2026-12-29, replacing position tags used earlier that
     day).
   form: >
-    One tag, at the end, after the form, with no space: ku-[2ndOM]. Write
+    One tag, at the end, after the form, with no space: ku-[PROG]. Write
     the gloss as in an interlinear gloss (Leipzig Glossing Rules
     abbreviations, Bantu noun classes as numbers). Sheets show the form
-    bracketed as usual and the tag after it: [ku-][2ndOM].
+    bracketed as usual and the tag after it: [ku-][PROG].
   consistency: >
     A form tagged anywhere must be tagged everywhere it appears (an error
     otherwise), so no untagged copy is left to read as the same element.
@@ -463,8 +464,11 @@ element_tags:
     ti-[1PL/13]. Splitting them would build homophony into the planar where
     vagueness suffices, and would hide deviations from biuniqueness the
     analysis should find. Split a form only where the analysis needs the
-    morphemes apart (Chichewa 2sg subject u-[2sgSM], second person object
-    ku-[2ndOM], which -ni at v:2pl disambiguates for number).
+    morphemes apart. A meaning that combines with a piece in another
+    position does not need a split: Chichewa object ku-[2nd/15/17] is one
+    element although only its second person reading occurs with -ni at
+    v:2pl, because that extended exponence is coded on the element's row
+    (co_exponents) and its span is the same (Jeff, 2026-12-29).
   mnemonic_only: >
     A tag is identity and nothing more: the tooling compares tags but never
     reads what they say. What a form means (its syncretism, its allomorphs)
@@ -472,9 +476,9 @@ element_tags:
     so the same fact is never recorded in two places (Jeff, 2026-12-29).
   gloss_style: >
     The position supplies the function (subject, object), so a tag gives
-    only the gloss where that is enough: ti-[1PL/13], not ti-[1PL.SM]. Add
-    the function only where the bare gloss would be ambiguous (ku-[2ndOM]:
-    "2" alone is class 2).
+    only the gloss where that is enough: ti-[1PL/13], not ti-[1PL.SM].
+    Write a gloss so it cannot be misread: ku-[2nd/15/17], since "2" alone
+    is class 2.
   status: >
     Conventional glosses, slash-joined for homophones within a position
     (Jeff, 2026-12-29).

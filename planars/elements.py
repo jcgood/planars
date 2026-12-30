@@ -5,11 +5,11 @@
 (``-s`` -> ``[-s]``) so spreadsheets don't read it as a formula.
 
 An element may end in a tag, the morpheme's conventional gloss: the same
-form is then two elements, ``ku-[15/17]`` and ``ku-[2ndOM]``, where an
+form is then two elements, ``ku-[15/17]`` and ``ku-[PROG]``, where an
 untagged form in two positions is one element that occurs in both (English
 *not*). ``element_form`` and ``element_tag`` split a tagged element;
-``wrap_element`` brackets the form and keeps the tag (``ku-[2ndOM]`` ->
-``[ku-][2ndOM]``). The convention is planar.yaml's ``element_tags`` (Jeff,
+``wrap_element`` brackets the form and keeps the tag (``ku-[PROG]`` ->
+``[ku-][PROG]``). The convention is planar.yaml's ``element_tags`` (Jeff,
 2026-12-29, for Chichewa's subject, object and tense markers).
 ``coding.make_forms`` re-exports ``wrap_element`` (it uses
 ``split_elements`` privately, as ``_split_elements``).
@@ -56,13 +56,13 @@ def split_elements(raw: str) -> List[str]:
 
 
 def element_tag(element: str) -> Optional[str]:
-    """The element's tag (``ku-[2ndOM]`` -> ``2ndOM``), or None if it has none."""
+    """The element's tag (``ku-[PROG]`` -> ``PROG``), or None if it has none."""
     match = _TAG_RE.match(str(element).strip())
     return match.group(2).strip() if match else None
 
 
 def element_form(element: str) -> str:
-    """The element without its tag (``ku-[2ndOM]`` -> ``ku-``)."""
+    """The element without its tag (``ku-[PROG]`` -> ``ku-``)."""
     element = str(element).strip()
     match = _TAG_RE.match(element)
     return match.group(1).strip() if match else element
@@ -72,7 +72,7 @@ def wrap_element(element: str) -> str:
     """An element as every sheet shows it: stripped, and its form bracketed
     if it starts or ends with a hyphen (planar.yaml's Element convention;
     Sheets would otherwise read '-ing' as a formula), with any tag after
-    it (``ku-[2ndOM]`` -> ``[ku-][2ndOM]``). Wrapping twice changes nothing."""
+    it (``ku-[PROG]`` -> ``[ku-][PROG]``). Wrapping twice changes nothing."""
     element = str(element).strip()
     tag = element_tag(element)
     form = element_form(element)
