@@ -564,6 +564,16 @@ analyses:
           right neighbor exists (absolute right edge of the structure) or this position
           is irrelevant to the flapping process.
 
+      - name: applies
+        values: [y, n, both, na]
+        description: >
+          For a process whose answers say only whether an element is inside its
+          domain (Chichewa vowel harmony, mu-contraction, hiatus resolution):
+          does the process apply to this element? y = always; both = sometimes
+          (e.g. only with some neighbours); n = never; na = the process cannot
+          reach this element at all. The domain need not contain the verb root
+          (local span).
+
   # suprasegmental is retired as of issue #100. Constructions redistributed to:
   #   metrical (stress_domain) — uses accented/obligatory/independence (blocked-span)
   #   tonosegmental (tone melody, superhigh-assignment) — uses applies
@@ -578,23 +588,34 @@ analyses:
       (Cherokee). Each process is annotated in its own TSV.
     diagnostic_criteria:
       - name: applies
-        values: [y, n]
+        values: [y, n, both]
         description: >
-          Whether the tonal phonological process applies to this element's position.
-          y = this position is within the domain of the tonal rule.
+          Whether the tonal phonological process applies to this element.
+          y = always within the domain of the tonal rule; both = sometimes (the
+          Chichewa subject in tone doubling: in some sentences it is inside);
+          n = never. The domain need not contain the verb root (local span).
 
   - name: tonosegmental
     description: >
       [AUTO-DERIVED] Tests which span is governed by a tonal melody assigned to
       a segmental span as the surface realisation of a grammatical or semantic
       feature (e.g., Chatino TAM tone melodies, Cherokee superhigh-assignment).
-      Each melody is annotated in its own TSV.
+      Each melody is annotated in its own TSV. The domain is the union of the
+      melody's targets and its trigger (issue #70, decided 2026-12-29).
     diagnostic_criteria:
-      - name: applies
-        values: [y, n]
+      - name: target
+        values: [y, n, both]
         description: >
-          Whether the tonosegmental process applies to this element's position.
-          y = this position is within the domain of the tonal melody assignment rule.
+          Do the melody's tones land on this element? y = always; both =
+          sometimes (e.g. only when the element is long enough to carry them);
+          n = never.
+      - name: trigger
+        values: [y, n, both]
+        description: >
+          Does this element bring the melody about? y for the tense-aspect
+          marker (or other morpheme) whose melody it is; both when it does so
+          only in some of its uses; n otherwise. A trigger need not be a
+          target: the domain covers both.
 
   - name: intonational
     description: >
@@ -603,10 +624,11 @@ analyses:
       annotated in its own TSV.
     diagnostic_criteria:
       - name: applies
-        values: [y, n]
+        values: [y, n, both]
         description: >
-          Whether the intonational pattern applies to this element's position.
-          y = this position is within the intonational domain.
+          Whether the intonational pattern applies to this element.
+          y = always within the intonational domain; both = sometimes (the
+          Chichewa question marker kodi); n = never.
 
   - name: coreference
     description: >

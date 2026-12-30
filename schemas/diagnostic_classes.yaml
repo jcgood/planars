@@ -778,7 +778,7 @@ classes:
     # via construction_criteria in diagnostics_{lang_id}.yaml).  All known criteria
     # are listed in optional_criteria so check-codebook can validate them when present.
     required_criteria: []
-    optional_criteria: [aspirated, flapping_left, flapping_internal, flapping_right]
+    optional_criteria: [aspirated, flapping_left, flapping_internal, flapping_right, applies]
     span_rule: >
       Construction-specific positive-evidence path:
 
@@ -786,8 +786,9 @@ classes:
         diagnostics_{lang_id}.yaml. An element counts toward the span when ALL of its
         construction's criteria are in {y, both}:
 
-        Single-criterion constructions (e.g. aspiration_prominence):
-          aspirated ∈ {y, both} → element counts toward the span.
+        Single-criterion constructions (e.g. aspiration_prominence, or applies
+        for a process whose answers say only whether an element is inside):
+          aspirated (or applies) ∈ {y, both} → element counts toward the span.
 
         Multi-criterion chain constructions (e.g. flapping):
           ALL of flapping_left, flapping_internal, flapping_right ∈ {y, both}
@@ -795,12 +796,16 @@ classes:
           element). n or na at any criterion breaks the chain.
 
         both counts toward the span in all cases: it indicates variable application
-        of the process. The strong/weak distinction (y-only vs y/both) is latent
-        in the annotation data and can be derived analytically.
+        of the process. Where a gap lies between a both element and the keystone,
+        the strict span leaves it out and the loose span takes it in.
 
         Complete: ALL elements in the position count toward the span.
         Partial: at least one element counts toward the span.
-        Returns four spans (strict/loose × complete/partial).
+        The keystone's own answers count.
+        Returns six spans: strict, loose and local, each over complete and
+        partial positions. The local span runs from the leftmost to the
+        rightmost counting position and need not contain the keystone; its
+        extended span is the loose span.
     keystone_active_default: true  # Adam confirmed 2026-04-17: the verbstem's
                                    # segmental properties are real data, and no
                                    # segmental criterion is self-referential on
@@ -827,10 +832,15 @@ classes:
     required_criteria: [applies]
     optional_criteria: []
     span_rule: >
-      A position counts toward the span if it contains an element where applies=y.
-      Complete position: ALL elements in the position have applies=y. Partial
-      position: at least one element has applies=y. Returns four spans
-      (strict/loose × complete/partial).
+      An element counts toward the span if applies ∈ {y, both} (both: sometimes
+      inside the domain); the keystone's own answer counts. Complete position:
+      ALL elements in the position count. Partial position: at least one
+      element counts. Returns six spans: strict, loose and local, each over
+      complete and partial positions. Where a gap lies between a both element
+      and the keystone, the strict span leaves it out and the loose span takes
+      it in. The local span runs from the leftmost to the rightmost counting
+      position and need not contain the keystone; its extended span is the
+      loose span.
     keystone_active_default: "[NEEDS REVIEW]"
 
   - name: tonosegmental
@@ -850,13 +860,20 @@ classes:
       # One TSV per tonal melody. Non-exhaustive examples.
       - tone melody domain        # e.g., Chatino TAM tonal alternations: pos. 10-13
       - superhigh-assignment domain  # e.g., Cherokee: pos. 5/7-22
-    required_criteria: [applies]
+    # target + trigger replaced applies (issue #70, decided 2026-12-29): a
+    # melody's trigger (the tense-aspect marker whose melody it is) need not
+    # lie among its targets, and the domain covers both.
+    required_criteria: [target, trigger]
     optional_criteria: []
     span_rule: >
-      A position counts toward the span if it contains an element where applies=y.
-      Complete position: ALL elements in the position have applies=y. Partial
-      position: at least one element has applies=y. Returns four spans
-      (strict/loose × complete/partial).
+      An element counts toward the span if target ∈ {y, both} OR trigger ∈
+      {y, both}: the domain is the union of the melody's targets and its
+      trigger. The keystone's own answers count. Complete position: ALL
+      elements in the position count. Partial position: at least one element
+      counts. Returns six spans: strict, loose and local, each over complete
+      and partial positions. The local span runs from the leftmost to the
+      rightmost counting position and need not contain the keystone; its
+      extended span is the loose span.
     keystone_active_default: "[NEEDS REVIEW]"
 
   - name: intonational
@@ -875,10 +892,15 @@ classes:
     required_criteria: [applies]
     optional_criteria: []
     span_rule: >
-      A position counts toward the span if it contains an element where applies=y.
-      Complete position: ALL elements in the position have applies=y. Partial
-      position: at least one element has applies=y. Returns four spans
-      (strict/loose × complete/partial).
+      An element counts toward the span if applies ∈ {y, both} (both: sometimes
+      inside the domain); the keystone's own answer counts. Complete position:
+      ALL elements in the position count. Partial position: at least one
+      element counts. Returns six spans: strict, loose and local, each over
+      complete and partial positions. Where a gap lies between a both element
+      and the keystone, the strict span leaves it out and the loose span takes
+      it in. The local span runs from the leftmost to the rightmost counting
+      position and need not contain the keystone; its extended span is the
+      loose span.
     keystone_active_default: "[NEEDS REVIEW]"
 
   - name: pausing

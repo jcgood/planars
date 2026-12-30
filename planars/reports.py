@@ -99,6 +99,11 @@ _FREEOC_SPANS         = list(_span_map.get("free_occurrence", {}).items())
 # Standard 4-span pattern shared by most simple modules.
 _SIMPLE_SPANS         = list(_span_map.get("simple_variants", {}).items())
 
+# The two local spans the classes read by positive evidence add
+# (planars/positive_evidence.py), and which classes those are.
+_LOCAL_SPANS          = list(_span_map.get("local_variants", {}).items())
+_LOCAL_ANALYSES       = frozenset(_span_map.get("local_analyses", []))
+
 _subspan_map    = _span_map.get("subspanrepetition", {})
 _SUBSPAN_CATS   = _subspan_map.get("categories", {})
 _SUBSPAN_VARIANTS = list(_subspan_map.get("variants", {}).items())
@@ -167,9 +172,16 @@ def _make_simple_rows(analysis_name, span_list=None, prefix=None):
     if prefix is None:
         prefix = _SIMPLE_PREFIXES.get(analysis_name, analysis_name)
 
+    # A class listed in terms.yaml's local_analyses also has local spans; one
+    # with no counting position is None and gets no row (it covers nothing).
+    local = _LOCAL_SPANS if analysis_name in _LOCAL_ANALYSES else []
+
     def _fn(result, lang_id):
-        return [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
+        rows = [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
                 for key, label in span_list]
+        rows += [_span_row(lang_id, analysis_name, f"{prefix} {label}", key, result)
+                 for key, label in local if result.get(key) is not None]
+        return rows
 
     return _fn
 
@@ -222,6 +234,12 @@ _STANDARD_WEIGHTS = {
     "strict_partial_span": ("strict_complete_span", "position_counts"),
     "loose_partial_span":  ("loose_complete_span",  "position_counts"),
 }
+# The classes with local spans: a local partial span's counterpart is the
+# local complete span, which may be None (then every position is gained).
+_LOCAL_WEIGHTS = {
+    **_STANDARD_WEIGHTS,
+    "local_partial_span": ("local_complete_span", "position_counts"),
+}
 
 _WEIGHTED_SPANS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "ciscategorial":     _STANDARD_WEIGHTS,
@@ -242,10 +260,10 @@ _WEIGHTED_SPANS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "free_occurrence":         {},
     "biuniqueness_deviations": {},
     "repair":                  _STANDARD_WEIGHTS,
-    "segmental":               _STANDARD_WEIGHTS,
-    "tonal":                   _STANDARD_WEIGHTS,
-    "tonosegmental":           _STANDARD_WEIGHTS,
-    "intonational":            _STANDARD_WEIGHTS,
+    "segmental":               _LOCAL_WEIGHTS,
+    "tonal":                   _LOCAL_WEIGHTS,
+    "tonosegmental":           _LOCAL_WEIGHTS,
+    "intonational":            _LOCAL_WEIGHTS,
     "pausing":                 _STANDARD_WEIGHTS,
     "proform":                 _STANDARD_WEIGHTS,
     "play_language":           _STANDARD_WEIGHTS,

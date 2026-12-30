@@ -110,10 +110,10 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 | `nonpermutability` | `scopal` (pair-level) | 3 spans (strict, minimal flexible, maximal flexible) | [AUTO-DERIVED] ‡ |
 | `coreference` | `referential` (prescreening); `reflexive_allowed`, `pronoun_allowed`, `np_allowed` (pair-level, per construction) | 4 spans per construction (binder strict/loose + bindee strict/loose) | [AUTO-DERIVED: NEEDS REVIEW] § |
 | `free_occurrence` | `free`, `left-edge-of-free-form`, `right-edge-of-free-form`, `dependent-on-left`, `dependent-on-right` | 2 spans (minimal, maximal) | [AUTO-DERIVED] |
-| `segmental` | `aspirated` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] ‡ |
-| `tonal` | `applies` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
-| `tonosegmental` | `applies` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
-| `intonational` | `applies` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
+| `segmental` | per construction: `aspirated`, the three `flapping_*`, or `applies` | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] ‡ |
+| `tonal` | `applies` (y/n/both) | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] |
+| `tonosegmental` | `target`, `trigger` (the domain is their union) | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] |
+| `intonational` | `applies` (y/n/both) | 6 (strict/loose/local × complete/partial) | [AUTO-DERIVED] |
 | `biuniqueness_deviations` | `forms_relation` (morphemes tab); `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by`, `trigger_filled` (morphs tab) | 2 per domain (local, extended); one domain per deviating morpheme at a position | [AUTO-DERIVED] |
 | `repair` | `restart` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `pausing` | `pause_domain` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
@@ -135,9 +135,13 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 
 ## Notes on specific analyses
 
-### Metrical and segmental (blocked-span constructions)
+### Segmental, tonal, tonosegmental, intonational (positive evidence)
 
-Both support a `blocked_span` path: expand from the keystone outward, stopping just before the first blocking position. Two domain types are defined:
+An element counts toward the span when its answers are `y` or `both` (`planars/positive_evidence.py`; each class's rule says which answers). Besides strict and loose spans, each reports a *local span*, leftmost to rightmost counting position, since these domains need not contain the verb root (Chichewa hiatus resolution, 6–8). A `both` element across a gap from the root (the Chichewa subject in tone doubling) is outside the strict span and inside the loose one.
+
+### Metrical (blocked-span constructions)
+
+Metrical's stress-domain path is a `blocked_span`: expand from the keystone outward, stopping just before the first blocking position. Two domain types are defined:
 
 - **Minimal**: blocked by `accented ∈ {y, both} AND independence=y`
 - **Maximal**: blocked by `obligatory=y AND independence=y`

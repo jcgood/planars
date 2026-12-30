@@ -295,6 +295,7 @@ def _check_chart_keys() -> List[str]:
     from planars.reports import (
         _BIUNIQ_VARIANTS, _CISC_SPANS, _NONINT_SPANS, _METRICAL_BLOCKED_SPANS,
         _SUBSPAN_CATS, _SUBSPAN_VARIANTS, _SIMPLE_SPANS, _NONPERM_SPANS, _FREEOC_SPANS,
+        _LOCAL_SPANS, _LOCAL_ANALYSES,
     )
     from planars.io import load_filled_tsv
 
@@ -441,8 +442,10 @@ def _check_chart_keys() -> List[str]:
         ("play_language",         play_language.derive_play_language_domains, play_language._REQUIRED_CRITERIA),
         ("idiom",                 idiom.derive_idiom_domains,                 idiom._REQUIRED_CRITERIA),
     ]
+    local_keys = [k for k, _ in _LOCAL_SPANS]
     for name, derive_fn, req_criteria in simple_cases:
-        _check(name, derive_fn, simple_keys,
+        keys = simple_keys + (local_keys if name in _LOCAL_ANALYSES else [])
+        _check(name, derive_fn, keys,
                _make_minimal_tsv(list(req_criteria)),
                req_criteria)
 

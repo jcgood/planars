@@ -5,12 +5,16 @@ the farthest in-span position on each side), ``blocked_span`` (up to the
 first blocking position), ``position_sets_from_element_mask`` (partial and
 complete positions from a per-element yes/no, with each position's *k of n*),
 ``gained_position_counts`` (the positions a partial span gains over its
-complete counterpart, with their k of n) and ``fmt_span`` (a span as text).
-The terms themselves are defined in ``schemas/terms.yaml``.
+complete counterpart, with their k of n), ``local_span`` (leftmost to
+rightmost counting position, keystone not required), ``positive_evidence_spans``
+(the position sets and the six spans of a class read by positive evidence:
+strict, loose and local, each over complete and partial positions) and
+``fmt_span`` (a span as text). The terms themselves are defined in
+``schemas/terms.yaml``.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import pandas as pd
 
@@ -56,16 +60,19 @@ def blocked_span(
     return left, right
 
 
-def fmt_span(span: Tuple[int, int], pos_to_name: Dict[int, str]) -> str:
+def fmt_span(span: Optional[Tuple[int, int]], pos_to_name: Dict[int, str]) -> str:
     """Format a (left, right) span as a human-readable string with position names.
 
     Args:
-        span: (left_edge, right_edge) position number pair.
+        span: (left_edge, right_edge) position number pair, or None for a
+            local span with no counting position.
         pos_to_name: mapping from position number to position name.
 
     Returns:
         A string like "positions 3–7  (det:article → v:verbstem)".
     """
+    if span is None:
+        return "none (no position counts toward the span)"
     l, r = span
     return f"positions {l}\u2013{r}  ({pos_to_name.get(l, '?')} \u2192 {pos_to_name.get(r, '?')})"
 
@@ -113,6 +120,48 @@ def loose_span(span_positions: Set[int], keystone_pos: int) -> Tuple[int, int]:
     return left, right
 
 
+def local_span(span_positions: Set[int]) -> Optional[Tuple[int, int]]:
+    """Leftmost to rightmost position that counts toward the span.
+
+    Read from the domain's own positions alone: it contains the keystone only
+    if the keystone counts or falls between counting positions (schemas/
+    terms.yaml, "local span"). None when no position counts, since such a
+    domain has no stretch to report (a strict or loose span still has the
+    keystone). Its extended span is the loose span over the same positions,
+    so no separate function computes it.
+    """
+    if not span_positions:
+        return None
+    return min(span_positions), max(span_positions)
+
+
+def positive_evidence_spans(
+    domain_df: pd.DataFrame, element_mask: pd.Series, keystone_pos: int
+) -> Dict[str, object]:
+    """The position sets and spans of a class read by positive evidence.
+
+    ``domain_df`` holds the rows the span rule reads, the keystone's included
+    when its answers count (segmental, tonal, tonosegmental, intonational);
+    ``element_mask`` says which elements count toward the span. Returns
+    complete_positions and partial_positions (sorted lists), position_counts
+    (each position's k of n), and six spans: strict, loose and local, each
+    over complete and partial positions. A local span is None when no
+    position counts.
+    """
+    partial, complete, counts = position_sets_from_element_mask(domain_df, element_mask)
+    return {
+        "complete_positions":   sorted(complete),
+        "partial_positions":    sorted(partial),
+        "position_counts":      counts,
+        "strict_complete_span": strict_span(complete, keystone_pos),
+        "loose_complete_span":  loose_span(complete, keystone_pos),
+        "strict_partial_span":  strict_span(partial, keystone_pos),
+        "loose_partial_span":   loose_span(partial, keystone_pos),
+        "local_complete_span":  local_span(complete),
+        "local_partial_span":   local_span(partial),
+    }
+
+
 def position_sets_from_element_mask(
     data_df: pd.DataFrame, element_mask: pd.Series
 ) -> Tuple[Set[int], Set[int], Dict[int, Tuple[int, int]]]:
@@ -145,7 +194,7 @@ def position_sets_from_element_mask(
 
 def gained_position_counts(
     span: Tuple[int, int],
-    counterpart: Tuple[int, int],
+    counterpart: Optional[Tuple[int, int]],
     counts: Dict[int, Tuple[int, int]],
 ) -> List[Tuple[int, int, int]]:
     """The positions `span` covers beyond `counterpart`, each with its k of n.
@@ -157,9 +206,13 @@ def gained_position_counts(
     ``(position, k, n)`` from `counts` (``position_sets_from_element_mask``'s
     third value), in position order; a loose span's gap is gained with k = 0.
     A position with no elements in the data has no count and is left out.
-    The keystone is never gained: both spans always contain it.
+    For strict and loose spans the keystone is never gained: both spans
+    always contain it. A local span's counterpart may be None (no position
+    complete): then every position of `span` is gained.
     """
     left, right = span
+    if counterpart is None:
+        return [(p, *counts[p]) for p in range(left, right + 1) if p in counts]
     c_left, c_right = counterpart
     gained = [p for p in range(left, right + 1) if not c_left <= p <= c_right]
     return [(p, *counts[p]) for p in gained if p in counts]

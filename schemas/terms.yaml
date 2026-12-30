@@ -72,14 +72,19 @@ terms:
       A span read from the domain's own positions alone: leftmost to rightmost.
       It does not need the keystone, and contains it only when the facts put it
       there (Chichewa hiatus resolution: 6–8, keystone at 10). Used for domains
-      that need not include the keystone (biuniqueness deviations). Called the
-      "raw span" until 2026-12-29.
+      that need not include the keystone: biuniqueness deviations, and the
+      classes read by positive evidence (segmental, tonal, tonosegmental,
+      intonational), where it is taken over complete and over partial
+      positions like their strict and loose spans. Called the "raw span"
+      until 2026-12-29.
 
   - term: extended span
     definition: >
       A local span extended to include the keystone (hiatus resolution: 6–10),
       so it can be compared with spans that contain the keystone by definition.
-      Called the "anchored span" until 2026-12-29.
+      For the classes read by positive evidence it is their loose span over
+      the same positions, so it is not reported a second time. Called the
+      "anchored span" until 2026-12-29.
 
   - term: strict span
     definition: >
@@ -282,6 +287,14 @@ chart_labels:
       meaning: Strict span over partial positions where the segmental process applies to at least one element.
     - label: "seg loose partial"
       meaning: Loose span over partial positions where the segmental process applies to at least one element.
+    - label: "seg local complete"
+      meaning: >
+        Local span over complete positions: leftmost to rightmost position where the
+        process applies to every element; need not contain the keystone. Absent when no
+        position is complete. The same pair ("local complete", "local partial") follows
+        the class name for tonal, tonosegmental and intonational.
+    - label: "seg local partial"
+      meaning: Local span over partial positions (the process applies to at least one element).
 
   pausing:
     - label: "pause strict complete"
@@ -344,6 +357,19 @@ span_label_map:
     loose_complete_span:  "loose complete"
     strict_partial_span:  "strict partial"
     loose_partial_span:   "loose partial"
+
+  # Classes read by positive evidence whose domains need not contain the
+  # keystone (planars/positive_evidence.py): their rows add these two local
+  # spans to the four above. A local span with no counting position has no row.
+  local_variants:
+    local_complete_span: "local complete"
+    local_partial_span:  "local partial"
+
+  local_analyses:
+    - segmental
+    - tonal
+    - tonosegmental
+    - intonational
 
   simple_analyses:
     - repair
