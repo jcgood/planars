@@ -12,8 +12,8 @@ from planars.elements import element_form, element_tag, wrap_element
 
 @pytest.mark.parametrize("element, form, tag, shown", [
     ("ku-[SM]", "ku-", "SM", "[ku-][SM]"),
-    ("ku-[2nd/15/17]", "ku-", "2nd/15/17", "[ku-][2nd/15/17]"),
-    ("a-[1/2/6]", "a-", "1/2/6", "[a-][1/2/6]"),
+    ("ku-[2ndOBJ/15/17]", "ku-", "2ndOBJ/15/17", "[ku-][2ndOBJ/15/17]"),
+    ("a-[1SBJ/2SBJ/6SBJ]", "a-", "1SBJ/2SBJ/6SBJ", "[a-][1SBJ/2SBJ/6SBJ]"),
     ("-a[FV]", "-a", "FV", "[-a][FV]"),
     ("kodi[QM]", "kodi", "QM", "kodi[QM]"),
     ("ku-", "ku-", None, "[ku-]"),

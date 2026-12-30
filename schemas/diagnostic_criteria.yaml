@@ -349,7 +349,7 @@ analyses:
           [AUTO-DERIVED: NEEDS REVIEW] (Jeff, 2026-12-29). Elements tab: the
           meanings this one form expresses, comma-separated in the language's
           gloss labels, when there are several (Chichewa subject a-: 1, 2, 6;
-          ti-: 1PL, 13); na for a form with one meaning. Count a meaning only
+          ti-: 1stPL, 13); na for a form with one meaning. Count a meaning only
           if the language distinguishes it somewhere else, e.g. in noun
           prefixes or another agreement slot (Chichewa class 1a has class 1
           agreement everywhere, so it is not a meaning of its own; draft rule).
@@ -358,17 +358,12 @@ analyses:
           as one) over its number of forms. A syncretic form is also a
           deviation domain of its own position: though bound to one slot, it is
           evidence that the slot is inside a word domain. The planar's element
-          tags are mnemonic only and are never read for this.
-      - name: syncretism_kind
-        values: [syncretic, homophonous]
-        description: >
-          [AUTO-DERIVED: NEEDS REVIEW] (Jeff, 2026-12-29). Elements tab,
-          optional, for a form with a syncretism answer: syncretic = one
-          morpheme whose meanings belong together (Chichewa subject a- for
-          classes 1, 2 and 6); homophonous = different morphemes that happen
-          to share the form (ti- for 1PL and class 13). The analyst's
-          judgement; analysts will differ, and the coding records each one's
-          call rather than settling it.
+          tags are mnemonic only and are never read for this. Homophony is not
+          syncretism: different morphemes sharing a form are separate
+          elements in the planar, each with its own tag (Chichewa agreement
+          ku-[2ndOBJ/15/17] and tense-aspect ku-[PROG]), and are never compared
+          here (Jeff, 2026-12-29; replaces a syncretism_kind criterion, which
+          asked the same question a second time).
       - name: morpheme_class
         values: ["<free_text>"]
         description: >

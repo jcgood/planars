@@ -512,7 +512,7 @@ classes:
     #     (variant forms of a filled element, or known members of an open
     #     category) and co_exponents (other positions expressing the same
     #     meaning at the same time); syncretism (the meanings one form
-    #     expresses, when several) and syncretism_kind (2026-12-29).
+    #     expresses, when several; 2026-12-29).
     #   morphemes: one row per morpheme found in elements; the annotator
     #     fills morpheme_class and forms_relation.
     #   morphs: one row per (morpheme, position, form), pre-filled from
@@ -564,8 +564,9 @@ classes:
       - name: zero_morph
         group: no form, a meaning
         derived: true
-      # Coded by the elements tab's syncretism and syncretism_kind criteria
-      # (2026-12-29). Planned: a domain per syncretic form, its positions just
+      # Coded by the elements tab's syncretism criterion (2026-12-29;
+      # homophony is not syncretism, and is coded as separate elements in the
+      # planar). Planned: a domain per syncretic form, its positions just
       # its own (raw span that position; anchored span to the keystone), as
       # evidence the slot is inside a word domain; and a per-slot measure
       # (meanings over forms). Nothing computes either yet: the span rule
@@ -582,7 +583,7 @@ classes:
     # phrasal_accent and segmental leave it empty. What the analysis itself needs
     # is the module's _REQUIRED_CRITERIA (the six morphemes/morphs criteria).
     required_criteria: []
-    optional_criteria: [has_allomorphs, members, co_exponents, syncretism, syncretism_kind,
+    optional_criteria: [has_allomorphs, members, co_exponents, syncretism,
                         morpheme_class,
                         forms_relation, occurs_here, conditioning_type,
                         conditioning_features, conditioned_by, trigger_filled]
