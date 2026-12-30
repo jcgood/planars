@@ -637,12 +637,21 @@ classes:
       Applicable when the language has a metrical or prosodic domain in the verbal
       complex that is defined by accent or stress — a boundary-defined domain where
       the domain expands from the keystone until an independently or obligatorily
-      accented position creates a boundary. One construction per TSV.
+      accented position creates a boundary — or by a metrical unit whose extent
+      the annotator can mark element by element (a stretch ending in one
+      lengthened penult; the stretch that must reach two syllables). One
+      construction per TSV.
     specificity: construction_specific
     known_constructions:
       - stress_domain          # boundary-defined stress domain; e.g., English, stan1293
-    required_criteria: [accented, obligatory, independence]
-    optional_criteria: [left-interaction, right-interaction]
+      - penultimate_lengthening  # counting path, criterion applies; a kind of phrasal accent; e.g., Chichewa
+      - disyllabic_minimality    # counting path, criterion counts_toward_minimum (a minimal word is one binary foot); e.g., Chichewa
+    # Empty since 2026-12-29: each path has its own criteria, declared per
+    # construction in diagnostics_{lang_id}.yaml (as segmental's are), and
+    # check-codebook checks required_criteria on every construction's rows.
+    required_criteria: []
+    optional_criteria: [accented, obligatory, independence, left-interaction, right-interaction,
+                        applies, counts_toward_minimum]
     span_rule: >
       Blocked-span path (accented/obligatory/independence criteria):
         Expand from keystone in each direction, stopping just before the first
@@ -658,6 +667,17 @@ classes:
         The keystone always remains part of the domain. Its criterion values
         participate in blocking checks but it is never excluded from the span.
         Returns minimal/maximal × partial/complete = 4 blocked spans.
+
+      Counting path (a tab without the blocked-span criteria, e.g.
+      penultimate_lengthening with applies, disyllabic_minimality with
+      counts_toward_minimum):
+        An element counts toward the span when ALL of its tab's criteria are
+        in {y, both}; the keystone's own answers count. Complete: ALL elements
+        in the position count. Partial: at least one does. Returns four spans
+        (strict/loose × complete/partial). Where a gap lies between a both
+        element and the keystone, the strict span leaves it out and the loose
+        span takes it in (Chichewa penultimate lengthening: subject both,
+        strict 5–23, loose 3–23).
     keystone_active_default: true  # The verbstem has real stress/accent properties
       # (accented, obligatory, independence) that participate in the blocked-span
       # boundary computation. Keystone rows must be annotated with real values.

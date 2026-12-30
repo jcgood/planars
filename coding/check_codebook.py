@@ -295,7 +295,7 @@ def _check_chart_keys() -> List[str]:
     from planars.reports import (
         _BIUNIQ_VARIANTS, _CISC_SPANS, _NONINT_SPANS, _METRICAL_BLOCKED_SPANS,
         _SUBSPAN_CATS, _SUBSPAN_VARIANTS, _SIMPLE_SPANS, _NONPERM_SPANS, _FREEOC_SPANS,
-        _LOCAL_SPANS, _LOCAL_ANALYSES,
+        _LOCAL_SPANS, _LOCAL_ANALYSES, _METRICAL_COUNTING_SPANS,
     )
     from planars.io import load_filled_tsv
 
@@ -328,11 +328,15 @@ def _check_chart_keys() -> List[str]:
            _make_minimal_tsv(sorted(noninterruption._REQUIRED_CRITERIA)),
            noninterruption._REQUIRED_CRITERIA)
 
-    # metrical (blocked-span: accented/obligatory/independence)
+    # metrical: each path on a tab of its own criteria (blocked-span:
+    # accented/obligatory/independence; counting: disyllabic_minimality's)
     metr_keys = [k for k, _ in _METRICAL_BLOCKED_SPANS]
     _check("metrical", metrical.derive_metrical_domains, metr_keys,
-           _make_minimal_tsv(sorted(metrical._REQUIRED_CRITERIA)),
-           metrical._REQUIRED_CRITERIA)
+           _make_minimal_tsv(sorted(metrical.BLOCKED_CRITERIA)),
+           metrical.BLOCKED_CRITERIA)
+    _check("metrical counting", metrical.derive_metrical_domains,
+           [k for k, _ in _METRICAL_COUNTING_SPANS],
+           _make_minimal_tsv(["counts_toward_minimum"]), {"counts_toward_minimum"})
 
     # subspanrepetition
     subspan_keys = [

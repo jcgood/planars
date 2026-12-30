@@ -92,6 +92,7 @@ _span_map = _load_span_label_map()
 _CISC_SPANS           = list(_span_map.get("ciscategorial", {}).items())
 _NONINT_SPANS         = list(_span_map.get("noninterruption", {}).items())
 _METRICAL_BLOCKED_SPANS = list(_span_map.get("metrical", {}).items())
+_METRICAL_COUNTING_SPANS = list(_span_map.get("metrical_counting", {}).items())
 _NONPERM_SPANS        = list(_span_map.get("nonpermutability", {}).items())
 _COREFERENCE_SPANS         = list(_span_map.get("coreference", {}).items())
 _FREEOC_SPANS         = list(_span_map.get("free_occurrence", {}).items())
@@ -145,8 +146,10 @@ def _rows_from_nonint(result, lang_id):
 
 
 def _rows_from_metrical(result, lang_id):
-    return [_span_row(lang_id, "metrical", label, key, result)
-            for key, label in _METRICAL_BLOCKED_SPANS]
+    """Rows for whichever path the tab took (planars/metrical.py)."""
+    spans = {"blocked": _METRICAL_BLOCKED_SPANS,
+             "counting": _METRICAL_COUNTING_SPANS}[result["path"]]
+    return [_span_row(lang_id, "metrical", label, key, result) for key, label in spans]
 
 
 def _rows_from_biuniq(result, lang_id):
@@ -254,6 +257,7 @@ _WEIGHTED_SPANS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "metrical": {
         "minimal_complete_span": ("minimal_partial_span", "minimal_position_counts"),
         "maximal_complete_span": ("maximal_partial_span", "maximal_position_counts"),
+        **_STANDARD_WEIGHTS,   # the counting path's spans
     },
     "nonpermutability":        {},
     "coreference":             {},

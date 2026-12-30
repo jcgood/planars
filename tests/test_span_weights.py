@@ -32,7 +32,8 @@ def test_partial_spans_carry_their_gained_positions():
 
 
 def test_metrical_weighs_its_wider_complete_span():
-    result = {"minimal_partial_span": (4, 5), "minimal_complete_span": (3, 5),
+    result = {"path": "blocked",
+              "minimal_partial_span": (4, 5), "minimal_complete_span": (3, 5),
               "maximal_partial_span": (4, 5), "maximal_complete_span": (4, 5),
               "minimal_position_counts": {3: (2, 3), 4: (1, 1)},
               "maximal_position_counts": {3: (2, 3), 4: (1, 1)}}
@@ -40,6 +41,21 @@ def test_metrical_weighs_its_wider_complete_span():
     assert rows["minimal_complete_span"]["Position_Basis"] == "partial"
     assert rows["minimal_complete_span"]["Gained_Positions"] == [(3, 2, 3)]
     assert rows["minimal_partial_span"]["Position_Basis"] == "complete"
+
+
+def test_metrical_counting_path_weighs_its_partial_spans():
+    # penultimate_lengthening: the subject (3) both, across a gap at 4.
+    result = {"path": "counting",
+              "strict_complete_span": (5, 7), "loose_complete_span": (5, 7),
+              "strict_partial_span": (5, 7), "loose_partial_span": (3, 7),
+              "position_counts": {3: (1, 1), 4: (0, 1), 5: (1, 1)}}
+    rows = {r["Span_Key"]: r for r in _span_rows("metrical", "penultimate_lengthening",
+                                                result, "nyan1308")}
+    assert set(rows) == {"strict_complete_span", "loose_complete_span",
+                         "strict_partial_span", "loose_partial_span"}
+    assert rows["loose_partial_span"]["Position_Basis"] == "partial"
+    assert rows["loose_partial_span"]["Gained_Positions"] == [(3, 1, 1), (4, 0, 1)]
+    assert rows["loose_partial_span"]["Test_Labels"] == "metr loose partial"
 
 
 def test_classes_without_the_distinction_have_no_basis():

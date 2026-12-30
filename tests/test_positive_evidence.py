@@ -72,6 +72,26 @@ def test_tonosegmental_union_of_target_and_trigger():
     assert r["loose_partial_span"] == (8, 19)
 
 
+def test_metrical_counting_path():
+    # Penultimate lengthening: subject both across the adverb at 4.
+    from planars import metrical
+    rows = [(3, "NP", ("both",)), (4, "AD-S", ("n",)), (5, "si-", ("y",)),
+            (6, "a-", ("y",)), (7, "sa-", ("y",)), (8, "na-", ("y",)), (9, "mu-", ("y",))]
+    r = metrical.derive(_data=_data(rows, ["applies"], ("y",)), strict=False)
+    assert r["path"] == "counting"
+    assert r["strict_partial_span"] == (5, K)
+    assert r["loose_partial_span"] == (3, K)
+    assert "Local" not in metrical.format_result(r)
+
+
+def test_metrical_needs_all_three_blocked_criteria():
+    import pytest
+    from planars import metrical
+    rows = [(9, "mu-", ("y", "n"))]
+    with pytest.raises(ValueError, match="needs all three"):
+        metrical.derive(_data=_data(rows, ["accented", "obligatory"], ("y", "y")), strict=False)
+
+
 def test_local_partial_with_no_complete_counterpart():
     # Every position of a local partial span is gained when nothing is complete.
     counts = {6: (1, 2), 8: (1, 3)}

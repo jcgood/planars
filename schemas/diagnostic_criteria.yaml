@@ -120,22 +120,35 @@ analyses:
   - name: metrical
     description: >
       Tests which positions fall within a metrical or prosodic domain of the verbal
-      planar structure. Dispatch-based module: blocked-span constructions (e.g.,
-      stress_domain) use accented/obligatory/independence to derive domain boundaries;
-      positive-evidence constructions (e.g., pitch-accent domain, iambic foot
-      domain) use applies. One construction per TSV.
+      planar structure. Two paths, chosen by a tab's criteria: blocked-span
+      constructions (e.g., stress_domain) use accented/obligatory/independence to
+      derive domain boundaries; counting constructions (penultimate_lengthening,
+      disyllabic_minimality) use one criterion of their own (applies,
+      counts_toward_minimum). One construction per TSV.
 
       Blocked-span criteria derive two domain types based on different notions of
       metrical boundary (see issues #16, #17 for meso and interaction domains).
     diagnostic_criteria:
 
       - name: applies
-        values: [y, n]
+        values: [y, n, both]
         description: >
-          Whether the metrical process applies to this element's position.
-          y = this position is within the domain of the metrical rule.
-          Used by positive-evidence constructions (e.g., pitch-accent domain,
-          iambic foot domain).
+          Counting-path constructions (e.g. penultimate_lengthening): is this
+          element inside the metrical domain? For penultimate lengthening: is
+          it inside the stretch that ends in one lengthened penult (Chichewa:
+          the verb and what follows it up to the phrase edge)? y = always;
+          both = sometimes (the Chichewa subject, phrased with the verb in
+          some sentences); n = never.
+
+      - name: counts_toward_minimum
+        values: [y, n, both]
+        description: >
+          disyllabic_minimality construction: does this element count toward
+          the two-syllable minimum a verb must reach (Chichewa monosyllabic
+          roots: the imperative *lum-a* 'bite!' needs a prop, other forms do
+          not)? y = its syllables always count; both = in some forms only;
+          n = never (it is outside the minimal-word domain, e.g. a following
+          enclitic).
 
       - name: accented
         values: [y, n, both]

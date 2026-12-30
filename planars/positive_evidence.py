@@ -1,7 +1,7 @@
 """The shared span reading for classes read by positive evidence.
 
 Used by segmental, tonal, tonosegmental and intonational (and metrical's
-counting path, planars/metrical.py): each annotator answer says whether an
+counting path, planars/metrical.py, which reports no local spans): each annotator answer says whether an
 element is inside the domain, and the spans are read from the elements that
 count. Each module keeps its own span rule (which answers count) in its
 docstring and passes it here as an element mask; this module does the rest,
@@ -101,8 +101,10 @@ def derive_positive(
     }
 
 
-def format_positive(result: Dict[str, object], label: str) -> str:
-    """A positive-evidence result as text; ``label`` names the class."""
+def format_positive(result: Dict[str, object], label: str, local: bool = True) -> str:
+    """A positive-evidence result as text; ``label`` names the class.
+    ``local=False`` leaves out the local spans (metrical's counting path,
+    whose domains always contain the root)."""
     p = result["position_number_to_name"]
     fmt = lambda span: fmt_span(span, p)
     lines = []
@@ -126,7 +128,10 @@ def format_positive(result: Dict[str, object], label: str) -> str:
         f"Loose complete {label} span:  {fmt(result['loose_complete_span'])}",
         f"Strict partial {label} span:  {fmt(result['strict_partial_span'])}",
         f"Loose partial {label} span:   {fmt(result['loose_partial_span'])}",
-        f"Local complete {label} span:  {fmt(result['local_complete_span'])}",
-        f"Local partial {label} span:   {fmt(result['local_partial_span'])}",
     ]
+    if local:
+        lines += [
+            f"Local complete {label} span:  {fmt(result['local_complete_span'])}",
+            f"Local partial {label} span:   {fmt(result['local_partial_span'])}",
+        ]
     return "\n".join(lines)

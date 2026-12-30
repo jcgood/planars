@@ -185,8 +185,10 @@ chart_labels:
 
   metrical:
     note: >
-      Four labels (minimal/maximal × partial/complete). The keystone can trigger
-      a blocking condition but is not itself a span endpoint.
+      Blocked-span path (stress_domain): four labels (minimal/maximal ×
+      partial/complete); the keystone can trigger a blocking condition but is not
+      itself a span endpoint. Counting path (penultimate_lengthening,
+      disyllabic_minimality): four strict/loose × complete/partial labels.
     labels:
       - label: "metr minimal partial"
         meaning: >
@@ -206,6 +208,12 @@ chart_labels:
         meaning: >
           Maximal metrical domain, complete blocking: expand from ROOT, stopping just before
           the first position where ALL elements have obligatory = y AND independence = y.
+      - label: "metr strict complete"
+        meaning: >
+          Counting path (penultimate_lengthening, disyllabic_minimality): strict span over
+          positions where every element counts (its criterion y or both). "metr loose
+          complete", "metr strict partial" and "metr loose partial" follow segmental's
+          pattern.
 
   nonpermutability:
     - label: "nonperm strict"
@@ -418,6 +426,14 @@ span_label_map:
     minimal_complete_span: "metr minimal complete"
     maximal_partial_span:  "metr maximal partial"
     maximal_complete_span: "metr maximal complete"
+
+  # Metrical's counting path (penultimate_lengthening, disyllabic_minimality):
+  # the strict/loose spans of planars/positive_evidence.py.
+  metrical_counting:
+    strict_complete_span: "metr strict complete"
+    loose_complete_span:  "metr loose complete"
+    strict_partial_span:  "metr strict partial"
+    loose_partial_span:   "metr loose partial"
 
   # Labels without the class's prefix: reports.py adds it (from
   # simple_prefix_overrides), as for free_occurrence.
