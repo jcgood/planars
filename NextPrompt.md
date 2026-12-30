@@ -36,8 +36,10 @@ annotators waits on Jeff (#338).
 
 **Chichewa [nyan1308], span coding to element coding** (2026-12-29).
 Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
-private, in planars-data). Design settled; next: draft Chichewa's
-diagnostics file and build the schema changes it lists.
+private, in planars-data). Schema changes built (local commits, not
+pushed); diagnostics file drafted. Next: Jeff reviews the departures,
+then push planars, rerun the weekly analysis, and only then onboard
+(the daily refresh runs the pushed code).
 
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
@@ -72,8 +74,8 @@ Don't add a new test before he answers.
 **Then:** package charts for the three modules (progress doc, step 2; they
 are in the bundle and the weekly run since 2026-11-25). Only the resolution
 test waits on English's word (#335, Jeff and Adam).
-Chichewa: #70's answer is the target + trigger design (see the Chichewa
-clear-prompt above).
+Chichewa: #70's answer, the target + trigger design, is built (local
+commit 4541eb6f, not pushed; see the Chichewa clear-prompt above).
 
 | Plan | Owner of its state | Where it stands | Next | Waiting on |
 |---|---|---|---|---|
