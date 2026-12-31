@@ -465,6 +465,24 @@ def starting_rows(element_index, lang_id: str, class_name: str, construction: st
     return _prefill_by_label(rows, param_names, class_name, construction)
 
 
+def element_tab_starting_rows(lang_id: str, class_name: str, construction: str,
+                              param_names: List[str]) -> List[List[object]]:
+    """The rows any element-row tab starts with, its pre-fills included:
+    biuniqueness_deviations' elements tab from its own builder
+    (``biuniqueness_rows.element_rows``, open-category rows NA), every other
+    from ``starting_rows``. For a reader that needs to tell the tooling's
+    pre-fills from an annotator's answers (draft-answers). Reads ``CODED_DATA``."""
+    planar_path = CODED_DATA / lang_id / "lang_setup" / f"planar_{lang_id}.tsv"
+    if row_type(class_name, construction) != ELEMENT_ROWS:
+        raise ValueError(f"{class_name}/{construction} has {row_type(class_name, construction)}, "
+                         f"not element rows")
+    if class_name == _br.CLASS_NAME and construction == _br.ELEMENTS:
+        return _biuniq_generate(lang_id, construction, param_names, planar_path)
+    element_index = build_element_index(planar_path.name, planar_path.parent)
+    return starting_rows(element_index, lang_id, class_name, construction, param_names,
+                         data_dir=planar_path.parent)
+
+
 # ---------------------------------------------------------------------------
 # Nonpermutability pair generation (Option C)
 # ---------------------------------------------------------------------------

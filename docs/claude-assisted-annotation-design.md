@@ -221,6 +221,11 @@ How it fits the rest:
 - **Breaks in a span: built** (2026-12-08; `coding/annotation_checks.py`,
   whose docstring has the rule). `validate-coding` prints its lines; they
   reach no annotator yet. On English: 14 positions across 6 classes.
+- **Keyed rows, free entry and pre-filled cells: built** (2026-12-31,
+  for Chichewa's biuniqueness tabs): keyed tabs drafted by their key,
+  free-entry criteria drafted (blank means none), the tooling's own
+  pre-fills given rather than blocking a row, and `--with-drafts` to build
+  a keyed tab from the elements tab's drafts before they are written.
 - **`draft-answers`: built for element-row and pair-row tabs**
   (2026-12-08; `coding/draft_answers.py`, whose docstring has the steps
   and rules): questions to a folder, answers checked, whole blank rows

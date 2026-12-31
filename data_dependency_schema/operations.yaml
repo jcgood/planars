@@ -687,8 +687,10 @@
   writes_to_drive: true
   writes_locally: true
   description: >-
-    Claude drafts blank answers in one element-row tab, the annotator
-    checks them (#338). Step 1 (--out DIR) writes the questions and an
+    Claude drafts blank answers in one tab (element, pair or keyed rows),
+    the annotator checks them (#338). --with-drafts CONSTRUCTION=FILE builds a
+    keyed tab from the drafts of the tab it is built from, before those are
+    written. Step 1 (--out DIR) writes the questions and an
     answers file for the session's Claude to fill, outside both
     repositories. Step 2 (--answers FILE --model ID --by NAME) checks the
     answers and shows what it would write; with --apply it writes each

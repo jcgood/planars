@@ -151,9 +151,172 @@ def test_out_inside_a_repository_is_refused(env):
     assert not (ROOT / "nope").exists()
 
 
-def test_keyed_row_tabs_are_refused():
-    with pytest.raises(da.Refused, match="tabs only"):
-        da.load_tab(LANG, "biuniqueness_deviations", "morphemes")
+# --- keyed-row tabs, free-entry criteria, pre-filled cells (biuniqueness) ---
+
+BIU = "biuniqueness_deviations"
+
+
+def _answers(tab, fill) -> str:
+    """answers.tsv for ``tab``'s rows to draft: ``fill(n, row, criterion)``
+    gives (answer, confidence) or None to leave the line blank."""
+    fp = file_door.fingerprint(da.questions_text(tab))
+    lines = ["\t".join(da.COLUMNS[da.ANSWERS])]
+    for n, r in tab.to_draft():
+        for c in tab.to_fill(r):
+            got = fill(n, r, c)
+            a, conf = got if got else ("", "")
+            lines.append("\t".join([fp, str(n), tab.item(r), c, a, conf,
+                                    "a reason" if conf else "", ""]))
+    return "\n".join(lines) + "\n"
+
+
+def test_a_keyed_row_is_named_by_its_key(env):
+    tab = da.load_tab(LANG, BIU, "morphs")
+    assert tab.item_cols == ["Morpheme", "Position_Name", "Form"]   # not Origin
+    n, r = tab.to_draft()[0]
+    assert tab.item(r) == " | ".join(tab.cell(r, c) for c in tab.item_cols)
+
+
+def test_blank_ok_when_lets_a_keyed_row_leave_its_other_criteria_blank(env):
+    tab = da.load_tab(LANG, BIU, "morphs")
+    (n1, _), (n2, _) = tab.to_draft()[:2]
+
+    def fill(n, r, c):
+        if c == "occurs_here":
+            return ("n", "high") if n == n1 else ("y", "high")
+        return None                     # everything else left blank
+    drafts, skipped, problems = da.read_answers(tab, _answers(tab, fill))
+    assert not problems
+    assert [d.row for d in drafts] == [n1]           # occurs_here n: complete
+    assert set(drafts[0].cells) == {"occurs_here"}
+    assert any(s.startswith(f"row {n2} ") and "not every criterion" in s for s in skipped)
+
+
+def test_a_free_entry_criterion_may_be_drafted_blank_but_not_skipped(env):
+    tab = da.load_tab(LANG, BIU, "morphs")
+    n1 = tab.to_draft()[0][0]
+    fixed = {"occurs_here": "y", "conditioning_type": "phonological", "trigger_filled": "y"}
+
+    def fill(n, r, c, free_conf="medium"):
+        if n != n1:
+            return None
+        return (fixed[c], "high") if c in fixed else ("", free_conf)
+    drafts, _, problems = da.read_answers(tab, _answers(tab, fill))
+    assert not problems and [d.row for d in drafts] == [n1]
+    assert drafts[0].cells["conditioning_features"]["answer"] == ""
+    written = da.written_cells(tab, drafts[0], "Claude draft (x, 2026-12-31)")
+    assert "conditioning_features" not in written and written["occurs_here"] == "y"
+    # A free-entry line with no confidence is not drafted, so the row is incomplete.
+    drafts, skipped, _ = da.read_answers(
+        tab, _answers(tab, lambda n, r, c: fill(n, r, c, free_conf="")))
+    assert not drafts and any("not every criterion" in s for s in skipped)
+
+
+def test_a_free_entry_answer_is_kept_as_written_and_positions_checked(env):
+    tab = da.load_tab(LANG, BIU, "morphs")
+    n1, r1 = tab.to_draft()[0]
+    ln = {"answer": "Before Vowels", "confidence": "low", "reasons": "r", "sources": ""}
+    assert da._line_problem(tab, "conditioning_features", ln)[1]["answer"] == "Before Vowels"
+    problem, _ = da._line_problem(tab, "conditioned_by", {**ln, "answer": "v:nowhere"})
+    assert problem and "not a position" in problem
+
+
+def test_a_cell_the_tooling_prefilled_is_given_not_drafted(env):
+    morphemes = da.load_tab(LANG, BIU, "morphemes")
+    co = [(n, r) for n, r in morphemes.to_draft()
+          if morphemes.cell(r, "Origin") == "co_exponent"]
+    assert co, "the frozen morphemes tab has blank co-exponent rows"
+    n, r = co[0]
+    assert morphemes.given(r) == {"forms_relation": "co-occur"}
+    assert morphemes.to_fill(r) == ["morpheme_class"]
+    assert "forms_relation=co-occur" in da.questions_text(morphemes)
+    lines = da.answers_template(morphemes, "fp").splitlines()
+    assert not any(f"\t{n}\t" in ln and "forms_relation" in ln for ln in lines)
+    # Elements: an open category's NA, written by the builder.
+    elements = da.load_tab(LANG, BIU, "elements")
+    open_rows = [r for _, r in elements.to_draft() if elements.given(r)]
+    assert open_rows and all(elements.given(r) == {"has_allomorphs": "na"} for r in open_rows)
+
+
+def test_an_annotators_own_answer_is_not_taken_for_a_prefill(env):
+    tab = da.load_tab(LANG, BIU, "morphemes")
+    filled = [r for r in tab.rows[1:] if tab.cell(r, "Origin") == "filled"]
+    assert filled and tab.cell(filled[0], "forms_relation") == "alternate"
+    assert filled[0] not in [r for _, r in tab.to_draft()]
+
+
+def test_a_keyed_tab_drafted_and_written(env):
+    doorway, run, out = env
+    args = ["--lang", LANG, "--class", BIU, "--construction", "morphs"]
+    run(*args, "--out", str(out))
+    tab = da.load_tab(LANG, BIU, "morphs")
+    n1, r1 = tab.to_draft()[0]
+    path = out / da.ANSWERS_FILE
+    path.write_text(_answers(tab, lambda n, r, c:
+                             ("n", "low") if n == n1 and c == "occurs_here" else None))
+    said = run(*args, "--answers", str(path), "--model", MODEL, "--by", BY, "--apply")
+    assert "Wrote 1 row(s)" in said and "Marked 1 drafted cell(s)" in said
+    sid = drive_ids.class_sheet_id(FakeDriveDoorway.drive_config(), LANG, BIU)
+    live = doorway.spreadsheet(sid).worksheet("morphs").get_all_values()
+    header = live[0]
+    assert live[n1 - 1][header.index("occurs_here")] == "n"
+    assert is_claude_draft(live[n1 - 1][header.index(da.SOURCE_COLUMN)])
+    log = list(csv.DictReader(io.StringIO(file_door.read(file_door.drafts(LANG))), delimiter="\t"))
+    assert [(l["item"], l["criterion"]) for l in log] == [(tab.item(r1), "occurs_here")]
+
+
+def _elements_drafts(tmp: Path) -> Path:
+    """An elements answers.tsv drafting one open category with two members."""
+    tab = da.load_tab(LANG, BIU, "elements")
+    n1, r1 = tab.to_draft()[0]
+
+    def fill(n, r, c):
+        if n != n1:
+            return None
+        return ("zork, blat", "medium") if c == "members" else ("", "high")
+    path = tmp / "elements-answers.tsv"
+    path.write_text(_answers(tab, fill))
+    return path
+
+
+def test_with_drafts_gives_the_rows_the_drafts_will_make(env, tmp_path):
+    from coding.biuniqueness_rows import wrap
+    drafts = _elements_drafts(tmp_path)
+    text = drafts.read_text()
+    plain = da.load_tab(LANG, BIU, "morphemes")
+    tab = da.load_tab(LANG, BIU, "morphemes", with_drafts={"elements": text})
+    new = [r for r in tab.rows[1:] if tab.cell(r, "Morpheme") in (wrap("zork"), wrap("blat"))]
+    assert len(new) == 2 and all(tab.cell(r, "Origin") == "open_category" for r in new)
+    assert len(tab.rows) == len(plain.rows) + 2 and tab.projected
+    assert "rebuilt from the drafts" in da.questions_text(tab)
+    # morphs is built from morphemes, itself built from elements: one file reaches both.
+    morphs = da.load_tab(LANG, BIU, "morphs", with_drafts={"elements": text})
+    assert {morphs.cell(r, "Form") for r in morphs.rows[1:]} >= {wrap("zork"), wrap("blat")}
+    # Not for a tab that is not built from the one named.
+    with pytest.raises(da.Refused, match="built from"):
+        da.load_tab(LANG, BIU, "morphemes", with_drafts={"morphs": text})
+    with pytest.raises(da.Refused, match="not built from"):
+        da.load_tab(LANG, CLS, TAB, with_drafts={"elements": text})
+
+
+def test_with_drafts_rows_wait_for_the_live_tab(env, tmp_path):
+    from coding.biuniqueness_rows import wrap
+    doorway, run, out = env
+    drafts = _elements_drafts(tmp_path)
+    args = ["--lang", LANG, "--class", BIU, "--construction", "morphemes",
+            "--with-drafts", f"elements={drafts}"]
+    said = run(*args, "--out", str(out))
+    assert f"--with-drafts elements={drafts}" in said
+    tab = da.load_tab(LANG, BIU, "morphemes", with_drafts={"elements": drafts.read_text()})
+    def fill(n, r, c):
+        if tab.cell(r, "Morpheme") != wrap("zork"):
+            return None
+        return ("root", "low") if c == "morpheme_class" else ("alternate", "low")
+    (out / da.ANSWERS_FILE).write_text(_answers(tab, fill))
+    said = run(*args, "--answers", str(out / da.ANSWERS_FILE), "--model", MODEL, "--by", BY,
+               "--apply")
+    assert "not in the live tab yet" in said and "--regen-construction" in said
+    assert file_door.read(file_door.drafts(LANG)) is None
 
 
 PAIR_CLS, PAIR_TAB = "coreference", "np_coreference"
@@ -373,3 +536,21 @@ def test_a_tab_with_claude_drafts_is_not_marked_finished(monkeypatch):
     assert not vc.looks_finished([], vc.STATUS_IN_PROGRESS, LANG, CLS, TAB)
     rows[1][1] = "my fieldwork"
     assert vc.looks_finished([], vc.STATUS_IN_PROGRESS, LANG, CLS, TAB)
+
+
+def test_with_drafts_questions_stay_the_same_once_the_drafts_are_in(env, tmp_path):
+    """Step 2 may run after the elements drafts are written, imported and the
+    tab rebuilt: the questions, and so their fingerprint, must not change."""
+    drafts = _elements_drafts(tmp_path).read_text()
+    before = da.load_tab(LANG, BIU, "morphemes", with_drafts={"elements": drafts})
+    elements = da.load_tab(LANG, BIU, "elements")
+    in_sheet = da._overlay(LANG, BIU, "elements", elements.rows, drafts)
+    folder = tmp_path / "coded_data" / LANG / BIU
+    for name, rows in (("elements", in_sheet), ("morphemes", before.rows)):
+        buf = io.StringIO()
+        csv.writer(buf, delimiter="\t", lineterminator="\n").writerows(rows)
+        (folder / f"{name}.tsv").write_text(buf.getvalue())
+    after = da.load_tab(LANG, BIU, "morphemes", with_drafts={"elements": drafts})
+    assert da.questions_text(after) == da.questions_text(before)
+    plain = da.load_tab(LANG, BIU, "morphemes")
+    assert plain.rows == before.rows
