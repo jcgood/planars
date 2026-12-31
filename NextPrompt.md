@@ -37,9 +37,10 @@ annotators waits on Jeff (#338).
 **Chichewa [nyan1308], span coding to element coding** (2026-12-29).
 Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
 private, in planars-data). Onboarded 2026-12-31 (sheets on Drive,
-blank); audit #351 after. Next: how the answers get in (Jeff's call),
-confirm the weekly analysis run, then contexts as annotation (unit 4) as
-a session of its own.
+blank). Claude drafts the answers from the ms. (draft-answers, #338);
+next: draft segmental, report against the ms., Drive write on Jeff's yes;
+then keyed rows for biuniqueness; contexts as annotation (unit 4) as a
+session of its own.
 
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
