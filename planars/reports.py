@@ -352,51 +352,80 @@ def _span_rows(class_name: str, construction: str, result: dict, lang_id: str) -
             row["Gained_Positions"] = []
     return rows
 
-def _context_counting(class_name: str, result: dict) -> Optional[set]:
-    """The positions a tab's context spans are read from (its partial
-    positions), or None for a tab that takes none: a class not in
-    terms.yaml's context_analyses, metrical's blocked-span path, which has
-    no counting positions, or a keystone-agnostic tab whose keystone does not
-    count. Any other result without them is an error.
-
-    Provisional (Jeff, 2026-12-30, open): context spans are read outward from
-    the keystone (planars/contexts.py), which fits a keystone-inherent class;
-    how they are read in an agnostic class is not yet decided, so for now an
-    agnostic tab takes them only when its keystone counts."""
+def _context_evidence(class_name: str, result: dict):
+    """What a tab's context spans are read from (planars.contexts.
+    ContextEvidence: its partial positions, what a form must hold for the
+    process to apply, the class's keystone_relation), or None for a tab that
+    takes none: a class not in terms.yaml's context_analyses, or metrical's
+    blocked-span path, which has no counting positions. Any other result
+    without them is an error."""
     if class_name not in _CONTEXT_ANALYSES:
         return None
     if class_name == "metrical" and result["path"] == _metrical.BLOCKED_PATH:
         return None
-    if "partial_positions" not in result or "keystone_relation" not in result:
-        raise KeyError(f"{class_name}: listed in terms.yaml context_analyses but its "
-                       f"result has no partial_positions or keystone_relation")
-    if (result["keystone_relation"] == KEYSTONE_AGNOSTIC
-            and result["keystone_position"] not in result["partial_positions"]):
-        return None
-    return set(result["partial_positions"])
+    for key in ("partial_positions", "keystone_relation", "context_requires"):
+        if key not in result:
+            raise KeyError(f"{class_name}: listed in terms.yaml context_analyses but its "
+                           f"result has no {key}")
+    from planars.contexts import ContextEvidence
+    counting = frozenset(result["partial_positions"])
+    requires = result["context_requires"]
+    return ContextEvidence(
+        counting=counting,
+        requires=(tuple(frozenset(s) for s in requires.values()) if requires is not None
+                  else (counting,)),
+        relation=result["keystone_relation"],
+        keystone=result["keystone_position"],
+    )
+
+
+def _context_label(prefix: str, context: str, variant: str, forms, sets, names,
+                   tied: bool) -> str:
+    """"{prefix} {context} minimal|maximal"; a minimal span from one of
+    several tied forms adds the positions its forms add to the obligatory
+    ones ("... minimal with v:om")."""
+    label = f"{prefix} {context} {variant}"
+    if not tied:
+        return label
+    from planars.contexts import added_positions
+    added = [", ".join(names.get(p, str(p)) for p in added_positions(f, sets)) or "nothing"
+             for f in forms]
+    return f"{label} with {' / '.join(added)}"
 
 
 def _context_rows(class_name: str, construction: str, result: dict, lang_id: str,
                   contexts) -> list:
     """A minimal and a maximal span row per context (planars/contexts.py),
-    for a tab whose class takes them. Labelled "{prefix} {context} minimal"
-    or "maximal". Read from the partial positions, so Position_Basis
-    "partial" (the laminar analysis's partial selection takes them, its
-    complete one does not); no weights (nothing is gained over a complete
-    counterpart)."""
-    counting = _context_counting(class_name, result)
-    if counting is None or not contexts:
+    for a tab whose class takes them: one minimal row per distinct span of
+    the tied smallest forms, none in a context where the process cannot
+    apply. Labelled "{prefix} {context} minimal" or "maximal" (a tied
+    minimal adds "with" and its forms' added positions). Read from the
+    partial positions, so Position_Basis "partial" (the laminar analysis's
+    partial selection takes them, its complete one does not); no weights
+    (nothing is gained over a complete counterpart)."""
+    evidence = _context_evidence(class_name, result)
+    if evidence is None or not contexts:
         return []
     from planars.contexts import context_spans
     prefix = ("metr" if class_name == "metrical"
               else _SIMPLE_PREFIXES.get(class_name, class_name))
+    (min_key, min_variant), (max_key, max_variant) = _CONTEXT_SPANS
+    names = result["position_number_to_name"]
     rows = []
-    for context, spans in context_spans(contexts, counting, result["keystone_position"]).items():
-        for key, variant in _CONTEXT_SPANS:
-            row = _span_row(lang_id, class_name, f"{prefix} {context} {variant}", key, spans)
-            row.pop("_Base_Key")
-            row.update(Construction=construction, Position_Basis="partial", Gained_Positions=[])
-            rows.append(row)
+
+    def add(label, key, span):
+        row = _row(lang_id, class_name, label, key, span)
+        row.pop("_Base_Key")
+        row.update(Construction=construction, Position_Basis="partial", Gained_Positions=[])
+        rows.append(row)
+
+    for context, spans in context_spans(contexts, evidence).items():
+        tied = len(spans["minimal"]) > 1
+        for forms, span in spans["minimal"]:
+            add(_context_label(prefix, context, min_variant, forms, contexts[context], names, tied),
+                min_key, span)
+        if spans["maximal"] is not None:
+            add(f"{prefix} {context} {max_variant}", max_key, spans["maximal"])
     return rows
 
 
@@ -526,11 +555,8 @@ def _class_display_names() -> Dict[str, str]:
 def _print_context_spans(class_name: str, result: dict, lang_dir: Path) -> None:
     """Each context's minimal and maximal span under a tab's own summary, or
     a note that the contexts are unknown (no diagnostics file here)."""
-    if (class_name in _CONTEXT_ANALYSES and result.get("keystone_relation") == KEYSTONE_AGNOSTIC
-            and result["keystone_position"] not in result["partial_positions"]):
-        print("\nContext spans: none (the root does not count toward this domain)")
-        return
-    if _context_counting(class_name, result) is None:
+    evidence = _context_evidence(class_name, result)
+    if evidence is None:
         return
     from planars.contexts import context_spans, load_contexts
     from planars.spans import fmt_span
@@ -539,10 +565,13 @@ def _print_context_spans(class_name: str, result: dict, lang_dir: Path) -> None:
         print("\nContexts: unknown (this language's diagnostics file is not here)")
         return
     names = result["position_number_to_name"]
-    for context, spans in context_spans(contexts, _context_counting(class_name, result),
-                                        result["keystone_position"]).items():
-        print(f"\nContext {context}: minimal {fmt_span(spans['context_minimal_span'], names)}; "
-              f"maximal {fmt_span(spans['context_maximal_span'], names)}")
+    for context, spans in context_spans(contexts, evidence).items():
+        if not spans["minimal"]:
+            print(f"\nContext {context}: the process cannot apply (no form holds what it needs)")
+            continue
+        minimal = " or ".join(fmt_span(span, names) for _forms, span in spans["minimal"])
+        print(f"\nContext {context}: minimal {minimal}; "
+              f"maximal {fmt_span(spans['maximal'], names)}")
 
 
 def print_class_reports(repo_root, lang_id: Optional[str] = None) -> None:

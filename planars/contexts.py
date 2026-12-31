@@ -22,16 +22,32 @@ Positions are written by name (so a renumbered planar changes nothing);
 be possible, and the keystone must be possible in every context.
 
 Why: one tab per phenomenon gives a class's maximum from its answers, but a
-domain's minimum depends on the smallest form the context allows. Each
-context gives two spans per tab, read from the tab's partial positions (at
-least one element counts toward the span):
+domain's minimum depends on the smallest form the context allows. A *form*
+of a context is its obligatory positions plus some of its other possible
+ones. Each context gives two spans per tab, read from the tab's partial
+positions (at least one element counts toward the span):
 
-- **minimal**: from the keystone outward over the context's obligatory
-  positions, the ones the context leaves out skipped (they are empty), up to
-  the first obligatory position that does not count (Chichewa penultimate
-  lengthening in the imperative: 10–19);
-- **maximal**: the same over the context's possible positions (Chichewa
-  tone doubling in the imperative: 9–19, the 2pl -ni not counting).
+- **minimal**: the span in the smallest form of the context in which the
+  process applies (Jeff, 2026-12-30). The process applies in a form that
+  holds a counting position, or, on a trigger-target reading
+  (tonosegmental; tonal's trigger-target path), a trigger and a target
+  (``ContextEvidence.requires``). The smallest form adds the fewest
+  positions to the obligatory ones; where several forms tie, each gives a
+  minimal span (identical spans are given once, with every form that
+  gives it). Chichewa penultimate lengthening in the imperative: root and
+  final vowel, 10–19; tone doubling: it needs a high tone before the
+  root, so the object marker is added, 9–19.
+- **maximal**: the span in the context's largest form, every possible
+  position (tone doubling in the imperative: 9–19, the 2pl -ni not
+  counting).
+
+How the span is read in a form follows the class's keystone_relation:
+keystone-inherent, from the keystone outward over the form's positions (the
+others are empty, so skipped) up to the first that does not count;
+keystone-agnostic, from the process's own positions within the form, its
+leftmost to its rightmost counting position (the root need not count). A
+context in which the process cannot apply (no form holds what it needs)
+gives no span.
 
 Which classes get them: ``schemas/terms.yaml``'s ``context_analyses``
 (planars/reports.py adds the rows). The derive functions stay as they are:
@@ -44,13 +60,15 @@ file is missing has contexts *unknown* (None), never "none".
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
-from typing import Dict, Mapping, Optional, Set, Tuple
+from typing import Dict, FrozenSet, List, Mapping, Optional, Set, Tuple
 
 import pandas as pd
 import yaml
 
-from planars.schema_values import KEYSTONE_NAME
+from planars.schema_values import KEYSTONE_AGNOSTIC, KEYSTONE_INHERENT, KEYSTONE_NAME
 from planars.spans import blocked_span
 
 ALL = "all"
@@ -114,19 +132,77 @@ def load_contexts(lang_dir: Path) -> Optional[Contexts]:
     return parse_contexts(data["contexts"], planar_names(setup / f"planar_{lang}.tsv"))
 
 
-def context_spans(contexts: Contexts, counting: Set[int],
-                  keystone_pos: int) -> Dict[str, Dict[str, Tuple[int, int]]]:
-    """``{context: {"context_minimal_span": span, "context_maximal_span":
-    span}}``: from the keystone outward over the context's obligatory
-    (minimal) or possible (maximal) positions, skipping the others, up to
-    the first that does not count. ``counting`` is the tab's partial
-    positions."""
+@dataclass(frozen=True)
+class ContextEvidence:
+    """What a tab gives its context spans: ``counting``, its partial
+    positions; ``requires``, the position sets a form must meet (hold one
+    position of each) for the process to apply; ``relation``, the class's
+    keystone_relation; ``keystone``, the keystone's position."""
+    counting: FrozenSet[int]
+    requires: Tuple[FrozenSet[int], ...]
+    relation: str
+    keystone: int
+
+
+Span = Optional[Tuple[int, int]]
+
+
+def smallest_forms(sets: Dict[str, Set[int]], evidence: ContextEvidence) -> List[FrozenSet[int]]:
+    """The smallest forms of a context in which the process applies: its
+    obligatory positions (and, in a keystone-inherent class, the keystone)
+    plus the fewest possible positions that meet every set in
+    ``evidence.requires``. Every tied form, in position order; [] when no
+    form of the context meets them."""
+    base = set(sets["obligatory"])
+    if evidence.relation == KEYSTONE_INHERENT:
+        base.add(evidence.keystone)
+    optional = sorted(set(sets["possible"]) - base)
+    unmet = [r for r in evidence.requires if not (r & base)]
+    if any(not (r & set(optional)) for r in unmet):
+        return []
+    pool = sorted({p for r in unmet for p in r if p in optional})
+    for size in range(len(unmet) + 1):
+        forms = [frozenset(base | set(added)) for added in combinations(pool, size)
+                 if all(r & set(added) for r in unmet)]
+        if forms:
+            return forms
+    raise AssertionError("unreachable: one position per unmet set always meets them")
+
+
+def span_in_form(form: FrozenSet[int], evidence: ContextEvidence) -> Span:
+    """The tab's span in one form of a context, read as its keystone_relation
+    says (module docstring); None if no position of the form counts."""
+    if evidence.relation == KEYSTONE_INHERENT:
+        positions = set(form) - {evidence.keystone}
+        return blocked_span(positions, positions - set(evidence.counting), evidence.keystone)
+    if evidence.relation == KEYSTONE_AGNOSTIC:
+        inside = set(form) & set(evidence.counting)
+        return (min(inside), max(inside)) if inside else None
+    raise ValueError(f"context spans: no reading for keystone_relation {evidence.relation!r}")
+
+
+def context_spans(contexts: Contexts, evidence: ContextEvidence) -> Dict[str, Dict[str, list]]:
+    """``{context: {"minimal": [(forms, span), ...], "maximal": span}}``.
+    ``minimal`` holds one entry per distinct span of the smallest forms in
+    which the process applies, with the forms that give it (tied forms);
+    [] when it cannot apply in the context, and then ``maximal`` is None
+    too."""
     out = {}
     for name, sets in contexts.items():
-        spans = {}
-        for key, part in (("context_minimal_span", "obligatory"),
-                          ("context_maximal_span", "possible")):
-            positions = sets[part] - {keystone_pos}
-            spans[key] = blocked_span(positions, positions - set(counting), keystone_pos)
-        out[name] = spans
+        minimal: Dict[Span, List[FrozenSet[int]]] = {}
+        for form in smallest_forms(sets, evidence):
+            span = span_in_form(form, evidence)
+            if span is not None:
+                minimal.setdefault(span, []).append(form)
+        largest = frozenset(set(sets["possible"]) | ({evidence.keystone}
+                                                     if evidence.relation == KEYSTONE_INHERENT else set()))
+        out[name] = {
+            "minimal": [(forms, span) for span, forms in minimal.items()],
+            "maximal": span_in_form(largest, evidence) if minimal else None,
+        }
     return out
+
+
+def added_positions(form: FrozenSet[int], sets: Dict[str, Set[int]]) -> List[int]:
+    """The positions a form adds to its context's obligatory ones."""
+    return sorted(set(form) - set(sets["obligatory"]))

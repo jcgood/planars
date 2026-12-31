@@ -93,7 +93,7 @@ _MODULES = [
       "strict_partial_span",  "loose_partial_span"}),
 
     ("planars.tonosegmental",    "derive_tonosegmental_domains",
-     ["applies"],
+     ["target", "trigger"],
      {"strict_complete_span", "loose_complete_span",
       "strict_partial_span",  "loose_partial_span"}),
 

@@ -43,7 +43,8 @@ import pandas as pd
 
 from planars.io import load_filled_tsv
 from planars.schema_values import KEYSTONE_AGNOSTIC, keystone_relation
-from planars.spans import fmt_pieces, fmt_span, positive_evidence_spans
+from planars.spans import (fmt_pieces, fmt_span, position_sets_from_element_mask,
+                           positive_evidence_spans)
 
 # Answers that put an element inside a domain: y always, both sometimes (an
 # element variably inside, e.g. the Chichewa subject in penultimate
@@ -95,6 +96,34 @@ def no_evidence(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
     return mask
 
 
+# The trigger-target reading (tonosegmental, and tonal's trigger-target
+# path): the domain is the union of a process's targets and the elements
+# that bring it about, and a context's minimal form must hold one of each.
+TARGET, TRIGGER = "target", "trigger"
+
+
+def target_na_not_trigger(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
+    """True for an element answered target na that is not a trigger: no
+    evidence either way, so the strict span passes over it (trigger n says
+    only that the element does not bring the process about, not that the
+    process stops there; trigger has no na)."""
+    mask = df[TARGET] == NO_EVIDENCE_VALUE if TARGET in criteria else pd.Series(False, index=df.index)
+    if TRIGGER in criteria:
+        mask &= ~df[TRIGGER].isin(IN_SPAN_VALUES)
+    return mask
+
+
+def trigger_target_requires(criteria: List[str]) -> Dict[str, Mask]:
+    """What a context's minimal form must hold on the trigger-target
+    reading: an element that is a trigger and one that is a target
+    (``derive_positive``'s ``context_requires``)."""
+    missing = {TARGET, TRIGGER} - set(criteria)
+    if missing:
+        raise ValueError(f"the trigger-target reading needs criteria {sorted(missing)}")
+    return {crit: (lambda df, _c, crit=crit: df[crit].isin(IN_SPAN_VALUES))
+            for crit in (TRIGGER, TARGET)}
+
+
 def derive_positive(
     tsv_path: Optional[Path],
     strict: bool,
@@ -104,6 +133,7 @@ def derive_positive(
     class_name: str,
     *,
     no_evidence_rule: Optional[Mask],
+    context_requires: Optional[Dict[str, Mask]] = None,
 ) -> Dict[str, object]:
     """Read one filled tab of a positive-evidence class.
 
@@ -113,6 +143,12 @@ def derive_positive(
     decides how the spans are read; ``no_evidence_rule`` decides which
     elements give no evidence either way (``no_evidence`` for most; a
     keystone-agnostic class must give one, a keystone-inherent class None).
+    ``context_requires`` names what a context's minimal form must hold for
+    the process to apply, one element mask each (``trigger_target_requires``);
+    the result's ``context_requires`` gives each as the positions where at
+    least one element passes it. Without it, the result has
+    ``context_requires`` None and a form needs one counting position
+    (planars/contexts.py).
     A tab with no criterion columns is an error when strict, and gives no
     counting position otherwise (check-codebook's schema check).
     """
@@ -148,8 +184,13 @@ def derive_positive(
     if no_evidence_rule is not None:
         passed = (no_evidence_rule(domain_df, criterion_cols) if criterion_cols
                   else pd.Series(False, index=domain_df.index))
+    requires = None
+    if context_requires is not None:
+        requires = {name: position_sets_from_element_mask(domain_df, m(domain_df, criterion_cols))[0]
+                    for name, m in context_requires.items()}
 
     return {
+        "context_requires":        requires,
         "keystone_position":       keystone_pos,
         "position_number_to_name": pos_to_name,
         "element_table":           data_df,

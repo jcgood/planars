@@ -344,6 +344,12 @@ def _check_chart_keys() -> List[str]:
         _check(f"metrical {path}", metrical.derive_metrical_domains,
                [k for k, _ in path_keys], _make_minimal_tsv(crits), set(crits))
 
+    # tonal: each path likewise; both give the simple four spans
+    for path, (req, opt) in class_paths("tonal").items():
+        crits = sorted(req) or sorted(opt)[:1]
+        _check(f"tonal {path}", tonal.derive_tonal_domains, [k for k, _ in _SIMPLE_SPANS],
+               _make_minimal_tsv(crits), set(crits))
+
     # subspanrepetition
     subspan_keys = [
         f"{variant}_{cat}_span"
@@ -444,7 +450,6 @@ def _check_chart_keys() -> List[str]:
     simple_cases = [
         ("repair",                repair.derive_repair_domains,                  repair._REQUIRED_CRITERIA),
         ("segmental",             segmental.derive_segmental_domains,        segmental._REQUIRED_CRITERIA),
-        ("tonal",                 tonal.derive_tonal_domains,                tonal._REQUIRED_CRITERIA),
         ("tonosegmental",         tonosegmental.derive_tonosegmental_domains, tonosegmental._REQUIRED_CRITERIA),
         ("intonational",          intonational.derive_intonational_domains,   intonational._REQUIRED_CRITERIA),
         ("pausing",               pausing.derive_pausing_domains,             pausing._REQUIRED_CRITERIA),
@@ -890,7 +895,14 @@ def _report_schema_stubs(
         print(f"  {name}:")
         print(f"    constructions: [{constructions}]")
         print("    criteria:")
-        for crit in cls.get("required_criteria") or ["CRITERION"]:
+        # A class with paths and no required criteria (tonal): its first
+        # path's criteria, so the stub fits a path.
+        paths = cls.get("paths") or {}
+        first = next(iter(paths.values()), {})
+        stub = (cls.get("required_criteria")
+                or (first.get("required") or first.get("optional", [])[:1])
+                or ["CRITERION"])
+        for crit in stub:
             vals = values.get((name, crit)) or ["VALUES"]
             print(f"      {crit}: [{', '.join(vals)}]")
     return len(uncovered)

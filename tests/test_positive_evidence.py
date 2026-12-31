@@ -124,16 +124,55 @@ def test_span_rows_for_strict_pieces():
     assert not any("_Base_Key" in row for row in out.values())
 
 
-def test_no_context_rows_for_an_agnostic_domain_without_the_root():
-    # Provisional (Jeff, 2026-12-30): how contexts read an agnostic class is
-    # open; for now only a tab whose root counts takes context spans.
+def test_agnostic_context_spans_come_from_the_process_own_positions_with_ties():
+    # Hiatus resolution, the root n: the process's own positions are 6 and 8.
+    # The bare form (root only) has neither, so the smallest forms add one
+    # position each: two tied forms, two minimal rows (Jeff, 2026-12-30).
     from planars import reports
     from planars.contexts import parse_contexts
     rows = [(6, "a-", ("y",)), (8, "na-", ("y",))]
     r = segmental.derive(_data=_data(rows, ["applies"], ("n",)), strict=False)
     contexts = parse_contexts({"bare": {"possible": "all", "obligatory": ["v:verbstem"]}},
                               {"v:p6": 6, "v:p8": 8, "v:verbstem": K})
+    out = {row["Test_Labels"]: (row["Left_Edge"], row["Right_Edge"])
+           for row in reports._context_rows("segmental", "hiatus", r, "nyan1308", contexts)}
+    assert out == {"seg bare minimal with v:p6": (6, 6), "seg bare minimal with v:p8": (8, 8),
+                   "seg bare maximal": (6, 8)}
+
+
+def test_no_context_rows_where_the_process_cannot_apply():
+    from planars import reports
+    from planars.contexts import parse_contexts
+    rows = [(6, "a-", ("y",)), (8, "na-", ("n",))]
+    r = segmental.derive(_data=_data(rows, ["applies"], ("n",)), strict=False)
+    contexts = parse_contexts({"bare": {"possible": ["v:verbstem", "v:p8"],
+                                        "obligatory": ["v:verbstem"]}},
+                              {"v:p6": 6, "v:p8": 8, "v:verbstem": K})
     assert reports._context_rows("segmental", "hiatus", r, "nyan1308", contexts) == []
+
+
+def test_tone_doubling_minimal_form_must_hold_a_trigger():
+    # Tone doubling on tonal's trigger-target path: the imperative's
+    # obligatory root and final vowel hold no high tone to double, so the
+    # smallest form adds the high-toned object marker: 9-19, not 10-19.
+    from planars import reports
+    from planars.contexts import parse_contexts
+    rows = [(9, "mu-", ("y", "both")), (11, "-ul", ("y", "n")), (19, "-a", ("y", "n")),
+            (20, "-ni", ("n", "n"))]
+    r = tonal.derive(_data=_data(rows, ["target", "trigger"], ("y", "n")), strict=False)
+    assert r["path"] == "trigger-target"
+    names = {"v:p9": 9, "v:verbstem": K, "v:p11": 11, "v:p19": 19, "v:p20": 20}
+    contexts = parse_contexts({"imp": {"possible": ["v:p9", "v:verbstem", "v:p11", "v:p19", "v:p20"],
+                                       "obligatory": ["v:verbstem", "v:p19"]}}, names)
+    out = {row["Test_Labels"]: (row["Left_Edge"], row["Right_Edge"])
+           for row in reports._context_rows("tonal", "tone_doubling", r, "nyan1308", contexts)}
+    assert out == {"tonal imp minimal": (9, 19), "tonal imp maximal": (9, 19)}
+
+
+def test_tonal_tab_that_fits_no_path_is_an_error():
+    rows = [(9, "mu-", ("y", "y"))]
+    with pytest.raises(ValueError, match="fits no path|more than one path"):
+        tonal.derive(_data=_data(rows, ["applies", "trigger"], ("y", "n")), strict=False)
 
 
 def test_both_subject_across_a_gap():

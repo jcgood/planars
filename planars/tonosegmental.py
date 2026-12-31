@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
-import pandas as pd
-
-from planars.positive_evidence import (IN_SPAN_VALUES, NO_EVIDENCE_VALUE, any_criterion_counts,
-                                       derive_positive, format_positive)
+from planars.positive_evidence import (any_criterion_counts, derive_positive, format_positive,
+                                       target_na_not_trigger, trigger_target_requires)
 from planars.schema_values import required_criteria
 
 _REQUIRED_CRITERIA = required_criteria("tonosegmental")
@@ -65,19 +63,14 @@ def derive_tonosegmental_domains(
 
     No evidence here is target na with the element not a trigger (trigger n
     says only that the element does not bring the melody about, not that
-    the melody stops there; trigger has no na).
+    the melody stops there; trigger has no na). The reading is
+    positive_evidence's trigger-target one, shared with tonal's
+    trigger-target path: a context's minimal form must hold a trigger and a
+    target (planars/contexts.py).
     """
     return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, any_criterion_counts,
-                           "tonosegmental", no_evidence_rule=target_na_not_trigger)
-
-
-def target_na_not_trigger(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
-    """True for an element answered target na that is not a trigger: no
-    evidence either way, so the strict span passes over it."""
-    mask = df["target"] == NO_EVIDENCE_VALUE if "target" in criteria else pd.Series(False, index=df.index)
-    if "trigger" in criteria:
-        mask &= ~df["trigger"].isin(IN_SPAN_VALUES)
-    return mask
+                           "tonosegmental", no_evidence_rule=target_na_not_trigger,
+                           context_requires=trigger_target_requires(_REQUIRED_CRITERIA))
 
 
 def format_result(result: Dict[str, object]) -> str:

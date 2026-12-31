@@ -680,8 +680,10 @@ classes:
     # them through planars.schema_values.class_path_of). A tab takes the one
     # path whose required criteria it has and whose required and optional
     # criteria cover all of its own; a tab with no criteria, one that fits no
-    # path, or one that fits two is an error, never a default. Path names are
-    # the type lattice's PROCEDURE values (docs/type-lattice.md).
+    # path, or one that fits two is an error, never a default. A path is a
+    # distinct reading of a tab's answers: here a procedure, named by the type
+    # lattice's PROCEDURE values (docs/type-lattice.md); in tonal, what counts
+    # as evidence within one procedure.
     # left-interaction / right-interaction: meant to parse unstressed elements
     # into sub-domains of the stress domain (#17, open); coded by English, read
     # by no span rule yet.
@@ -906,13 +908,33 @@ classes:
       # One TSV per tonal rule. Non-exhaustive examples.
       - H1-spreading domain       # e.g., Cherokee: pos. 11-21
       - H3-assignment domain      # e.g., Cherokee: pos. 5/7-21
-    required_criteria: [applies]
-    optional_criteria: []
+    # Empty since 2026-12-31: each path has its own criteria. A tab takes
+    # applies (the class's criteria in diagnostics_{lang_id}.yaml) or, for a
+    # process that needs a tone to act on (Chichewa tone doubling: a high
+    # tone before the root), target and trigger, as tonosegmental's
+    # (construction_criteria). Decided Jeff, 2026-12-30.
+    required_criteria: []
+    optional_criteria: [applies, target, trigger]
+    # The class's paths (see metrical's for the format; read through
+    # planars.schema_values.class_path_of). Here both are the
+    # positive-evidence procedure; they differ in what counts as evidence.
+    paths:
+      applies:
+        required: [applies]
+        optional: []
+      trigger-target:
+        required: [target, trigger]
+        optional: []
     span_rule: >
-      An element counts toward the span if applies ∈ {y, both} (both: sometimes
-      inside the domain). n: the process does not continue past the element
-      (opaque), a gap; na: the element cannot host the process and does not
-      interrupt it (transparent), no evidence (decisions.tsv, #347).
+      Applies path: an element counts toward the span if applies ∈ {y, both}
+      (both: sometimes inside the domain). Trigger-target path (target and
+      trigger, as tonosegmental's): an element counts if target or trigger ∈
+      {y, both}; the domain is the union of the process's targets and the
+      tones that bring it about, and a context's minimal form must contain
+      a trigger. n: the process does not continue past the element (opaque),
+      a gap; na (target na on an element that is not a trigger, on the
+      trigger-target path): the element cannot host the process and does
+      not interrupt it (transparent), no evidence (decisions.tsv, #347).
       Complete position: every element with evidence (not na) counts.
       Partial position: at least one element counts. A position whose every
       element is na is passed over by the strict span.

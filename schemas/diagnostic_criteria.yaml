@@ -624,7 +624,27 @@ analyses:
           domain stops here; na = the element cannot host the process and does
           not interrupt it (transparent), so the domain carries on across it.
           The domain need not contain the verb root (keystone-agnostic); the
-          root itself is answered y, both or n, never na.
+          root itself is answered y, both or n, never na. Used by a tab on the
+          applies path (diagnostic_classes.yaml paths).
+      - name: target
+        values: [y, n, both, na]
+        description: >
+          Trigger-target path, for a process that needs a tone to act on
+          (Chichewa tone doubling: a high tone before the root). Does the
+          process reach this element? y = always; both = sometimes; n = the
+          process does not continue past this element (opaque), so the domain
+          stops here unless the element is a trigger; na = the element cannot
+          host the process and does not interrupt it (transparent). The root is
+          answered y, both or n, never na.
+      - name: trigger
+        values: [y, n, both]
+        description: >
+          Trigger-target path. Does this element bring the process about (for
+          tone doubling, does it carry the high tone that doubles)? y = always;
+          both = in some of its uses (a high-toned object marker beside
+          low-toned ones); n otherwise. A trigger need not be a target: the
+          domain covers both, and a context's minimal form must contain a
+          trigger.
 
   - name: tonosegmental
     description: >

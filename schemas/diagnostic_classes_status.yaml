@@ -274,7 +274,7 @@ classes:
     collection_required: "n"
 
   - name: tonal
-    span_rule_hash: "09256e7e"
+    span_rule_hash: "558b8cf4"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"

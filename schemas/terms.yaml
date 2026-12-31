@@ -133,14 +133,19 @@ terms:
       A kind of clause whose form fixes which planar positions can be filled
       and which must be (Chichewa imperative: object marker, root,
       extensions, final vowel and 2pl -ni possible; root and final vowel
-      obligatory). Declared once per language in its diagnostics file. For a
-      class read by positive evidence, each context gives a minimal span
-      (outward from the keystone over its obligatory positions, up to the
-      first that does not count) and a maximal span (the same over its
-      possible positions). Toolkit extension (2026-12-29). How a context's
-      spans are read in a keystone-agnostic class is still open (Jeff,
-      2026-12-30): for now they are read outward from the keystone, as above,
-      and only for a tab whose keystone counts.
+      obligatory). Declared once per language in its diagnostics file. A form
+      of a context is its obligatory positions plus some of its possible
+      ones. For a class read by positive evidence, each context gives a
+      minimal span, the span in the smallest form in which the process
+      applies (one holding a counting position, or on a trigger-target
+      reading a trigger and a target; tied forms give one minimal span each),
+      and a maximal span, the span in its largest form (every possible
+      position). In a keystone-inherent class the span runs outward from the
+      keystone over the form's positions up to the first that does not count;
+      in a keystone-agnostic class it runs over the process's own positions in
+      the form, leftmost to rightmost. A context in which the process cannot
+      apply gives no span. Toolkit extension (2026-12-29; minimal as the
+      smallest form in which the process applies, Jeff, 2026-12-30).
 
   - term: gap
     definition: >
@@ -442,7 +447,9 @@ span_label_map:
 
   # Classes whose tabs also get a minimal and a maximal span per context the
   # language declares (planars/contexts.py; metrical on its positive-evidence
-  # path only). Labelled "{prefix} {context} minimal|maximal".
+  # path only). Labelled "{prefix} {context} minimal|maximal"; a minimal span
+  # from one of several tied smallest forms adds "with" and the positions its
+  # forms add ("... minimal with v:om").
   context_variants:
     context_minimal_span: minimal
     context_maximal_span: maximal
