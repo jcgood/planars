@@ -56,10 +56,11 @@ def derive_tonal_domains(
     applies : y/n/both/na — applies path: whether the tonal process
               applies to this element. both = sometimes inside the domain.
     target  : y/n/both/na — trigger-target path, for a process that needs
-              a tone to act on (Chichewa tone doubling): does the process
-              reach this element?
+              a tone to act on (Chichewa tone doubling, the enclitic tone
+              shift): does the process reach this element?
     trigger : y/n/both — trigger-target path: does this element bring the
-              process about (carry the high tone that doubles)?
+              process about (carry the high tone that doubles, or the
+              enclitic's high tone that shifts)?
 
     Span rule (mirrors diagnostic_classes.yaml)
     -------------------------------------------
@@ -81,7 +82,8 @@ def derive_tonal_domains(
     position that does not count and is not passed over, lies inside). Each
     over complete and partial positions. No span when no position counts.
 
-    (The Chichewa enclitic tone shift, 19-21, does not include the root;
+    (The Chichewa enclitic tone shift, 19-21, does not include the root,
+    and its trigger is the enclitic, so a context's minimal form holds one;
     tone doubling's strict span is in two pieces, 3-3 and 5-23, around a
     gap at 4.)
 

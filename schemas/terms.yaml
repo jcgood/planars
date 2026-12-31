@@ -131,9 +131,10 @@ terms:
   - term: context
     definition: >
       A kind of clause whose form fixes which planar positions can be filled
-      and which must be (Chichewa imperative: object marker, root,
-      extensions, final vowel and 2pl -ni possible; root and final vowel
-      obligatory). Declared once per language in its diagnostics file. A form
+      and which must be (Chichewa affirmative 2pl imperative: pre-subject
+      zone, object marker, root, extensions, final vowel, 2pl -ni,
+      enclitics, objects and post-object zone possible; root, final vowel
+      and -ni obligatory). Declared once per language in its diagnostics file. A form
       of a context is its obligatory positions plus some of its possible
       ones. For a class read by positive evidence, each context gives a
       minimal span, the span in the smallest form in which the process
