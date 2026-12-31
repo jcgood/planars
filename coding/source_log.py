@@ -72,6 +72,7 @@ SCHEMA_SOURCES: Dict[str, str] = {
     "planar.yaml": "the planar's columns and conventions, sheet columns",
     "terms.yaml": "the analytical terms",
     "languages.yaml": "language metadata, e.g. examples, which changes the sheets and chapters",
+    "classifications.yaml": "author classifications of tabs, which change the span table's columns",
 }
 # Every other file in schemas/, and why it is not logged.
 NOT_LOGGED: Dict[str, str] = {

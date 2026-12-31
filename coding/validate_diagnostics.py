@@ -8,7 +8,8 @@ sheets are created or revalidated. (Until 2026-10-27 a second validator,
 ``validate_diagnostics_df``, checked the TSV copy; the copy was deleted.)
 
 Checks:
-  - Structural      — 'language' matches lang_id, 'classes' is a mapping
+  - Structural      — 'language' matches lang_id, 'classes' is a mapping,
+                      no top-level key outside TOP_LEVEL_KEYS
   - Criterion values — every criterion lists a non-empty list of values
   - Criterion names — base criterion names are defined in diagnostic_criteria.yaml
   - Class names     — class corresponds to a planars/ analysis module
@@ -19,7 +20,10 @@ Checks:
   - contexts        — if present, each context's possible and obligatory
                       positions name positions of the language's planar
                       (planars/contexts.py, which says what else must hold)
-  - Glottocode      — lang_id matches Glottocode format; advisory if not
+  - classifications — if present, each assigns every tab with spans to a
+                      category of a classification in
+                      schemas/classifications.yaml (planars/classifications.py)
+  - Glottocode     — lang_id matches Glottocode format; advisory if not
                       verified (in the local cache or schemas/languages.yaml)
   - Schema conform  — every criterion is in the allowed set for its class
                       (required_criteria ∪ optional_criteria in
@@ -44,6 +48,10 @@ from .glottolog import (is_valid_format as _is_valid_glottocode, cached_entry as
 
 ROOT = Path(__file__).resolve().parent.parent
 CODED_DATA = ROOT / "coded_data"   # for the planar that contexts are checked against
+
+# Every top-level key the file may hold (schemas/__init__.py describes each);
+# anything else, e.g. a misspelled block, is an error, never ignored.
+TOP_LEVEL_KEYS = ("language", "classes", "contexts", "classifications")
 _LANGUAGES_YAML = ROOT / "schemas" / "languages.yaml"
 
 
@@ -205,6 +213,12 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
     if not isinstance(data, dict):
         issues.append(ValidationIssue("error", filename, "YAML root must be a mapping"))
         return issues
+
+    unknown_keys = sorted(set(data) - set(TOP_LEVEL_KEYS))
+    if unknown_keys:
+        issues.append(ValidationIssue(
+            "error", filename,
+            f"unknown top-level key(s) {unknown_keys}; the file holds only {list(TOP_LEVEL_KEYS)}"))
 
     yaml_lang = str(data.get("language", "")).strip()
     if yaml_lang != lang_id:
@@ -375,6 +389,17 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
                 parse_contexts(data["contexts"], planar_names(planar))
             except ValueError as exc:
                 issues.append(ValidationIssue("error", f"{filename} [contexts]", str(exc)))
+
+    # ------------------------------------------------------------------
+    # 5c. classifications (optional; planars/classifications.py): every tab
+    #     with spans assigned to a category of a defined classification
+    # ------------------------------------------------------------------
+    if "classifications" in data:
+        from planars.classifications import coded_tabs, parse_assignments
+        try:
+            parse_assignments(data["classifications"], coded_tabs(data))
+        except (ValueError, KeyError) as exc:
+            issues.append(ValidationIssue("error", f"{filename} [classifications]", str(exc)))
 
     # ------------------------------------------------------------------
     # 6. Glottocode format + cache advisory (synthetic languages exempt)

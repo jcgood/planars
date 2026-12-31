@@ -20,8 +20,11 @@ Checks:
   7g. Every class declares keystone_relation; no language codes a class whose
       relation is "[NEEDS REVIEW]"; a keystone-agnostic class's span tabs have
       the keystone active
-  7h. Every tab of a class that declares paths (metrical) takes exactly one,
-      by its criteria
+  7h. Every tab of a class that declares paths (metrical, tonal) takes exactly
+      one, by its criteria
+  7i. schemas/classifications.yaml is well formed and each author is in
+      people.yaml; every language's classifications assign each tab with
+      spans to one of the classification's categories
 
 Informational reports (not errors): entries marked [NEEDS REVIEW] and the like;
   8. keystone_active_default "[NEEDS REVIEW]" for active (lang, class) pairs with no override
@@ -709,6 +712,38 @@ def _check_keystone_relations(diag_classes: dict, root: Path = ROOT) -> List[str
     return errors
 
 
+def _check_classifications(root: Path = ROOT) -> List[str]:
+    """7i. schemas/classifications.yaml parses (planars.classifications.
+    definitions), each author is a GitHub username in people.yaml, and every
+    language's ``classifications`` block assigns each of its tabs with spans
+    to a category (parse_assignments). The author check is skipped, with a
+    note, when people.yaml is not here (it lives in planars-data)."""
+    from planars import classifications as cl
+    from coding import people
+    errors: List[str] = []
+    try:
+        defs = cl.definitions()
+    except ValueError as e:
+        return [str(e)]
+    if (people.CODED_DATA / "people.yaml").exists():
+        known = {people.github_for(n) for n in people.known_names()} - {None}
+        for name, entry in defs.items():
+            author = entry.get("author")
+            if author and author not in known:
+                errors.append(f"schemas/classifications.yaml {name!r}: author {author!r} is no "
+                              "GitHub username in coded_data/people.yaml")
+            if author and not name.startswith(f"{author}_"):
+                errors.append(f"schemas/classifications.yaml {name!r}: the name must start "
+                              f"with its author's handle ({author}_...)")
+    for yaml_path in sorted((root / "coded_data").glob("*/lang_setup/diagnostics_*.yaml")):
+        data = _yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
+        try:
+            cl.parse_assignments(data.get("classifications"), cl.coded_tabs(data))
+        except (ValueError, KeyError) as e:
+            errors.append(f"[{yaml_path.parent.parent.name}] {e}; fix it in {yaml_path.name}")
+    return errors
+
+
 def _check_class_paths(diag_classes: dict, root: Path = ROOT) -> List[str]:
     """7h. For a class that declares paths (diagnostic_classes.yaml
     ``paths``; today metrical), every construction a language codes takes
@@ -997,6 +1032,7 @@ def main(args: argparse.Namespace | None = None) -> None:
         relation is "[NEEDS REVIEW]"; a keystone-agnostic class's span tabs
         have the keystone active.
     7h. Every tab of a class that declares paths takes exactly one.
+    7i. Author classifications well formed, authors known, every tab assigned.
     8. keystone_active_default "[NEEDS REVIEW]" for active classes with no language override;
        8b, the classes with no active instance yet whose default is unresolved.
     9. Schema stubs: classes with no language coverage (ready-to-paste YAML entries).
@@ -1049,6 +1085,9 @@ def main(args: argparse.Namespace | None = None) -> None:
 
     print("7h. Checking every tab of a class with paths takes exactly one ...")
     all_errors.extend(_check_class_paths(diag_classes))
+
+    print("7i. Checking author classifications and each language's assignments ...")
+    all_errors.extend(_check_classifications())
 
     coverage = _collect_coverage()
     lang_ids = sorted({l for langs in coverage.values() for l in langs})

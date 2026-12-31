@@ -474,8 +474,11 @@ def project_spans(repo_root) -> Tuple[pd.DataFrame, dict]:
         so a span is identified by Analysis + Construction + Span_Key, and
         a context span also by Context and Test_Labels), then TYPE_COLUMNS:
         Extent, Gaps, Positions, Context, Keystone_Relation, Span_Rule_Hash
-        (_with_type_columns). These reach the analysis bundles' spans.tsv
-        and the released dataset, not the PDF report or the charts.
+        (_with_type_columns), then one column per author classification in
+        schemas/classifications.yaml, named for it (the tab's category, ""
+        where the language does not use it; planars/classifications.py).
+        These reach the analysis bundles' domains files and the released
+        dataset, not the PDF report or the charts.
       lang_meta: {lang_id: {"keystone_pos": int, "pos_to_name": {int: str}}}
 
     Each language has its own independent planar structure and position numbering.
@@ -553,14 +556,20 @@ def _collect_spans(repo_root: Path, lang_id: Optional[str] = None):
         if not lang_dir.is_dir():
             continue
         lid = lang_dir.name
+        from planars.classifications import load_assignments, names as classification_names
         from planars.contexts import load_contexts
         contexts = load_contexts(lang_dir)   # None: unknown (no diagnostics file)
+        assigned = load_assignments(lang_dir) or {}
         for class_name, construction, tsv in _span_tabs(lang_dir):
             derive_fn = _CLASS_HANDLERS[class_name][0]
             result = derive_fn(tsv, strict=False)
             tab_rows = (_span_rows(class_name, construction, result, lid)
                         + _context_rows(class_name, construction, result, lid, contexts))
-            rows.extend(_with_type_columns(r, class_name) for r in tab_rows)
+            # One column per author classification (planars/classifications.py):
+            # the tab's category, "" where the language does not use it.
+            categories = {name: assigned.get(name, {}).get((class_name, construction), "")
+                          for name in classification_names()}
+            rows.extend({**_with_type_columns(r, class_name), **categories} for r in tab_rows)
             if lid not in lang_meta:
                 lang_meta[lid] = {
                     "keystone_pos": result["keystone_position"],

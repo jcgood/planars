@@ -250,7 +250,7 @@ should make sense to someone who has never written a test.
 - **Edit sources, never their copies:** `planar_{lang_id}.tsv` and
   `diagnostics_{lang_id}.yaml`, not the planar and diagnostics Sheets (the
   daily refresh copies them there). Rules for the YAML: `schemas/__init__.py`.
-- **Log every hand edit to a source** (the five schema files and each
+- **Log every hand edit to a source** (the six schema files and each
   language's planar and diagnostics file; `coding/source_log.py`) with
   `log-change`: draft the change class and layer from the diff, show the
   person the dry run, then `--apply` (coordinator guide § "Editing a source

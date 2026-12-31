@@ -19,7 +19,7 @@ right; each must be one of:
   gap;
 - a positions word, ``complete`` or ``partial`` (``Positions``): read
   from positions where every element counts, or at least one;
-- a qualifier, which names something else about the span and has no
+- a tag, which names something else about the span and has no
   column of its own: ``context`` (a context span; its context is the
   row's ``Context``), ``flexible`` (nonpermutability), ``no_free`` and
   ``single_free`` (noninterruption), ``binder`` and ``bindee``
@@ -51,10 +51,10 @@ DIMENSIONS = {
     "Gaps":      ("strict", "loose"),
     "Positions": ("complete", "partial"),
 }
-# Qualifiers of more than one word come first, so they are matched whole.
-QUALIFIERS = tuple(sorted({"context", "flexible", "no_free", "single_free",
-                           "binder", "bindee", "deviation", *_SUBSPAN_CATS},
-                          key=lambda q: -q.count("_")))
+# Tags of more than one word come first, so they are matched whole.
+TAGS = tuple(sorted({"context", "flexible", "no_free", "single_free",
+                     "binder", "bindee", "deviation", *_SUBSPAN_CATS},
+                    key=lambda q: -q.count("_")))
 COLUMNS = tuple(DIMENSIONS)
 
 _PIECE = re.compile(rf"^(.*_span)_{re.escape(_PIECE_SUFFIX)}(\d+)$")
@@ -74,7 +74,7 @@ def parse_span_key(key: str) -> Dict[str, str]:
     rest = body[: -len("_span")]
     out = {col: "" for col in COLUMNS}
     while rest:
-        for q in QUALIFIERS:
+        for q in TAGS:
             if rest == q or rest.startswith(q + "_"):
                 rest = rest[len(q) + 1:]
                 break

@@ -1,0 +1,65 @@
+# Author classifications: groupings of a language's tabs that an author uses
+# beside the framework's own domain types (domain_type in
+# diagnostic_classes.yaml), defined once here so others can borrow the same
+# terms (Jeff, 2026-12-30).
+#
+# Not normative: the framework's types stay as they are; a classification
+# records one author's analysis. Each entry:
+#
+#   name:        the key, {author}_{name}; the author part is a GitHub
+#                username (people.yaml), or, for a classification from the
+#                literature with no author here, a short name of the source.
+#   author:      a GitHub username in people.yaml (optional when the
+#                classification comes from the literature: then source alone).
+#   source:      where the classification is set out.
+#   normative:   false, always: a classification never changes a class's type.
+#   categories:  the categories, in display order, each with its definition.
+#   groups:      optional; named sets of categories an analysis pools
+#                (laminar/planars_groupings.py reads them), each with a label.
+#
+# A language assigns its tabs to a classification's categories in its
+# diagnostics file (`classifications:`, planars/classifications.py says the
+# format); every tab with spans must be assigned, and each classification
+# becomes one column of the span table (planars/reports.py).
+
+classifications:
+  - name: jcgood_length
+    author: jcgood
+    source: >
+      Good, "Domains of linearization, constituency, and wordhood in Chichewa",
+      draft ms. (its span coding, NonCollaborative/domains/domains_nyan1308.tsv).
+    normative: false
+    categories:
+      # [NEEDS REVIEW] Definitions drafted by Claude from the ms.'s use of the
+      # types, for Jeff to word.
+      - name: morphosyntactic
+        definition: >
+          A domain found by a morphosyntactic diagnostic (ciscategoriality,
+          noninterruption, nonpermutability, subspan repetition, biuniqueness
+          deviations).
+      - name: phonological
+        definition: >
+          A domain of a segmental, metrical or tonal process that is not a
+          length condition.
+      - name: tonosegmental
+        definition: >
+          The domain of a tonal melody that is the exponent of a grammatical
+          category.
+      - name: intonational
+        definition: >
+          The domain of an intonational pattern.
+      - name: length
+        definition: >
+          A domain defined by a condition on size or on what can stand alone:
+          free occurrence and disyllabic minimality. The ms. groups it with the
+          morphosyntactic and tonosegmental domains as syntax-like.
+    groups:
+      - name: phonologylike
+        label: Phonology-like
+        categories: [phonological, intonational]
+      - name: syntaxlike
+        label: Syntax-like
+        categories: [morphosyntactic, tonosegmental, length]
+      - name: syntaxlike_notono
+        label: Syntax-like (no Tono)
+        categories: [morphosyntactic, length]

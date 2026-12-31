@@ -9,8 +9,9 @@ Each file's own header comments say what each of its keys means; this list
 says which file owns what. After editing any of them, run
 ``python -m coding integrity-check`` and ``python -m coding check-codebook``.
 
-Five of them are *sources* (``coding/source_log.py``, ``SCHEMA_SOURCES``:
-diagnostic_classes, diagnostic_criteria, planar, terms, languages): every
+Six of them are *sources* (``coding/source_log.py``, ``SCHEMA_SOURCES``:
+diagnostic_classes, diagnostic_criteria, planar, terms, languages,
+classifications): every
 change to one gets a line in ``changes.tsv``, written by
 ``python -m coding log-change`` (coordinator guide, "Editing a source by
 hand"); a commit holding an unlogged one is refused. The others are
@@ -58,6 +59,19 @@ diagnostic_criteria.yaml
         a choice (``<free_text>``, ``<position_names>`` free entry: may be
         blank, kept as typed; ``<position_number>``). A criterion with one
         gets no dropdown (``coding/schemas.py``, ``dropdown_values``).
+
+classifications.yaml
+    Author classifications (Jeff, 2026-12-30): an author's grouping of a
+    language's tabs beside the framework's domain types, never normative
+    (``normative: false``), defined once so others can borrow it: name
+    (``{author}_{name}``, the author a GitHub username in people.yaml),
+    author, source, ordered categories with definitions, optional groups.
+    A language assigns its tabs in its diagnostics file; each
+    classification is one column of the span table. Read through
+    ``planars/classifications.py`` (and so in Colab, from the package);
+    the laminar groupings read its categories and groups. A source, logged
+    with ``log-change``; check-codebook checks the author against
+    people.yaml.
 
 decisions.tsv
     The framework's decision log: one line per decision about a class,
@@ -151,6 +165,10 @@ diagnostics_{lang_id}.yaml  (per-language, lives in coded_data/{lang_id}/lang_se
         language's contexts once: each context's ``possible`` and
         ``obligatory`` positions, by planar position name (``possible: all``
         for every position). Format and spans: ``planars/contexts.py``.
+      - ``classifications`` (optional, top level) assigns the language's tabs
+        to the categories of author classifications defined in
+        ``classifications.yaml``; every tab with spans must be assigned.
+        Format: ``planars/classifications.py``.
     Workflow:
       - Coordinators edit this YAML directly, then log the edit with
         ``log-change --lang LANG_ID`` (coordinator guide, "Editing a source

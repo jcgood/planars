@@ -6,7 +6,11 @@ with its own copy of the colours). They are data, so they live in one place:
 laminar_analysis.py, laminar_tree_counts.py and export_planarsviz_data.py all
 import them from here.
 
-BUNDLES: (name, domain types, colour, display label). A crude approximation
+BUNDLES: (name, domain types, colour, display label), the Chichewa ms.'s
+own groups: their names, types and labels are the author classification
+jcgood_length's (schemas/classifications.yaml, read through
+planars.classifications), only the colours this module's; CLASS_ORDER is
+that classification's categories in order. A crude approximation
 of a morphosyntax/phonology split, on purpose -- this project's diagnostic
 classes don't map cleanly onto that binary (see the "Morphosyntax/phonology
 divide hypothesis" in laminar_analysis.py's module docstring).
@@ -60,7 +64,15 @@ from pathlib import Path
 
 import pandas as pd
 
-CLASS_ORDER: list[str] = ["morphosyntactic", "phonological", "tonosegmental", "intonational", "length"]
+from planars import classifications as _classifications
+
+# The Chichewa ms.'s own types are an author classification,
+# schemas/classifications.yaml's jcgood_length: its categories, in order,
+# and its groups are read from there (Jeff, 2026-12-30), not typed here.
+# Only the colours are this module's.
+MS_CLASSIFICATION = "jcgood_length"
+
+CLASS_ORDER: list[str] = _classifications.categories(MS_CLASSIFICATION)
 
 # Exact pooled-plot colours of the domain types, the one place they are
 # written down. Read by class_fragmentation_test.py and by
@@ -77,11 +89,23 @@ CLASS_COLORS: dict[str, str] = {
     "indeterminate": "#6F99AD",
 }
 
+# Each group's colour; the groups themselves (name, categories, label) are
+# the classification's. A group with no colour here, or a colour for no
+# group, is an error at import.
+_BUNDLE_COLOURS = {"phonologylike": "#0072B5", "syntaxlike": "#BC3C29",
+                   "syntaxlike_notono": "#E18727"}
+_ms_groups = _classifications.groups(MS_CLASSIFICATION)
+if {g["name"] for g in _ms_groups} != set(_BUNDLE_COLOURS):
+    raise RuntimeError(f"laminar/planars_groupings.py colours the groups {sorted(_BUNDLE_COLOURS)}; "
+                       f"schemas/classifications.yaml's {MS_CLASSIFICATION} has "
+                       f"{sorted(g['name'] for g in _ms_groups)}")
 BUNDLES: list[tuple[str, list[str], str, str]] = [
-    ("phonologylike", ["phonological", "intonational"], "#0072B5", "Phonology-like"),
-    ("syntaxlike", ["morphosyntactic", "tonosegmental", "length"], "#BC3C29", "Syntax-like"),
-    ("syntaxlike_notono", ["morphosyntactic", "length"], "#E18727", "Syntax-like (no Tono)"),
+    (g["name"], list(g["categories"]), _BUNDLE_COLOURS[g["name"]], g["label"]) for g in _ms_groups
 ]
+missing_colours = sorted(set(CLASS_ORDER) - set(CLASS_COLORS))
+if missing_colours:
+    raise RuntimeError(f"laminar/planars_groupings.py CLASS_COLORS has no colour for {missing_colours}")
+del missing_colours
 
 FILTERS: list[tuple[str, list[str]]] = [
     ("no_tono", ["tonosegmental"]),
