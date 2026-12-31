@@ -47,126 +47,9 @@ Each class, or each path of a class with more than one, is a leaf; it takes one 
 | free-form-edges | · | · | free_occurrence | · |
 | none | · | · | · | phrasal_accent |
 
-## The lattice
+## The hierarchy
 
-```mermaid
-graph LR
-  KEYSTONE["KEYSTONE"]
-  KEYSTONE --> KEYSTONE__NEEDS_REVIEW_["[NEEDS REVIEW]"]
-  KEYSTONE --> KEYSTONE_agnostic["agnostic"]
-  KEYSTONE --> KEYSTONE_inherent["inherent"]
-  DOMAIN["DOMAIN"]
-  DOMAIN --> DOMAIN_indeterminate["indeterminate"]
-  DOMAIN --> DOMAIN_morphosyntactic["morphosyntactic"]
-  DOMAIN --> DOMAIN_phonological["phonological"]
-  PROCEDURE["PROCEDURE"]
-  PROCEDURE --> PROCEDURE_blocked_span["blocked-span"]
-  PROCEDURE --> PROCEDURE_deviation["deviation"]
-  PROCEDURE --> PROCEDURE_free_form_edges["free-form-edges"]
-  PROCEDURE --> PROCEDURE_none["none"]
-  PROCEDURE --> PROCEDURE_outward_from_keystone["outward-from-keystone"]
-  PROCEDURE --> PROCEDURE_positive_evidence["positive-evidence"]
-  EXTENT_FROM["EXTENT FROM"]
-  EXTENT_FROM --> EXTENT_FROM_boundaries["boundaries"]
-  EXTENT_FROM --> EXTENT_FROM_contexts["contexts"]
-  EXTENT_FROM --> EXTENT_FROM_edges_vs_dependents["edges-vs-dependents"]
-  EXTENT_FROM --> EXTENT_FROM_none["none"]
-  leaf0(["ciscategorial"])
-  KEYSTONE_inherent --- leaf0
-  DOMAIN_morphosyntactic --- leaf0
-  PROCEDURE_outward_from_keystone --- leaf0
-  EXTENT_FROM_none --- leaf0
-  leaf1(["subspanrepetition"])
-  KEYSTONE_inherent --- leaf1
-  DOMAIN_morphosyntactic --- leaf1
-  PROCEDURE_outward_from_keystone --- leaf1
-  EXTENT_FROM_none --- leaf1
-  leaf2(["noninterruption"])
-  KEYSTONE_inherent --- leaf2
-  DOMAIN_morphosyntactic --- leaf2
-  PROCEDURE_outward_from_keystone --- leaf2
-  EXTENT_FROM_none --- leaf2
-  leaf3(["nonpermutability"])
-  KEYSTONE_inherent --- leaf3
-  DOMAIN_morphosyntactic --- leaf3
-  PROCEDURE_outward_from_keystone --- leaf3
-  EXTENT_FROM_none --- leaf3
-  leaf4(["coreference"])
-  KEYSTONE_inherent --- leaf4
-  DOMAIN_morphosyntactic --- leaf4
-  PROCEDURE_outward_from_keystone --- leaf4
-  EXTENT_FROM_none --- leaf4
-  leaf5(["free_occurrence"])
-  KEYSTONE_inherent --- leaf5
-  DOMAIN_indeterminate --- leaf5
-  PROCEDURE_free_form_edges --- leaf5
-  EXTENT_FROM_edges_vs_dependents --- leaf5
-  leaf6(["proform"])
-  KEYSTONE_inherent --- leaf6
-  DOMAIN_morphosyntactic --- leaf6
-  PROCEDURE_outward_from_keystone --- leaf6
-  EXTENT_FROM_none --- leaf6
-  leaf7(["idiom"])
-  KEYSTONE__NEEDS_REVIEW_ --- leaf7
-  DOMAIN_morphosyntactic --- leaf7
-  PROCEDURE_outward_from_keystone --- leaf7
-  EXTENT_FROM_none --- leaf7
-  leaf8(["biuniqueness_deviations"])
-  KEYSTONE_agnostic --- leaf8
-  DOMAIN_indeterminate --- leaf8
-  PROCEDURE_deviation --- leaf8
-  EXTENT_FROM_none --- leaf8
-  leaf9(["repair"])
-  KEYSTONE__NEEDS_REVIEW_ --- leaf9
-  DOMAIN_phonological --- leaf9
-  PROCEDURE_outward_from_keystone --- leaf9
-  EXTENT_FROM_none --- leaf9
-  leaf10(["metrical (positive-evidence path)"])
-  KEYSTONE_inherent --- leaf10
-  DOMAIN_phonological --- leaf10
-  PROCEDURE_positive_evidence --- leaf10
-  EXTENT_FROM_contexts --- leaf10
-  leaf11(["metrical (blocked-span path)"])
-  KEYSTONE_inherent --- leaf11
-  DOMAIN_phonological --- leaf11
-  PROCEDURE_blocked_span --- leaf11
-  EXTENT_FROM_boundaries --- leaf11
-  leaf12(["phrasal_accent"])
-  KEYSTONE__NEEDS_REVIEW_ --- leaf12
-  DOMAIN_phonological --- leaf12
-  PROCEDURE_none --- leaf12
-  EXTENT_FROM_none --- leaf12
-  leaf13(["segmental"])
-  KEYSTONE_agnostic --- leaf13
-  DOMAIN_phonological --- leaf13
-  PROCEDURE_positive_evidence --- leaf13
-  EXTENT_FROM_contexts --- leaf13
-  leaf14(["tonal"])
-  KEYSTONE_agnostic --- leaf14
-  DOMAIN_phonological --- leaf14
-  PROCEDURE_positive_evidence --- leaf14
-  EXTENT_FROM_contexts --- leaf14
-  leaf15(["tonosegmental"])
-  KEYSTONE_agnostic --- leaf15
-  DOMAIN_phonological --- leaf15
-  PROCEDURE_positive_evidence --- leaf15
-  EXTENT_FROM_contexts --- leaf15
-  leaf16(["intonational"])
-  KEYSTONE_agnostic --- leaf16
-  DOMAIN_phonological --- leaf16
-  PROCEDURE_positive_evidence --- leaf16
-  EXTENT_FROM_contexts --- leaf16
-  leaf17(["pausing"])
-  KEYSTONE__NEEDS_REVIEW_ --- leaf17
-  DOMAIN_phonological --- leaf17
-  PROCEDURE_outward_from_keystone --- leaf17
-  EXTENT_FROM_none --- leaf17
-  leaf18(["play_language"])
-  KEYSTONE__NEEDS_REVIEW_ --- leaf18
-  DOMAIN_phonological --- leaf18
-  PROCEDURE_outward_from_keystone --- leaf18
-  EXTENT_FROM_none --- leaf18
-```
+[diagnostics-type-hierarchy.pdf](diagnostics-type-hierarchy.pdf), drawn as HPSG type hierarchies are (Müller et al., langsci 259): the top type, each dimension a partition (boxed, small caps), its types beneath it, and the leaf types at the bottom, each inheriting one type from every partition. Classes whose types are the same in all four dimensions are one leaf type, listed together. Source: [diagnostics-type-hierarchy.tex](diagnostics-type-hierarchy.tex).
 
 ## What it shows
 
@@ -178,5 +61,8 @@ graph LR
 - **Fits no PROCEDURE cell:** phrasal_accent has no analysis module, so no span rule.
 - **Fits no KEYSTONE cell:** pausing is [NEEDS REVIEW] (no spans derived until decided).
 - **Fits no KEYSTONE cell:** play_language is [NEEDS REVIEW] (no spans derived until decided).
+- **The four dimensions cannot tell these apart:** ciscategorial, subspanrepetition, noninterruption, nonpermutability, coreference, proform (all inherent / morphosyntactic / outward-from-keystone / none).
+- **The four dimensions cannot tell these apart:** repair, pausing, play_language (all [NEEDS REVIEW] / phonological / outward-from-keystone / none).
+- **The four dimensions cannot tell these apart:** segmental, tonal, tonosegmental, intonational (all agnostic / phonological / positive-evidence / contexts).
 - **EXTENT FROM is not independent of PROCEDURE:** boundaries is the blocked-span procedure's alone and edges-vs-dependents the free-form-edges procedure's (this command reads them so); only contexts crosses procedures in principle, and so far only positive-evidence leaves take it.
 - **Defined but not appropriate to its class:** coreference: referential (in diagnostic_criteria.yaml, not in the class's required or optional criteria).

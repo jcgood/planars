@@ -36,3 +36,26 @@ def test_a_module_that_calls_no_known_procedure_is_an_error(tmp_path):
     spec.loader.exec_module(mod)
     with pytest.raises(ValueError, match="calls none of"):
         tl.module_procedures(mod.derive)
+
+
+def test_the_hierarchy_source_and_pdf_are_up_to_date():
+    tex = tl.hierarchy_tex()
+    assert tl.HIERARCHY_TEX.read_text(encoding="utf-8") == tex, (
+        "docs/diagnostics-type-hierarchy.tex is out of date: run "
+        "`python -m coding type-lattice --apply`")
+    # The PDF carries the fingerprint of the source it was built from (its
+    # keywords), so a stale PDF shows here without TeX.
+    assert tl.pdf_stamp(tl.HIERARCHY_PDF) == tl.hierarchy_stamp(tex), (
+        "docs/diagnostics-type-hierarchy.pdf was built from another source: run "
+        "`python -m coding type-lattice --apply` on a machine with TeX")
+
+
+def test_leaves_with_the_same_types_are_one_leaf_type():
+    kinds = tl.species(tl.leaves())
+    keys = [tuple(s["types"][d] for d in tl.DIMENSIONS) for s in kinds]
+    assert len(keys) == len(set(keys))
+    assert sum(len(s["names"]) for s in kinds) == len(tl.leaves())
+
+
+def test_the_layout_is_the_same_every_time():
+    assert tl.hierarchy_layout(tl.leaves()) == tl.hierarchy_layout(tl.leaves())

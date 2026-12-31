@@ -34,12 +34,19 @@ Step 2 (``schemas/types.yaml`` as the source the code runs from) is Jeff's
 call once he and Adam have seen this picture; until then this command only
 draws.
 
+The picture is drawn HPSG-style (Jeff, 2026-12-31; the handbook's
+conventions, ``hierarchy_tex``) into ``docs/diagnostics-type-hierarchy.tex``
+and built into the PDF beside it with latexmk. Leaves with the same four
+types are one leaf type there, and the document lists them.
+
 Usage:
     python -m coding type-lattice           # print the document
-    python -m coding type-lattice --apply   # write docs/type-lattice.md
+    python -m coding type-lattice --apply   # write the document, the .tex and the PDF
 
-tests/test_type_lattice.py fails when the committed document is out of
-date, so a change to the schema or a module's procedure shows up there.
+tests/test_type_lattice.py fails when the committed document or .tex is out
+of date, or the PDF was built from another .tex (its keywords carry the
+source's fingerprint, read without TeX), so a change to the schema or a
+module's procedure shows up there.
 """
 from __future__ import annotations
 
@@ -78,8 +85,10 @@ _EXTENT_WORDS = ("minimal", "maximal", "maximum", "minimum")
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m coding type-lattice",
-                                description="Draw the diagnostics' type lattice into docs/type-lattice.md.")
-    p.add_argument("--apply", action="store_true", help="write docs/type-lattice.md")
+                                description="Draw the diagnostics' type lattice into docs/type-lattice.md "
+                                            "and the HPSG-style docs/diagnostics-type-hierarchy.pdf.")
+    p.add_argument("--apply", action="store_true",
+                   help="write docs/type-lattice.md, docs/diagnostics-type-hierarchy.tex and its PDF")
     return p
 
 
@@ -182,6 +191,10 @@ def findings(leaf_list: List[Dict[str, str]], root: Path = ROOT) -> List[str]:
             out.append(f"**Another sense of minimal/maximal:** {_leaf_name(leaf)} reports "
                        f"{', '.join(named)}, but takes its extent from none of contexts, "
                        "boundaries or edges-vs-dependents.")
+    for s in species(leaf_list):
+        if len(s["names"]) > 1:
+            out.append(f"**The four dimensions cannot tell these apart:** {', '.join(s['names'])} "
+                       f"(all {' / '.join(s['types'][d] for d in DIMENSIONS)}).")
     out.append("**EXTENT FROM is not independent of PROCEDURE:** boundaries is the "
                "blocked-span procedure's alone and edges-vs-dependents the free-form-edges "
                "procedure's (this command reads them so); only contexts crosses procedures "
@@ -243,24 +256,202 @@ def _grid(leaf_list, row_dim, col_dim, row_values, col_values) -> List[str]:
     return lines
 
 
-def _mermaid(leaf_list) -> List[str]:
-    lines = ["```mermaid", "graph LR"]
-    ids = {}
+# ── The HPSG-style picture (Jeff, 2026-12-31) ───────────────────────────────
+# Drawn the way type hierarchies are in the HPSG handbook (Müller et al.,
+# langsci 259; its langsci-forest-setup.sty "type hierarchy" and
+# "partition" styles): the top type; each dimension a partition, its name in
+# small caps in a box; the partition's types in italics beneath it; and the
+# leaf types at the bottom, each with a line to one type in every partition
+# (multiple inheritance). Classes whose types are the same in every
+# dimension are one leaf type, listed together: the picture cannot tell them
+# apart, which is itself a finding.
+
+TOP_TYPE = "diagnostic-class"
+# One colour per partition, for its box and its lines, so the lines into a
+# leaf can be told apart (the handbook's are black; with 36 lines, colour helps).
+_DIMENSION_COLOURS = ("blue!60!black", "green!45!black", "red!60!black", "orange!80!black")
+_CM_PER_CHAR = 0.19        # rough width of an italic character at \small
+_GAP = 0.45                # between neighbouring nodes in a row, in cm
+_DIMENSION_GAP = 1.2       # between one partition's types and the next's
+
+
+def _tex(text: str) -> str:
+    return (text.replace("\\", r"\textbackslash{}").replace("_", r"\_")
+            .replace("&", r"\&").replace("#", r"\#").replace("%", r"\%"))
+
+
+def species(leaf_list) -> List[Dict]:
+    """The leaf types: one per distinct combination of the four dimensions,
+    with every leaf (class or path) that has it, in leaf order."""
+    groups: Dict[tuple, List[str]] = {}
+    for leaf in leaf_list:
+        groups.setdefault(tuple(leaf[d] for d in DIMENSIONS), []).append(_leaf_name(leaf))
+    return [{"types": dict(zip(DIMENSIONS, key)), "names": names} for key, names in groups.items()]
+
+
+def _width(lines: List[str]) -> float:
+    return max(len(s) for s in lines) * _CM_PER_CHAR + 0.3
+
+
+def _place(values_by_dim: Dict[str, List[str]]) -> tuple:
+    """x (cm) of each type and partition, laying the partitions out left to
+    right in DIMENSIONS order and each one's types in the order given."""
+    type_x: Dict[tuple, float] = {}
+    partition_x: Dict[str, float] = {}
+    x = 0.0
     for dim in DIMENSIONS:
-        values = sorted({leaf[dim] for leaf in leaf_list})
-        did = dim.replace(" ", "_")
-        lines.append(f'  {did}["{dim}"]')
+        values = values_by_dim[dim]
         for v in values:
-            vid = f"{did}_{''.join(ch if ch.isalnum() else '_' for ch in v)}"
-            ids[(dim, v)] = vid
-            lines.append(f'  {did} --> {vid}["{v}"]')
-    for i, leaf in enumerate(leaf_list):
-        lid = f"leaf{i}"
-        lines.append(f'  {lid}(["{_leaf_name(leaf)}"])')
+            w = _width([v])
+            x += w / 2
+            type_x[(dim, v)] = x
+            x += w / 2 + _GAP
+        partition_x[dim] = (type_x[(dim, values[0])] + type_x[(dim, values[-1])]) / 2
+        x += _DIMENSION_GAP - _GAP
+    return type_x, partition_x, x - _DIMENSION_GAP
+
+
+def _spread(kinds: List[Dict], span: float) -> float:
+    """Lay the leaf types out in their order, centred under ``span``;
+    returns the row's width."""
+    widths = [_width(s["names"]) for s in kinds]
+    total = sum(widths) + _GAP * (len(kinds) - 1)
+    lx = (span - total) / 2 if total < span else 0.0
+    for s, w in zip(kinds, widths):
+        s["x"] = lx + w / 2
+        lx += w + _GAP
+    return total
+
+
+SWEEPS = 6   # rounds of reordering; the layout settles in two or three
+
+
+def hierarchy_layout(leaf_list) -> Dict:
+    """Where everything goes: x (cm) for each partition, type and leaf type.
+    The partitions stay in DIMENSIONS order. Within them the types, and the
+    leaf types in their row, are ordered by the barycentre heuristic for
+    layered drawings: each leaf type by the mean x of the types it inherits
+    from, then each type by the mean x of its leaf types, a few rounds
+    (``SWEEPS``), which keeps lines short and crossings few. Ties keep a
+    fixed order (PROCEDURES and EXTENTS where the command has one, else
+    alphabetical; leaves by name), so the same schema draws the same
+    picture."""
+    order = {"PROCEDURE": PROCEDURES, "EXTENT FROM": EXTENTS,
+             "KEYSTONE": ("inherent", "agnostic")}
+    values_by_dim = {}
+    for dim in DIMENSIONS:
+        used = {leaf[dim] for leaf in leaf_list}
+        known = [v for v in order.get(dim, ()) if v in used]
+        values_by_dim[dim] = known + sorted(used - set(known))
+    rank = {dim: {v: i for i, v in enumerate(vs)} for dim, vs in values_by_dim.items()}
+    kinds = species(leaf_list)
+    for _ in range(SWEEPS):
+        type_x, partition_x, span = _place(values_by_dim)
+        for s in kinds:
+            s["bary"] = sum(type_x[(d, s["types"][d])] for d in DIMENSIONS) / len(DIMENSIONS)
+        kinds.sort(key=lambda s: (round(s["bary"], 6), s["names"]))
+        _spread(kinds, span)
         for dim in DIMENSIONS:
-            lines.append(f"  {ids[(dim, leaf[dim])]} --- {lid}")
-    lines.append("```")
-    return lines
+            def centre(v, dim=dim):
+                xs = [s["x"] for s in kinds if s["types"][dim] == v]
+                return sum(xs) / len(xs)
+            values_by_dim[dim] = sorted(values_by_dim[dim],
+                                        key=lambda v, dim=dim: (round(centre(v), 6), rank[dim][v]))
+    type_x, partition_x, span = _place(values_by_dim)
+    for s in kinds:
+        s["bary"] = sum(type_x[(d, s["types"][d])] for d in DIMENSIONS) / len(DIMENSIONS)
+    kinds.sort(key=lambda s: (round(s["bary"], 6), s["names"]))
+    total = _spread(kinds, span)
+    return {"type_x": type_x, "partition_x": partition_x, "species": kinds,
+            "width": max(span, total)}
+
+
+def hierarchy_tex(root: Path = ROOT) -> str:
+    """The standalone LaTeX (TikZ) source of the picture. The last line of
+    its preamble carries a fingerprint of the rest, which the build puts in
+    the PDF's keywords, so a test can tell a stale PDF without TeX."""
+    leaf_list = leaves(root)
+    lay = hierarchy_layout(leaf_list)
+    ids = {}
+    body = [r"\begin{tikzpicture}[",
+            r"  type/.style={font=\small\itshape, inner sep=2pt},",
+            r"  partition/.style={font=\small\scshape, draw, inner sep=3pt},",
+            r"  leaf/.style={font=\small\itshape, align=center, inner sep=2pt, anchor=north},",
+            r"  inherit/.style={line width=.45pt}]"]
+    body.append(f"\\node[type] (top) at ({lay['width'] / 2:.2f},0) {{{TOP_TYPE}}};")
+    for i, dim in enumerate(DIMENSIONS):
+        colour = _DIMENSION_COLOURS[i]
+        pid = f"p{i}"
+        body.append(f"\\node[partition, draw={colour}, text={colour}] ({pid}) at "
+                    f"({lay['partition_x'][dim]:.2f},-1.4) {{{dim.lower()}}};")
+        body.append(f"\\draw[inherit] (top.south) -- ({pid}.north);")
+        for j, ((d, v), x) in enumerate(t for t in lay["type_x"].items() if t[0][0] == dim):
+            tid = f"t{i}x{j}"
+            ids[(d, v)] = (tid, colour)
+            label = _tex(v) if not v.startswith("[") else r"\textup{" + _tex(v) + "}"
+            body.append(f"\\node[type] ({tid}) at ({x:.2f},-2.6) {{{label}}};")
+            body.append(f"\\draw[inherit, {colour}] ({pid}.south) -- ({tid}.north);")
+    for k, s in enumerate(lay["species"]):
+        lid = f"l{k}"
+        names = r" \\ ".join(_tex(n) for n in s["names"])
+        body.append(f"\\node[leaf] ({lid}) at ({s['x']:.2f},-8.5) {{{names}}};")
+        for dim in DIMENSIONS:
+            tid, colour = ids[(dim, s["types"][dim])]
+            body.append(f"\\draw[inherit, {colour}, opacity=.75] ({tid}.south) -- ({lid}.north);")
+    body.append(r"\end{tikzpicture}")
+    body_text = "\n".join(body) + "\n"
+    from coding import file_door
+    stamp = file_door.fingerprint(body_text)
+    head = [
+        "% Generated by `python -m coding type-lattice --apply` (coding/type_lattice.py) from",
+        "% schemas/diagnostic_classes.yaml, schemas/terms.yaml and the analysis modules.",
+        "% Do not edit by hand. The picture: docs/diagnostics-type-hierarchy.pdf.",
+        r"\documentclass[border=8pt]{standalone}",
+        r"\usepackage[T1]{fontenc}",
+        r"\usepackage{tikz}",
+        f"\\usepackage[pdfkeywords={{{stamp}}}]{{hyperref}}",
+        r"\begin{document}",
+    ]
+    return "\n".join(head) + "\n" + body_text + r"\end{document}" + "\n"
+
+
+def hierarchy_stamp(tex: str) -> str:
+    """The fingerprint a hierarchy source carries (its pdfkeywords)."""
+    import re
+    found = re.search(r"pdfkeywords=\{([^}]*)\}", tex)
+    if not found:
+        raise ValueError("the hierarchy source carries no pdfkeywords fingerprint")
+    return found.group(1)
+
+
+def pdf_stamp(pdf: Path) -> str:
+    """The fingerprint in a built PDF's keywords ("" if none)."""
+    from pypdf import PdfReader
+    return str((PdfReader(str(pdf)).metadata or {}).get("/Keywords", "") or "")
+
+
+def build_pdf(tex: str, out: Path) -> None:
+    """Build the PDF with latexmk in a temporary folder (no aux files in
+    docs/) and copy it to ``out``. Raises when TeX is missing or fails."""
+    import shutil
+    import subprocess
+    import tempfile
+    if shutil.which("latexmk") is None:
+        raise RuntimeError("latexmk is not installed, so the PDF cannot be built here; "
+                           "run this on a machine with TeX")
+    with tempfile.TemporaryDirectory() as work:
+        src = Path(work) / HIERARCHY_TEX.name
+        src.write_text(tex, encoding="utf-8")
+        done = subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error",
+                               src.name], cwd=work, capture_output=True, text=True)
+        built = src.with_suffix(".pdf")
+        if done.returncode != 0 or not built.exists():
+            raise RuntimeError(f"latexmk failed:\n{done.stdout[-2000:]}")
+        shutil.copyfile(built, out)
+
+
+HIERARCHY_TEX = ROOT / "docs" / "diagnostics-type-hierarchy.tex"
+HIERARCHY_PDF = ROOT / "docs" / "diagnostics-type-hierarchy.pdf"
 
 
 def render(root: Path = ROOT) -> str:
@@ -289,8 +480,13 @@ def render(root: Path = ROOT) -> str:
     out += _grid(leaf_list, "KEYSTONE", "PROCEDURE", ("inherent", "agnostic"), PROCEDURES)
     out += ["", "## PROCEDURE × EXTENT FROM", ""]
     out += _grid(leaf_list, "PROCEDURE", "EXTENT FROM", PROCEDURES, EXTENTS)
-    out += ["", "## The lattice", ""]
-    out += _mermaid(leaf_list)
+    out += ["", "## The hierarchy", "",
+            "[diagnostics-type-hierarchy.pdf](diagnostics-type-hierarchy.pdf), drawn as HPSG "
+            "type hierarchies are (Müller et al., langsci 259): the top type, each dimension a "
+            "partition (boxed, small caps), its types beneath it, and the leaf types at the "
+            "bottom, each inheriting one type from every partition. Classes whose types are "
+            "the same in all four dimensions are one leaf type, listed together. Source: "
+            "[diagnostics-type-hierarchy.tex](diagnostics-type-hierarchy.tex)."]
     out += ["", "## What it shows", ""]
     out += [f"- {f}" for f in findings(leaf_list, root)] or ["- Nothing out of place."]
     return "\n".join(out) + "\n"
@@ -299,19 +495,28 @@ def render(root: Path = ROOT) -> str:
 def main(args=None) -> None:
     if args is None:
         args = build_parser().parse_args()
-    text = render()
+    text, tex = render(), hierarchy_tex()
     if not args.apply:
         print(text)
         for line in language_findings():
             print(line)
-        print("Dry run: add --apply to write docs/type-lattice.md.")
+        print("Dry run: add --apply to write docs/type-lattice.md, "
+              "docs/diagnostics-type-hierarchy.tex and its PDF.")
         return
-    old = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else None
-    if old == text:
-        print("docs/type-lattice.md is up to date.")
+    for path, new in ((OUTPUT, text), (HIERARCHY_TEX, tex)):
+        if path.exists() and path.read_text(encoding="utf-8") == new:
+            print(f"{path.relative_to(ROOT)} is up to date.")
+        else:
+            path.write_text(new, encoding="utf-8")
+            print(f"Wrote {path.relative_to(ROOT)}.")
+    if HIERARCHY_PDF.exists() and pdf_stamp(HIERARCHY_PDF) == hierarchy_stamp(tex):
+        print(f"{HIERARCHY_PDF.relative_to(ROOT)} is up to date.")
         return
-    OUTPUT.write_text(text, encoding="utf-8")
-    print("Wrote docs/type-lattice.md.")
+    try:
+        build_pdf(tex, HIERARCHY_PDF)
+    except RuntimeError as exc:
+        sys.exit(f"{HIERARCHY_PDF.relative_to(ROOT)} not built: {exc}")
+    print(f"Built {HIERARCHY_PDF.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":
