@@ -2176,7 +2176,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--lang", metavar="LANG_ID", dest="lang",
-        help="restrict --regen-construction to this language",
+        help="only this language (default: every language; with "
+             "--regen-construction, restrict it to this language)",
     )
     ap.add_argument(
         "--pos-remap", metavar="OLD_NUM:NEW_NUM", action="append",
@@ -2207,7 +2208,7 @@ def main(args: argparse.Namespace | None = None) -> None:
     --apply was safe, by analogy with every other command.
 
     With --apply, iterates over all planar_*.tsv files in coded_data/*/lang_setup/
-    and for each language:
+    (only --lang's, when given) and for each language:
     - Creates the planar and diagnostics Sheets, read-only copies of
       planar_{lang_id}.tsv and diagnostics_{lang_id}.yaml, if the language has
       none yet (sync-planar and sync-diagnostics-yaml keep them current).
@@ -2298,6 +2299,14 @@ def main(args: argparse.Namespace | None = None) -> None:
     planar_files = sorted(CODED_DATA.glob("*/lang_setup/planar_*.tsv"))
     if not planar_files:
         raise SystemExit("No planar_*.tsv found in coded_data/*/lang_setup/")
+    # --lang: only this language (onboarding one language must not write
+    # another's Drive folder, e.g. a stub class waiting on a decision there).
+    if args.lang:
+        planar_files = [p for p in planar_files
+                        if _infer_language_id_from_planar_filename(p.name) == args.lang]
+        if not planar_files:
+            raise SystemExit(f"--lang {args.lang}: no coded_data/{args.lang}/lang_setup/"
+                             f"planar_{args.lang}.tsv")
 
     # Connect to Google once for all languages
     print("Connecting to Google APIs...")

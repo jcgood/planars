@@ -263,6 +263,17 @@ def test_apply_noop_baseline_transcript(env):
         assert env.doorway.mutations_of("update_file") == []
 
 
+def test_lang_limits_the_run_to_that_language(env):
+    """--lang: only that language's sheets are made, so onboarding one
+    language leaves another's pending class (arao1248's proform stub, #279)
+    alone (2026-12-30)."""
+    others = [lang for lang in drive_ids.languages(env.config) if lang != "stan1293"]
+    out = env.run(["generate-sheets", "--apply", "--lang", "stan1293"])
+    assert "stan1293" in out
+    assert not any(f"Language:    {lang}" in out for lang in others)
+    assert env.doorway.mutations_of("create_spreadsheet") == []
+
+
 def test_brand_new_language_dry_run_transcript(env):
     env.forget_language("arao1248")
     check_snapshot("brand_new_dry_run.txt", env.run(["generate-sheets"]))

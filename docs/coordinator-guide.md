@@ -196,8 +196,9 @@ pushes it ([Editing a source by hand](#editing-a-source-by-hand)).
 
 3. Generate annotation sheets and notebooks:
    ```bash
-   python -m coding generate-sheets --apply
+   python -m coding generate-sheets --lang {lang_id} --apply
    ```
+   `--lang` keeps the run to the new language. Without it, every language gets the sheets its diagnostics file lists and Drive lacks, which can include another language's class still waiting on a decision.
    This creates one Google Sheets file per analysis class, uploads contributor and coordinator Colab notebooks to Drive, creates read-only Google Sheets copying the planar structure and diagnostics files, and records the new sheets in the ID file (`drive_config.json`). On re-runs, only classes without a sheet in the ID file are created. Omit `--apply` first to see a dry-run report of what would be created.
 
 4. If this is the first language in the project, run `setup-root-folder` once after `generate-sheets` — see [Drive folder structure](#drive-folder-structure) below.
