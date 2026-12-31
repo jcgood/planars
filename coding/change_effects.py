@@ -115,8 +115,9 @@ def measure(before: Mapping[Path, Optional[str]], coded_data: Optional[Path] = N
             code_from: Optional[str] = None) -> Effects:
     """The effects of the project going from ``before`` to how it stands.
     With ``code_from`` (a git revision of this repository, e.g. ``HEAD``),
-    the *before* copy's analysis code (``planars/``) is taken from it: a
-    span rule's schema edit and its module change measured as one change."""
+    the *before* copy's code (both ``planars/`` and ``coding/``, see
+    ``_CODE_FOLDERS``) is taken from it: a span rule's schema edit and its
+    module change measured as one change."""
     from . import file_door
     coded = coded_data or file_door.CODED_DATA
     with tempfile.TemporaryDirectory(prefix="planars-effects-") as tmp:

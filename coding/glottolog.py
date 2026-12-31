@@ -71,8 +71,10 @@ def _update_languages_yaml(glottocode: str, meta: dict) -> None:
     """Write/refresh the entry for glottocode in schemas/languages.yaml.
 
     Always updates the glottolog block (name, iso639_3, family, coordinates).
-    Scaffolds an empty meta block only if one does not already exist, so
-    hand-edited coordinator fields (source, author, etc.) are never overwritten.
+    Scaffolds a meta block only if one does not already exist: ``language``
+    is Glottolog's name, ``glottocode`` is set, ``annotation_status`` is
+    "planned", and the rest (source, author, annotator, examples, notes) are
+    blank. Hand-edited coordinator fields are therefore never overwritten.
 
     The file is edited in place with ruamel.yaml's round-trip mode, so its
     header comments, key order and quoting stay as they were and only the one

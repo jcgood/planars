@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Project-wide integrity check for the planars annotation pipeline.
 
-Runs these sections of checks and prints a structured report:
+Runs these sections of checks, in this order (ANNOTATION SHEETS runs after
+CHANGES), and prints a structured report:
 
-  PLANAR STRUCTURE               — validates planar_*.tsv for each language
+  PLANAR STRUCTURE               — validates planar_{lang_id}.tsv for each language
   DIAGNOSTICS                    — validates diagnostics_*.yaml for each language
   CODEBOOK CONSISTENCY           — cross-checks the diagnostics files against schema files
   ANALYSIS CONSISTENCY           — validates analysis modules match diagnostic_criteria.yaml
@@ -193,15 +194,14 @@ def _section_planar(lang_ids: List[str]) -> Tuple[int, int]:
             total_e += 1
             continue
 
-        planar_files = sorted(planar_dir.glob("planar_*.tsv"))
-        if not planar_files:
-            print(_fail(f"{lang}  —  no planar_*.tsv found in lang_setup/"))
-            print(_sub(f"→ Add the planar TSV: coded_data/{lang_id}/lang_setup/planar_{lang_id}-YYYYMMDD.tsv"))
+        planar_path = planar_dir / f"planar_{lang_id}.tsv"
+        if not planar_path.is_file():
+            print(_fail(f"{lang}  —  no {planar_path.name} in lang_setup/"))
+            print(_sub(f"→ Add the planar TSV: coded_data/{lang_id}/lang_setup/{planar_path.name}"))
             print(_sub(f"  See docs/coordinator-guide.md § 'Onboarding a new language'."))
             total_e += 1
             continue
 
-        planar_path = planar_files[-1]
         try:
             df = pd.read_csv(planar_path, sep="\t", dtype=str, keep_default_na=False)
         except Exception as exc:

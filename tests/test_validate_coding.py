@@ -267,6 +267,17 @@ def test_the_error_says_which_command_would_rebuild_the_sheet():
     assert "schemas/diagnostic_classes.yaml" in issues[0].message
 
 
+def test_a_pair_tab_missing_one_of_its_shapes_columns_is_the_wrong_shape():
+    # Coreference's position pairs need Position_B and Direction too; one
+    # pair column present was enough until the audit (#351).
+    header = ["Element_A", "Position_A", "reflexive_allowed", "Source", "Comments"]
+    _, issues = validate_pair_rows([header, ["a", "1", "y", "", ""]], ["reflexive_allowed"],
+                                   "reflexive_coreference", class_name="coreference",
+                                   lang_id="stan1293")
+    assert len(issues) == 1 and "not the shape" in issues[0].message
+    assert "Position_B" in issues[0].message
+
+
 def test_the_rows_still_come_back_untouched():
     """The reason this stops at reporting instead of returning nothing.
 

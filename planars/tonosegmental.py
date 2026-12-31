@@ -60,7 +60,7 @@ def derive_tonosegmental_domains(
     answers count. The loose span runs from the leftmost to the rightmost
     counting position; the strict span is its pieces (more than one where a
     gap, a position that does not count and is not passed over, lies
-    inside). Each over complete and partial positions. No span when no
+    inside). Both are read over complete and partial positions. No span when no
     position counts. (A gap often lies between a trigger and its targets.)
 
     Transparent here is target na with the element not a trigger (trigger n

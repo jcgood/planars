@@ -152,8 +152,8 @@ def derive_positive(
     elements count; ``class_name`` names the class whose keystone_relation
     decides how the spans are read; ``no_evidence_rule`` decides which
     elements give no evidence either way, and so leave their position's k of
-    n (``no_evidence`` for every class; a keystone-agnostic class must give
-    one, a keystone-inherent class None). ``pass_over_rule`` decides which
+    n (``no_evidence``; every keystone-agnostic class must give one, and a
+    keystone-inherent class, such as metrical's positive-evidence path, None). ``pass_over_rule`` decides which
     elements are transparent, so that a position of them alone is passed
     over by the strict span (default: ``no_evidence_rule``; on the
     trigger-target reading ``target_na_not_trigger``, since a trigger n is

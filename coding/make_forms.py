@@ -171,7 +171,7 @@ def classify_biuniqueness_scope(token: str, planar_schema: Dict | None = None) -
     if element_type == "unknown":
         return "unknown"
 
-    stripped = _BRACE_SUFFIX_RE.sub("", token.strip())
+    stripped = category_label(element_form(token))  # as classify_element reads it
     if stripped in _formative_exceptions(planar_schema):
         return "filled"
     return "open_category" if stripped.isupper() else "filled"

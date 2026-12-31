@@ -206,8 +206,8 @@ def _make_simple_rows(analysis_name, span_list=None, prefix=None):
     # Agnostic (planars/positive_evidence.py): a loose span may be None (no
     # counting position) and gets no row; a strict span is a list of pieces,
     # one row for a single piece and one per piece where a gap lies inside.
-    # Not yet decided ([NEEDS REVIEW]): no rows; integrity-check reports a
-    # language with answers for such a class.
+    # Not yet decided ([NEEDS REVIEW]): no rows; check-codebook (check 7g)
+    # reports a language with answers for such a class.
     relation = keystone_relation(analysis_name)
 
     def _inherent(result, lang_id):

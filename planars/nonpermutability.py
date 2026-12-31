@@ -66,7 +66,6 @@ def _load_planar(planar_path: Path, lang_id: str, keystone_active: bool = False)
         pos_type         : {pos: "Slot"|"Zone"}
         pos_to_elements  : {pos: [elem, ...]}  (keystone excluded unless keystone_active)
         elem_to_positions: {elem: set(pos)}    (keystone excluded unless keystone_active)
-        all_positions    : set of all position numbers (keystone included)
     """
     df = pd.read_csv(planar_path, sep="\t", dtype=str, keep_default_na=False)
     df = df[df["Language_ID"] == lang_id]
@@ -190,7 +189,8 @@ def derive_nonpermutability_domains(
     MINIMAL FLEXIBLE NON-PERMUTABLE SPAN:
       Extends the strict span outward through additional contiguous positions that
       are not free-permutable. No free-permutable positions appear anywhere in
-      the span. Computed as strict_span(all_positions - free_permutable_positions).
+      the span. Computed as strict_span(non-keystone positions - free_permutable_positions),
+      which builds outward from the keystone.
 
     MAXIMAL FLEXIBLE NON-PERMUTABLE SPAN:
       Extends the minimal span outward through free-permutable interior positions,
@@ -211,7 +211,8 @@ def derive_nonpermutability_domains(
     Returns dict with:
         keystone_position, position_number_to_name, pair_table, missing_data,
         strict_positions, free_permutable_positions,
-        strict_span, minimal_flexible_span, maximal_flexible_span.
+        strict_span, minimal_flexible_span, maximal_flexible_span,
+        stale_dependent_construction (the dependent tab's staleness, or None).
     """
     stale_dependent: Optional[str] = None
 

@@ -21,9 +21,12 @@ nothing is copied by hand and every run reflects the current data.
   built from complete positions (every element satisfies the span rule),
   plus the spans of classes with no complete/partial distinction;
   ``partial`` the same with partial positions; ``distinct`` every span, but
-  a construction's spans that coincide (its strict and loose spans the
-  same, or its partial and complete) count once -- provisional readings of
-  decision 2, to revisit once English's charts are drawn.
+  spans of one construction with the same left and right edge count once
+  (``select`` matches on Class, Construction, Left_Edge, Right_Edge), whatever
+  kind of span they are: e.g. strict and loose spans that are the same, a
+  partial and a complete one, a context's minimal and maximal spans or a
+  strict piece -- provisional readings of decision 2, to revisit once
+  English's charts are drawn.
 
 **Labels.** A class's span labels repeat across its constructions
 (``fill strict complete`` once per subspanrepetition construction), so a

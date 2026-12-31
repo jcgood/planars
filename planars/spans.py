@@ -189,7 +189,7 @@ def positive_evidence_spans(
 
     - inherent: built outward from the keystone (strict_span, loose_span),
       so each is a (left, right) pair containing the keystone;
-      ``no_evidence_mask`` must be None.
+      ``no_evidence_mask`` and ``pass_over_mask`` must be None.
     - agnostic: read from the counting positions alone. ``no_evidence_mask``
       (required) says which elements give no evidence either way (every
       criterion na: the element cannot host the process and does not

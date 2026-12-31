@@ -201,7 +201,7 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
     Parameters
     ----------
     data    : parsed YAML dict (top-level keys: language, classes, and
-              optionally contexts)
+              optionally contexts and classifications)
     lang_id : expected language ID (from the planar filename)
     """
     issues: List[ValidationIssue] = []

@@ -84,8 +84,8 @@ def derive_tonal_domains(
     Keystone-agnostic: the keystone is an ordinary position whose own answer
     counts. The loose span runs from the leftmost to the rightmost counting
     position; the strict span is its pieces (more than one where a gap, a
-    position that does not count and is not passed over, lies inside). Each
-    over complete and partial positions. No span when no position counts.
+    position that does not count and is not passed over, lies inside). Both
+    are read over complete and partial positions. No span when no position counts.
 
     (The Chichewa enclitic tone shift, 19-21, does not include the root,
     and its trigger is the enclitic, so a context's minimal form holds one;

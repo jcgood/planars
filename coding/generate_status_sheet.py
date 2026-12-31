@@ -150,12 +150,13 @@ def _row_status(status: Dict[str, int]) -> Tuple[str, Dict[str, float]]:
 
     Pair-row constructions (nonpermutability's `general`, coreference's
     `reflexive_coreference`/`pronoun_coreference`/`np_coreference`) are generated
-    combinatorially from element pairs rather than from positions, but each
-    pair row still has the same criterion cells an element row has, so the
-    same filled/total percentage applies. The caller picks which counting
-    function built `status` -- annotation_status() for element rows,
-    pair_annotation_status() for pair rows -- this just formats the result
-    the same way for both.
+    combinatorially from element pairs rather than from positions, and keyed-row
+    constructions from their keys, but each such row still has the same
+    criterion cells an element row has, so the same filled/total percentage
+    applies. The caller picks which counting function built `status` --
+    annotation_status() for element rows, pair_annotation_status() for pair
+    rows, keyed_annotation_status() for keyed rows -- this just formats the
+    result the same way for all three.
     """
     text = _status_text(status.get("filled", 0), status.get("total", 0))
     color = _status_color(_completeness_pct(status.get("filled", 0), status.get("total", 0)))

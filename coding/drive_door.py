@@ -71,8 +71,8 @@ tests). Reads pass straight through. Every write is checked first:
   their order and protection, and that each proposal tab written has its
   source's columns and What changed?.
 - **Rule 8, the files that are not spreadsheets** (``FILE_KINDS``: notes
-  Docs, reports, contributor charts, analysis charts, notebooks, folders;
-  design § 8, "5f";
+  Docs, reports, contributor charts, analysis charts, notebooks, folders,
+  the raw diagnostics file; design § 8, "5f";
   ``sheet_spec.file_spec``): a create, rename, move or upload sends only the
   spec's name, folder, type and kind of content (a notebook's and a PDF's
   checked by their form; the manifest, checked against its contract, was
@@ -123,7 +123,8 @@ terminal reaches no one). Tests use enforce for everything. Live runs use
 ``LIVE_ENFORCED_KINDS`` (class sheets since 2026-10-19; status sheets and
 the diagnostics Sheet since 2026-10-21; contributor charts since 2026-10-27;
 the weekly analysis PDFs, proposal sheets, planar Sheets, notebooks and
-folders since 2026-11-02; reports since 2026-11-06; notes Docs still watched)
+folders since 2026-11-02; reports since 2026-11-06; notes Docs and the raw diagnostics file still
+watched)
 raises: each check
 is told which file it is for, and its kind decides.
 
@@ -171,7 +172,8 @@ WATCH = "watch"
 # 2026-10-30 to 11-02); reports since 2026-11-06 (their daily writes went
 # unlogged until their workflow got a git clone of planars-data on
 # 2026-11-04; six clean logged uploads 2026-11-05 and -06). Notes Docs,
-# never yet written through the door, stay in LIVE_MODE, watch.
+# never yet written through the door, and the raw diagnostics file (not in
+# LIVE_ENFORCED_KINDS) stay in LIVE_MODE, watch.
 LIVE_MODE = WATCH
 CLASS_SHEET = drive_labels.CLASS_SHEET
 PLANAR_SHEET = drive_labels.PLANAR_SHEET
@@ -881,8 +883,9 @@ class CheckedDoorway:
     # -- rule 6: shape at the end of the command -------------------------------
     def _checks_shape(self, ss: "CheckedSpreadsheet") -> bool:
         """Whether rule 6 looks after this spreadsheet in this command: a class
-        sheet, a planar or diagnostics Sheet, or a status sheet, written by a command allowed to write (a dry
-        run's highlights change no shape)."""
+        sheet, a planar or diagnostics Sheet, a status sheet or a proposal
+        sheet, written by a command allowed to write (a dry run's highlights
+        change no shape)."""
         return self._checks_shape_of(ss.identity)
 
     @staticmethod
@@ -1305,8 +1308,9 @@ class CheckedDoorway:
                        parents: Optional[Sequence[str]] = None,
                        mimetype: Optional[str] = None, content: Optional[bytes] = None,
                        creating: bool = False) -> List[str]:
-        """What is wrong with a write to a notes Doc, report, charts PDF,
-        notebook or folder, from its spec (``sheet_spec.file_spec``): each
+        """What is wrong with a write to a notes Doc, report, contributor
+        charts PDF, analysis charts PDF, notebook, folder or the raw
+        diagnostics file, from its spec (``sheet_spec.file_spec``): each
         part the write sends (name, folder, type, content) must be the
         spec's, and a file only one of which may exist is not made twice.
         Nothing for a spreadsheet; a file the door can't place is refused

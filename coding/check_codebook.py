@@ -28,6 +28,7 @@ Checks:
 
 Informational reports (not errors): entries marked [NEEDS REVIEW] and the like;
   8. keystone_active_default "[NEEDS REVIEW]" for active (lang, class) pairs with no override
+  8b. Open policy questions
   9. Schema stubs: classes in diagnostic_classes.yaml with no language coverage
   10. Coverage matrix: language × class grid (✓ = active, - = not collected)
 
@@ -1012,8 +1013,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(args: argparse.Namespace | None = None) -> None:
     """Entry point for `python -m coding check-codebook`.
 
-    Runs the consistency checks 1-7f (exit 1 if any fail), prints the list of
-    entries waiting on review, then the informational reports 8-10:
+    Runs the consistency checks 1-7i (exit 1 if any fail), prints the list of
+    entries waiting on review, then the informational reports 8, 8b and 9-10:
     1. Every _REQUIRED_CRITERIA criterion in each analysis module is in diagnostic_criteria.yaml.
     2. Every criterion name in the diagnostics_{lang_id}.yaml files is in diagnostic_criteria.yaml.
     3. Every span key in the span label maps (planars/reports.py) exists in the corresponding derive result.

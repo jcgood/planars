@@ -13,7 +13,9 @@ tooling's), the proposal sheets (`proposal_sheet_spec`, titled
 `proposal_sheet_title`: a locked Instructions tab, Last review, the
 tooling's, then Planar and Diagnostics, copies of the two sources plus a
 What changed? column, every cell the annotator's), and the files that are not spreadsheets — notes Docs,
-notebooks, PDF reports, contributor chart PDFs and folders (`file_spec`: name, folder,
+notebooks, PDF reports, contributor chart PDFs, the weekly analysis_charts PDFs,
+the raw diagnostics file, and folders (the language's analysis folder among them)
+(`file_spec`: name, folder,
 type, what may be written into it, `content_problems`,
 `appended_text_problems`). Sharing is specified for every kind
 (`sharing_spec`: who gets which role, and whether a link share is allowed; one
@@ -63,7 +65,7 @@ them. Each column has an owner:
 
   tooling    the columns that identify a row (`planars.schema_values.row_columns`)
              and the Status tab's columns `planar.yaml` gives to the tooling
-             (Construction, and the problems column validate-coding rewrites).
+             (Construction, Needs fixing and Marked by).
   annotator  criterion columns, the trailing columns (Source, Comments) and
              Status. The tooling may fill an empty one (a new row, a pre-fill)
              but never changes one an annotator has filled, unless the command
@@ -146,7 +148,7 @@ class ColumnSpec:
 @dataclass(frozen=True)
 class TabSpec:
     title: str
-    kind: str                                   # LOCKED, CONSTRUCTION, STATUS or COPY
+    kind: str                                   # LOCKED, CONSTRUCTION, STATUS, COPY, PROPOSAL, REVIEW or STATUS_PAGE
     columns: Tuple[ColumnSpec, ...] = ()        # empty for a locked tab
     row_columns: Tuple[str, ...] = ()           # the tooling's columns, before the criteria
     row_key: Tuple[str, ...] = ()               # those of them that identify a row

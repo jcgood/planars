@@ -318,7 +318,8 @@ classes:
       MINIMAL FLEXIBLE NON-PERMUTABLE SPAN:
         Extends the strict span outward through additional contiguous positions that
         are not free-permutable. No free-permutable positions appear anywhere in
-        the span. Computed as strict_span(all_positions - free_permutable_positions).
+        the span. Computed as strict_span(non-keystone positions - free_permutable_positions),
+        which builds outward from the keystone.
 
       MAXIMAL FLEXIBLE NON-PERMUTABLE SPAN:
         Extends the minimal span outward through free-permutable interior positions,
@@ -392,11 +393,12 @@ classes:
 
       Each pair row (Element_A, Position_A, Position_B) represents a potential coreference
       relation where Element_A is the antecedent (binder) at Position_A, and Position_B is
-      the structural position of the anaphor (bindee). The annotator marks reflexive_allowed=y
-      if the construction exhibits anaphoric binding for this pair, or =n.
+      the structural position of the anaphor (bindee). The annotator marks the
+      construction's criterion (reflexive_allowed, pronoun_allowed or np_allowed) y
+      if the construction exhibits anaphoric binding for this pair, or n.
 
-      Binder positions: the set of positions for Element_A across all pairs with reflexive_allowed=y.
-      Bindee positions: the set of Position_B values across all pairs with reflexive_allowed=y.
+      Binder positions: the set of positions for Element_A across all pairs answered y.
+      Bindee positions: the set of Position_B values across all pairs answered y.
 
       BINDER DOMAIN (strict): contiguous expansion from keystone through binder positions.
       BINDER DOMAIN (loose):  leftmost to rightmost binder position (gaps allowed).
@@ -882,8 +884,8 @@ classes:
         answered n: 6–8). Spans are read from the counting positions alone:
         the loose span runs from the leftmost to the rightmost, and the strict
         span is its pieces, more than one where a gap (a position that does
-        not count and is not passed over) lies inside. Each over complete and
-        partial positions. No span when no position counts.
+        not count and is not passed over) lies inside. Both are read over complete
+        and partial positions. No span when no position counts.
     keystone_active_default: true  # Adam confirmed 2026-04-17: the verbstem's
                                    # segmental properties are real data, and no
                                    # segmental criterion is self-referential on
@@ -944,8 +946,8 @@ classes:
       Keystone-agnostic: the keystone is an ordinary position whose own answer
       counts. The loose span runs from the leftmost to the rightmost counting
       position; the strict span is its pieces (more than one where a gap, a
-      position that does not count and is not passed over, lies inside). Each
-      over complete and partial positions. No span when no position counts.
+      position that does not count and is not passed over, lies inside). Both
+      are read over complete and partial positions. No span when no position counts.
     keystone_active_default: true  # keystone-agnostic: the root is an ordinary
       # position and is answered (Jeff, 2026-12-30)
 
@@ -987,7 +989,7 @@ classes:
       answers count. The loose span runs from the leftmost to the rightmost
       counting position; the strict span is its pieces (more than one where a
       gap, a position that does not count and is not passed over, lies
-      inside). Each over complete and partial positions. No span when no
+      inside). Both are read over complete and partial positions. No span when no
       position counts.
     keystone_active_default: true  # keystone-agnostic: the root is an ordinary
       # position and is answered (Jeff, 2026-12-30)
@@ -1019,8 +1021,8 @@ classes:
       Keystone-agnostic: the keystone is an ordinary position whose own answer
       counts. The loose span runs from the leftmost to the rightmost counting
       position; the strict span is its pieces (more than one where a gap, a
-      position that does not count and is not passed over, lies inside). Each
-      over complete and partial positions. No span when no position counts.
+      position that does not count and is not passed over, lies inside). Both
+      are read over complete and partial positions. No span when no position counts.
     keystone_active_default: true  # keystone-agnostic: the root is an ordinary
       # position and is answered (Jeff, 2026-12-30)
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Validation for planar structure TSVs (planar_*.tsv).
 
-Called by generate-sheets and validate-coding to flag structural issues
-before sheets are created or revalidated.
+Called by generate-sheets, validate-coding, integrity-check and
+accept-proposal to flag structural issues before sheets are created,
+revalidated or a proposed planar is accepted.
 """
 from __future__ import annotations
 

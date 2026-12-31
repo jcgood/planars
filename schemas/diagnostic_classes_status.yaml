@@ -105,7 +105,7 @@ classes:
                     carries an obligatory scope difference)
         scopal = n  means these two elements can appear in either order freely (no
                     scope difference)
-    span_rule_hash: "9768677f"
+    span_rule_hash: "18ca2f4d"
     criterion_set_status: stable
     status: "[AUTO-DERIVED: NEEDS REVIEW — span rule redesigned Apr 2026 (issue
       #116) to use pair-row annotation. Previous 4-span model (permutable/scopal per
@@ -133,7 +133,7 @@ classes:
                              can be bound by Element_A at Position_A; n if it cannot. (Principle B)
       For np_coreference:        mark np_allowed=y if an NP at Position_B can corefer with
                              Element_A at Position_A; n if it cannot. (Principle C)
-    span_rule_hash: "96a13eba"
+    span_rule_hash: "0674a16e"
     status: "[AUTO-DERIVED: NEEDS REVIEW — proposed in issue #163 (Apr 2026). Pair-row
       operationalization of binder/bindee domains with reflexive_allowed=y/n criterion and
       upstream prescreening (referential=y/n) stage. Coordinator sign-off required before
@@ -267,26 +267,26 @@ classes:
 
 
   - name: segmental
-    span_rule_hash: "a000d314"
+    span_rule_hash: "ae5aa020"
     # Formal abstract type in ch. 17 database schema.
     status: "[AUTO-DERIVED: likely stable — confirmed across 10+ language chapters; formal
       abstract type in ch. 17; coordinator sign-off needed to remove AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonal
-    span_rule_hash: "a660e192"
+    span_rule_hash: "b15abf40"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonosegmental
-    span_rule_hash: "6d893dd0"
+    span_rule_hash: "1b9b7462"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: intonational
-    span_rule_hash: "b5b381fd"
+    span_rule_hash: "55f1fc85"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"

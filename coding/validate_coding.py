@@ -99,7 +99,7 @@ from .schemas import (
 
 from planars.position_cells import as_names, position_numbers  # noqa: E402
 from planars.schema_values import (  # noqa: E402
-    ELEMENT_ROW_COLUMNS, PAIR_ROW_SHAPES, STATUS_READY, TRAILING_COLUMNS,
+    ELEMENT_ROW_COLUMNS, PAIR_ROW_SHAPES, STATUS_READY, TRAILING_COLUMNS, row_columns,
 )
 
 # Row-identifying and trailing columns, read from schemas/planar.yaml.
@@ -718,8 +718,9 @@ def _keystone_outside_inherent_domain(records: List[Dict], param_cols: List[str]
                                       class_name: Optional[str]) -> List[ValidationIssue]:
     """Metrical's positive-evidence path is keystone-inherent: it reports the
     metrical domain the root is in (schemas/diagnostic_classes.yaml), so a
-    root answered n there contradicts the definition. One error per such
-    answer. The blocked-span path's criteria (accented, obligatory,
+    root answered n there contradicts the definition. One issue per such
+    answer: a warning (a pink cell), graded an error on a tab marked
+    ready-for-review (grade()). The blocked-span path's criteria (accented, obligatory,
     independence) are not about whether the root is inside, so they are left
     alone. Which path a tab takes is the class's paths
     (planars.schema_values.class_path_of); a tab that fits none is
@@ -808,8 +809,8 @@ def pair_annotation_status(
     """Return completeness/validity counts for one pair-row annotation sheet tab.
 
     Same shape as annotation_status(), for pair-row sheets (nonpermutability's
-    `general`, coreference's `reflexive_coreference`/`pronoun_coreference`/
-    `np_coreference`) instead of element rows. There is no keystone row to
+    and phrasal_accent's `general`, coreference's `reflexive_coreference`/
+    `pronoun_coreference`/`np_coreference`) instead of element rows. There is no keystone row to
     exclude here -- pair rows are generated from element pairs, not from
     positions, so every data row counts in full. Reads whatever rows the live
     sheet has at call time, so a caller that re-reads the sheet after pairs
@@ -931,12 +932,16 @@ def validate_pair_rows(
     class_name: Optional[str] = None,
     lang_id: Optional[str] = None,
 ) -> Tuple[List[Dict], List[ValidationIssue]]:
-    """Validate pair-row annotation sheets (nonpermutability, coreference).
+    """Validate pair-row annotation sheets (nonpermutability, coreference,
+    phrasal_accent).
 
-    Structural columns depend on the sheet type — nonpermutability uses
-    Element_A/Element_B; coreference uses Element_A/Position_A/Position_B/Direction.
-    All required structural cols are checked via _PAIR_STRUCTURAL_COLS intersection.
-    Returns (records, issues).
+    The identifying columns are the construction's pair shape (planar.yaml's
+    pair_row_shapes: Element_A/Element_B for element pairs;
+    Element_A/Position_A/Position_B/Direction for coreference's position
+    pairs). With class_name (tab_name is then the construction), every one of
+    its shape's columns must be in the header; without it (status counts),
+    every column of one of the pair shapes. Returns (records,
+    issues).
     """
     issues: List[ValidationIssue] = []
 
@@ -946,10 +951,16 @@ def validate_pair_rows(
     header    = rows[0]
     data_rows = rows[1:]
 
-    if not set(header) & _PAIR_STRUCTURAL_COLS:
+    if class_name:
+        expected_cols = row_columns(class_name, tab_name)
+        shape_ok = set(expected_cols) <= set(header)
+    else:
+        expected_cols = sorted(_PAIR_STRUCTURAL_COLS)
+        shape_ok = any(set(cols) <= set(header) for cols in PAIR_ROW_SHAPES.values())
+    if not shape_ok:
         return (_plain_records(header, data_rows),
                 [_wrong_shape(tab_name, header,
-                              "pair rows (Element_A, Element_B)", class_name, lang_id)])
+                              f"pair rows ({', '.join(expected_cols)})", class_name, lang_id)])
 
     actual_params = [c for c in header if c not in _PAIR_STRUCTURAL_COLS and c not in _TRAILING_COLS]
     if actual_params != expected_params:

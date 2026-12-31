@@ -79,7 +79,9 @@ terms:
   - term: complete position
     definition: >
       A position in which ALL elements satisfy the span rule for a given
-      analysis. Complete positions define a more conservative span.
+      analysis, leaving out any that give no evidence (such as an element
+      answered na; which ones is in the class's span_rule). Complete
+      positions define a more conservative span.
 
   - term: span
     definition: >
@@ -154,9 +156,10 @@ terms:
       and loose spans differ only in how they treat gaps. In a keystone-agnostic
       class only evidence that the process stops makes a gap (an element
       answered n: opaque, like Turkish -Iyor in vowel harmony); a position whose
-      elements are all answered na (they cannot host the process and do not
-      interrupt it: transparent, like Finnish neutral vowels) is no evidence
-      and is passed over, never a gap (decisions.tsv, #347).
+      elements are all transparent (answered na: they cannot host the process
+      and do not interrupt it, like Finnish neutral vowels; on a trigger-target
+      reading, target na and not a trigger) is passed over, never a gap
+      (decisions.tsv, #347).
 
   - term: strict span
     definition: >

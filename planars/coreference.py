@@ -170,11 +170,12 @@ def derive_coreference_domains(
 
     Each pair row (Element_A, Position_A, Position_B) represents a potential coreference
     relation where Element_A is the antecedent (binder) at Position_A, and Position_B is
-    the structural position of the anaphor (bindee). The annotator marks reflexive_allowed=y
-    if the construction exhibits anaphoric binding for this pair, or =n.
+    the structural position of the anaphor (bindee). The annotator marks the
+    construction's criterion (reflexive_allowed, pronoun_allowed or np_allowed) y
+    if the construction exhibits anaphoric binding for this pair, or n.
 
-    Binder positions: the set of positions for Element_A across all pairs with reflexive_allowed=y.
-    Bindee positions: the set of Position_B values across all pairs with reflexive_allowed=y.
+    Binder positions: the set of positions for Element_A across all pairs answered y.
+    Bindee positions: the set of Position_B values across all pairs answered y.
 
     BINDER DOMAIN (strict): contiguous expansion from keystone through binder positions.
     BINDER DOMAIN (loose):  leftmost to rightmost binder position (gaps allowed).

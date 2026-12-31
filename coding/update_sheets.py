@@ -9,6 +9,8 @@ Operations performed per tab:
   1. Add missing trailing columns (e.g. Source) before existing ones
   2. Add missing rows for elements present in the current planar structure
      but absent from the sheet tab
+  3. With --apply, rewrite the criterion header notes on every element-row tab
+     (every run; the dry run skips it)
 
 And per sheet: add tabs for constructions new in the diagnostics YAML;
 rebuild and protect the locked tabs (coding/locked_tabs.py) wherever they
@@ -31,7 +33,7 @@ tab's dropdowns, or write ``NA`` into ``Source``/``Comments``).
 Does NOT renumber positions or restructure existing content — use
 python -m coding restructure-sheets for that (archives old sheet, regenerates with carry-over).
 
-Authentication: same OAuth2 setup as generate_sheets.py.
+Drive: reached only through ``get_doorway()`` (coding/drive_doorway.py).
 """
 from __future__ import annotations
 

@@ -26,5 +26,11 @@ keystone-agnostic by the class's keystone_relation), ``elements`` (reading a pla
 that name positions, by number or name, and their renumbering), ``schema_values`` (values the
 schemas own), ``contracts`` (DataFrame checks), ``reports`` (collecting spans
 and completeness for every language), ``charts`` and ``html_report``
-(rendering).
+(rendering), ``contexts`` (a language's contexts and the spans each gives),
+``span_keys`` (what a span key says), ``classifications`` (author
+classifications of a language's tabs), ``languages`` (language metadata and
+display names), ``layout`` (how a language's folder in planars-data is laid
+out), ``from_sheets`` (reading a language's annotation from its Sheets),
+``drive_labels`` (the labels written on Drive files and tabs) and
+``google_retry`` (retrying a Google call told to try again later).
 """

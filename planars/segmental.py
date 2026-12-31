@@ -64,8 +64,8 @@ def derive_segmental_domains(
     answered n: 6–8). Spans are read from the counting positions alone:
     the loose span runs from the leftmost to the rightmost, and the strict
     span is its pieces, more than one where a gap (a position that does
-    not count and is not passed over) lies inside. Each over complete and
-    partial positions. No span when no position counts.
+    not count and is not passed over) lies inside. Both are read over complete
+    and partial positions. No span when no position counts.
 
     (Chichewa vowel harmony and hiatus resolution use applies.)
     """

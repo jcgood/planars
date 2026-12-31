@@ -363,6 +363,8 @@ def test_classify_biuniqueness_scope_capitalization_exception_is_filled():
     """'I' is all-uppercase by typography but a listed exception, so it's a
     concrete form (filled), not a category placeholder."""
     assert classify_biuniqueness_scope("I", _PLANAR_SCHEMA) == "filled"
+    # A morpheme label is not part of the form (the audit, #351).
+    assert classify_biuniqueness_scope("I[1SG]", _PLANAR_SCHEMA) == "filled"
 
 
 def test_classify_biuniqueness_scope_unregistered_all_caps_is_unknown():

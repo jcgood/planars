@@ -31,7 +31,7 @@ diagnostic_classes.yaml
     Normative schema for the linguistic content of analysis classes: domain
     type (morphosyntactic / phonological / indeterminate), whether a class is
     universal or conditional, its constructions and their row shape
-    (``row_type``: element rows, ``pair_rows`` or ``keyed_rows``; feeder tabs
+    (``row_type``: ``element``, ``pair_rows`` or ``keyed_rows``; feeder tabs
     say ``produces_spans: false``), required criteria, keystone settings
     (``keystone_active_default``, ``keystone_na_criteria``) and the
     ``span_rule``. A rule change must also reach the module's

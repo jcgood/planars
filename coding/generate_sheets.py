@@ -4,6 +4,7 @@
 Run from the repo root:
     python -m coding generate-sheets                    # dry run — report what would be created
     python -m coding generate-sheets --apply             # create sheets for new classes only
+    python -m coding generate-sheets --lang LANG_ID --apply   # the same, for one language only
     python -m coding generate-sheets --apply --force     # blocked with a hard error if annotation sheets already exist
 
 Dry-run by default, like every other mutating command in this project (see
@@ -153,8 +154,7 @@ from .make_forms import (
 
 CODED_DATA = ROOT / "coded_data"
 
-# Columns appended after param columns get no dropdown validation: planar.yaml's
-# trailing_columns. A tab gets its language's (trailing_columns_for).
+# The Status tab's name and the values its status column takes (planars.schema_values).
 _STATUS_TAB = STATUS_TAB
 _STATUS_VALUES = STATUS_VALUES
 
@@ -250,9 +250,11 @@ def _warn_if_language_metadata_incomplete(lid: str) -> None:
     Reads languages.yaml directly by path (not via the cached loader in
     coding.schemas) because ``python -m coding lookup-lang`` may write a new
     entry earlier in the same session and the just-written state is needed.
-    The notebooks read the name from languages.yaml through the package
-    (``planars.languages``), so nothing is copied anywhere.
+    The name is the shown one (``planars.languages.name_of_entry``:
+    meta.language, else Glottolog's), which generate-notebooks writes into
+    each notebook when it makes it.
     """
+    from planars.languages import name_of_entry
     _lang_yaml = ROOT / "schemas" / "languages.yaml"
     _langs = {}
     if _lang_yaml.exists():
@@ -261,9 +263,8 @@ def _warn_if_language_metadata_incomplete(lid: str) -> None:
     entry = _langs.get(lid)
     if entry:
         meta = entry.get("meta") or {}
-        glottolog = entry.get("glottolog") or {}
         missing = [f for f in ("source", "author") if not meta.get(f)]
-        no_name = not glottolog.get("name")
+        no_name = not name_of_entry(entry)
         if missing or no_name:
             problems = (
                 [f"name (run python -m coding lookup-lang {lid} first)"]
@@ -1045,7 +1046,8 @@ def _populate_tab_pairs(
 ) -> WorksheetHandle:
     """Create or clear a worksheet tab and populate it with pair rows.
 
-    Like _populate_tab() but for the nonpermutability pair-row format:
+    Like _populate_tab() but for the element-pair format (nonpermutability's
+    general and phrasal_accent's general):
     columns are Element_A, Element_B, then criterion columns, then trailing
     columns. No Position_Name, Position_Number, or keystone row.
 

@@ -7,9 +7,10 @@ Run from the repo root:
 
 What this does, for every language with a planar file and a Drive folder:
   1. Generates domains_{lang_id}.ipynb from the contributor template, with
-     LANG_ID baked in; uploads it to the language's Drive folder
-  2. Generates report_{lang_id}.ipynb from the report template, with LANG_ID
-     and FOLDER_ID baked in; uploads it to the language's Drive folder.
+     LANG_ID and LANG_DISPLAY (the language's name) baked in; uploads it to
+     the language's Drive folder
+  2. Generates report_{lang_id}.ipynb from the report template, with LANG_ID,
+     LANG_DISPLAY and FOLDER_ID baked in; uploads it to the language's Drive folder.
      Running this notebook generates and uploads report_{lang_id}.html with a
      stable URL for sharing with non-technical collaborators.
   3. Generates all_languages.ipynb from the coordinator template (nothing
