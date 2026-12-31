@@ -40,7 +40,8 @@ def test_parse_refuses_what_it_cannot_place(raw, message):
 def _evidence(counting, requires=None, relation=KEYSTONE_INHERENT):
     counting = frozenset(counting)
     return ContextEvidence(counting=counting,
-                           requires=tuple(frozenset(r) for r in requires) if requires else (counting,),
+                           requires=(tuple((frozenset(r), n) for r, n in requires) if requires
+                                     else ((counting, 1),)),
                            relation=relation, keystone=10)
 
 
@@ -64,12 +65,29 @@ def test_a_required_trigger_enlarges_the_smallest_form():
     # Tone doubling: the trigger (the OM's high tone) is at 9, outside the
     # obligatory root + final vowel, so the smallest form adds it.
     ctx = parse_contexts({"imperative": IMPERATIVE}, NAMES)
-    ev = _evidence({9, 10, 11, 19}, requires=[{9}, {10, 11, 19}], relation=KEYSTONE_AGNOSTIC)
+    ev = _evidence({9, 10, 11, 19}, requires=[({9}, 1), ({10, 11, 19}, 1)],
+                   relation=KEYSTONE_AGNOSTIC)
     assert smallest_forms(ctx["imperative"], ev) == [frozenset({9, 10, 19})]
     assert [span for _f, span in context_spans(ctx, ev)["imperative"]["minimal"]] == [(9, 19)]
 
 
 def test_a_context_where_the_process_cannot_apply_gives_no_span():
     ctx = parse_contexts({"imperative": IMPERATIVE}, NAMES)
-    ev = _evidence({6, 10}, requires=[{6}], relation=KEYSTONE_AGNOSTIC)
+    ev = _evidence({6, 10}, requires=[({6}, 1)], relation=KEYSTONE_AGNOSTIC)
+    assert context_spans(ctx, ev)["imperative"] == {"minimal": [], "maximal": None}
+
+
+def test_a_mutual_environment_needs_two_of_its_positions():
+    # Glide insertion: nothing undergoes it, so the smallest form holds two
+    # environment positions. Only the root is obligatory among them here, so
+    # the form adds the nearest other one: 10-11, not 10-10.
+    ctx = parse_contexts({"imperative": IMPERATIVE}, NAMES)
+    ev = _evidence({10, 11}, requires=[({10, 11}, 2)], relation=KEYSTONE_AGNOSTIC)
+    assert smallest_forms(ctx["imperative"], ev) == [frozenset({10, 11, 19})]
+    assert [span for _f, span in context_spans(ctx, ev)["imperative"]["minimal"]] == [(10, 11)]
+
+
+def test_a_count_no_form_can_meet_gives_no_span():
+    ctx = parse_contexts({"imperative": IMPERATIVE}, NAMES)
+    ev = _evidence({6, 10}, requires=[({6, 10}, 2)], relation=KEYSTONE_AGNOSTIC)
     assert context_spans(ctx, ev)["imperative"] == {"minimal": [], "maximal": None}

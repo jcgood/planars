@@ -49,6 +49,7 @@ from typing import List, Optional
 import yaml as _yaml
 
 from .schemas import load_diagnostic_classes as _load_dc, load_diagnostic_criteria as _load_crit
+from planars.schema_values import construction_criteria_of
 from planars.schema_values import (ELEMENT_ROW_COLUMNS, KEYSTONE_NAME, SLOT, TRAILING_COLUMNS,
                                    required_criteria, row_key_of)
 
@@ -348,11 +349,13 @@ def _check_chart_keys() -> List[str]:
         _check(f"metrical {path}", metrical.derive_metrical_domains,
                [k for k, _ in path_keys], _make_minimal_tsv(crits), set(crits))
 
-    # tonal: each path likewise; both give the simple four spans
-    for path, (req, opt) in class_paths("tonal").items():
-        crits = sorted(req) or sorted(opt)[:1]
-        _check(f"tonal {path}", tonal.derive_tonal_domains, [k for k, _ in _SIMPLE_SPANS],
-               _make_minimal_tsv(crits), set(crits))
+    # tonal and segmental: each path likewise; every one gives the simple four spans
+    for cls, derive_fn in (("tonal", tonal.derive_tonal_domains),
+                           ("segmental", segmental.derive_segmental_domains)):
+        for path, (req, opt) in class_paths(cls).items():
+            crits = sorted(req) or sorted(opt)[:1]
+            _check(f"{cls} {path}", derive_fn, [k for k, _ in _SIMPLE_SPANS],
+                   _make_minimal_tsv(crits), set(crits))
 
     # subspanrepetition
     subspan_keys = [
@@ -453,7 +456,6 @@ def _check_chart_keys() -> List[str]:
     # simple 4-span modules (strict/loose × complete/partial)
     simple_cases = [
         ("repair",                repair.derive_repair_domains,                  repair._REQUIRED_CRITERIA),
-        ("segmental",             segmental.derive_segmental_domains,        segmental._REQUIRED_CRITERIA),
         ("tonosegmental",         tonosegmental.derive_tonosegmental_domains, tonosegmental._REQUIRED_CRITERIA),
         ("intonational",          intonational.derive_intonational_domains,   intonational._REQUIRED_CRITERIA),
         ("pausing",               pausing.derive_pausing_domains,             pausing._REQUIRED_CRITERIA),
@@ -766,7 +768,11 @@ def _check_class_paths(diag_classes: dict, root: Path = ROOT) -> List[str]:
                 errors.append(f"[{class_name}] {e}")
                 continue
             entry = entry or {}
-            per_con = entry.get("construction_criteria") or {}
+            try:
+                per_con = construction_criteria_of(class_name, entry)
+            except ValueError as e:
+                errors.append(f"[{lang_id}/{class_name}] {e}")
+                continue
             for construction in entry.get("constructions") or ["general"]:
                 criteria = per_con.get(construction, entry.get("criteria")) or {}
                 try:

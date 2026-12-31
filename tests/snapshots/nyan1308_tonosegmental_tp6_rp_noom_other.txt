@@ -2,11 +2,11 @@ Chichewa Tonosegmental Tp6 Rp Noom Other
 ========================================
 
 NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
-  target: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-  trigger: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+  associates: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+  sponsors: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
 
 Keystone position: 10 (v:verbstem)
-Criteria: target, trigger
+Criteria: associates, sponsors
 
 Tonosegmental domain complete positions: []
 Tonosegmental domain partial positions:  []

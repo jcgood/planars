@@ -11,7 +11,7 @@ schema is the code's; the command refuses until it lists NEW and not OLD).
 Then, for each language whose diagnostics file has CLASS with OLD, ``--apply``:
 
   1. renames it in ``diagnostics_{lang_id}.yaml`` (its ``constructions``, and
-     the ``construction_criteria`` / ``keystone_active`` keys; comments and
+     the ``construction_criteria`` / ``rule_kinds`` / ``keystone_active`` keys; comments and
      layout kept), then pushes the file to the language's diagnostics Sheet,
      as ``sync-diagnostics-yaml`` does;
   2. renames the tab on the class sheet in place, and its row on the Status
@@ -46,7 +46,8 @@ from typing import List, Optional, Tuple
 
 from gspread.utils import rowcol_to_a1
 
-from planars.schema_values import STATUS_CONSTRUCTION_COLUMN, STATUS_TAB, _class_entry
+from planars.schema_values import (CONSTRUCTION_CRITERIA_KEY, RULE_KINDS_KEY,
+                                   STATUS_CONSTRUCTION_COLUMN, STATUS_TAB, _class_entry)
 
 from . import check_comments, file_door
 from . import drive_ids
@@ -116,7 +117,7 @@ def _rename_in_yaml(data, cls: str, old: str, new: str) -> List[str]:
             raise SystemExit(f"rename-construction: {cls} lists both {old!r} and {new!r}")
         constructions[constructions.index(old)] = new
         changes.append(f"constructions: {old} → {new}")
-    for key in ("construction_criteria", "keystone_active"):
+    for key in (CONSTRUCTION_CRITERIA_KEY, RULE_KINDS_KEY, "keystone_active"):
         if _rename_key(class_data.get(key), old, new):
             changes.append(f"{key}: {old} → {new}")
     return changes

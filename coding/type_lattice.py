@@ -71,6 +71,8 @@ from typing import Dict, List
 
 import yaml
 
+from planars.schema_values import construction_criteria_of
+
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "docs" / "type-lattice.md"
 
@@ -79,7 +81,9 @@ OUTPUT = ROOT / "docs" / "type-lattice.md"
 # renamed function, or a module that calls none of these, fails here.
 PROCEDURE_OF = {
     "derive_positive":     "positive-evidence",
-    "blocked_span":        "blocked-span",
+    "derive_conditioned":  "positive-evidence",
+    "derive_by_path":      "positive-evidence",
+    "blocked_span":      "blocked-span",
     "strict_span":         "outward-from-keystone",
     "loose_span":          "outward-from-keystone",
     "classify_form":       "deviation",
@@ -218,7 +222,7 @@ def _criteria_in_use(root: Path) -> Dict[str, set]:
         for class_name, entry in (_yaml(path).get("classes") or {}).items():
             entry = entry or {}
             used[class_name].update(entry.get("criteria") or {})
-            for crit in (entry.get("construction_criteria") or {}).values():
+            for crit in construction_criteria_of(class_name, entry).values():
                 used[class_name].update(crit or {})
     return used
 

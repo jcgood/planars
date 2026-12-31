@@ -33,24 +33,24 @@ def derive_intonational_domains(
 
     Diagnostic criterion
     --------------------
-    applies : y/n/both/na — whether the intonational pattern applies to this
-              element. both = sometimes inside the domain (the Chichewa
-              question marker).
+    associates : y/n/both/na — whether the tune's tones associate with this
+                 element (tune-text association; Jeff, 2026-12-31). both =
+                 sometimes inside the domain (the Chichewa question marker).
 
     Span rule (mirrors diagnostic_classes.yaml)
     -------------------------------------------
-    An element counts toward the span if applies ∈ {y, both} (both: sometimes
-    inside the domain). n: the pattern does not continue past the element
-    (opaque), a gap; na: the element cannot host the pattern and does not
-    interrupt it (transparent), no evidence (decisions.tsv, #347).
-    Complete position: every element with evidence (not na) counts.
-    Partial position: at least one element counts. A position whose every
-    element is na is passed over by the strict span.
-    Keystone-agnostic: the keystone is an ordinary position whose own answer
-    counts. The loose span runs from the leftmost to the rightmost counting
-    position; the strict span is its pieces (more than one where a gap, a
-    position that does not count and is not passed over, lies inside). Both
-    are read over complete and partial positions. No span when no position counts.
+    An element counts toward the span if associates ∈ {y, both} (both:
+    sometimes inside the domain). n: the tune does not continue past the
+    element (opaque), a gap; na: the element cannot carry the tune and does
+    not interrupt it (transparent), no evidence (decisions.tsv, #347).
+    Complete position: every element with evidence (not na) counts. Partial
+    position: at least one element counts. A position whose every element is
+    na is passed over by the strict span. Keystone-agnostic: the keystone is
+    an ordinary position whose own answer counts. The loose span runs from
+    the leftmost to the rightmost counting position; the strict span is its
+    pieces (more than one where a gap, a position that does not count and is
+    not passed over, lies inside). Both are read over complete and partial
+    positions. No span when no position counts.
     """
     return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
                            "intonational", no_evidence_rule=no_evidence)

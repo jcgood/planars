@@ -533,11 +533,14 @@ analyses:
       processes in one language may identify different spans. Classified as a phonological
       domain type (Tallman et al. 2024, discussion ch. 17).
 
-      Criteria are construction-specific: single-criterion constructions (e.g.
-      aspiration_prominence) use one criterion (aspirated); multi-criterion chain
-      constructions (e.g. flapping) use a directional set (flapping_left,
-      flapping_internal, flapping_right). See construction_criteria in
-      diagnostics_{lang_id}.yaml and span_rule in diagnostic_classes.yaml.
+      Criteria are construction-specific. A process whose answers separate the
+      elements that condition it from those that undergo it takes one of the two
+      kinds of phonological rule (rule_kinds in diagnostics_{lang_id}.yaml, which
+      makes the columns): trigger-target (trigger, applies) or environment-target
+      (environment, applies). Otherwise a construction lists its own criteria
+      (construction_criteria): applies alone, aspirated (e.g. aspiration_prominence),
+      or a directional chain (flapping_left, flapping_internal, flapping_right).
+      See paths and span_rule in diagnostic_classes.yaml.
     diagnostic_criteria:
       - name: aspirated
         values: [y, n, both, na]
@@ -589,17 +592,43 @@ analyses:
       - name: applies
         values: [y, n, both, na]
         description: >
-          For a process whose answers say only whether an element is inside its
-          domain (Chichewa vowel harmony, mu-contraction, hiatus resolution):
-          does the process apply to this element? y = always; both = sometimes
-          (e.g. only with some neighbours); n = the process does not continue
-          past this element (it is opaque, like Turkish -Iyor in vowel harmony),
-          so the domain stops here; na = the element cannot host the process and
-          does not interrupt it (it is transparent, like Finnish neutral vowels),
-          so the domain carries on across it. Whether the element can alternate
-          does not decide between n and na. The domain need not contain the verb
-          root (keystone-agnostic); the root itself is answered y, both or n,
-          never na.
+          Does the process change this element (does it undergo the process)?
+          y = always; both = sometimes (e.g. only with some neighbours); n = the
+          process does not change it, and does not continue past it (it is
+          opaque, like Turkish -Iyor in vowel harmony), so the domain stops here
+          unless the element is a trigger or part of the environment; na = the
+          element cannot host the process and does not interrupt it (it is
+          transparent, like Finnish neutral vowels), so the domain carries on
+          across it. Whether the element can alternate does not decide between
+          n and na. The domain need not contain the verb root
+          (keystone-agnostic); the root itself is answered y, both or n, never
+          na. On a tab with applies alone (no trigger or environment column),
+          the question is only whether the process applies to the element at
+          all.
+
+      - name: trigger
+        values: [y, n, both]
+        description: >
+          Trigger-target rule (the changed element's result is stated in terms
+          of a feature of this element, alike as in harmony and assimilation or
+          unlike as in dissimilation): does this element bring the change about?
+          y = always (the Chichewa root in vowel harmony, whose vowel the
+          extensions take); both = in some of its uses; n otherwise. A trigger
+          need not change itself: answer applies separately. The domain covers
+          both the triggers and the elements that change.
+
+      - name: environment
+        values: [y, n, both]
+        description: >
+          Environment-target rule (elements make up an environment that allows
+          the change, and the result does not depend on their features): is
+          this element part of the environment? y = always (a vowel-initial
+          tense-aspect marker after the subject marker in hiatus resolution);
+          both = in some of its uses; n otherwise. Answer applies separately:
+          where nothing changes but an element is added between two others
+          (glide insertion), both sides are environment and every applies is n
+          or na. The domain covers both the environment and the elements that
+          change.
 
   # suprasegmental is retired as of issue #100. Constructions redistributed to:
   #   metrical (stress_domain) — uses accented/obligatory/independence (blocked-span)
@@ -617,34 +646,36 @@ analyses:
       - name: applies
         values: [y, n, both, na]
         description: >
-          Whether the tonal phonological process applies to this element.
-          y = always within the domain of the tonal rule; both = sometimes (the
-          Chichewa subject in tone doubling: in some sentences it is inside);
-          n = the process does not continue past this element (opaque), so the
-          domain stops here; na = the element cannot host the process and does
-          not interrupt it (transparent), so the domain carries on across it.
-          The domain need not contain the verb root (keystone-agnostic); the
-          root itself is answered y, both or n, never na. Used by a tab on the
-          applies path (diagnostic_classes.yaml paths).
-      - name: target
-        values: [y, n, both, na]
-        description: >
-          Trigger-target path, for a process that needs a tone to act on
-          (Chichewa tone doubling: a high tone before the root). Does the
-          process reach this element? y = always; both = sometimes; n = the
-          process does not continue past this element (opaque), so the domain
-          stops here unless the element is a trigger; na = the element cannot
-          host the process and does not interrupt it (transparent). The root is
-          answered y, both or n, never na.
+          Does the tonal process change this element (does it undergo the
+          process)? y = always; both = sometimes (the Chichewa subject in tone
+          doubling: in some sentences it is inside); n = the process does not
+          change it and does not continue past it (opaque), so the domain stops
+          here unless the element is a trigger or part of the environment; na =
+          the element cannot host the process and does not interrupt it
+          (transparent), so the domain carries on across it. The domain need
+          not contain the verb root (keystone-agnostic); the root itself is
+          answered y, both or n, never na. On a tab with applies alone (no
+          trigger or environment column), the question is only whether the
+          process applies to the element at all.
       - name: trigger
         values: [y, n, both]
         description: >
-          Trigger-target path. Does this element bring the process about (for
-          tone doubling, does it carry the high tone that doubles)? y = always;
-          both = in some of its uses (a high-toned object marker beside
-          low-toned ones); n otherwise. A trigger need not be a target: the
-          domain covers both, and a context's minimal form must contain a
-          trigger.
+          Trigger-target rule (the changed element's result is stated in terms
+          of this element's tone, alike as in tone doubling or unlike as in
+          Meeussen's Rule): does this element bring the process about (for tone
+          doubling, does it carry the high tone that doubles)? y = always; both
+          = in some of its uses (a high-toned object marker beside low-toned
+          ones); n otherwise. A trigger need not change itself: answer applies
+          separately. The domain covers both, and a context's minimal form
+          must contain a trigger and an element that changes.
+      - name: environment
+        values: [y, n, both]
+        description: >
+          Environment-target rule (elements make up an environment that allows
+          the tonal change, and the result does not depend on their tones): is
+          this element part of the environment? y = always; both = in some of
+          its uses; n otherwise. Answer applies separately. The domain covers
+          both the environment and the elements that change.
 
   - name: tonosegmental
     description: >
@@ -652,25 +683,31 @@ analyses:
       a segmental span as the surface realisation of a grammatical or semantic
       feature (e.g., Chatino TAM tone melodies, Cherokee superhigh-assignment).
       Each melody is annotated in its own TSV. The domain is the union of the
-      melody's targets and its trigger (issue #70, decided 2026-12-29).
+      elements the melody associates with and its sponsor (issue #70, decided
+      2026-12-29; named for tune-text association, Jeff, 2026-12-31).
     diagnostic_criteria:
-      - name: target
+      - name: associates
         values: [y, n, both, na]
         description: >
-          Do the melody's tones land on this element? y = always; both =
-          sometimes (e.g. only when the element is long enough to carry them);
-          n = the melody does not continue past this element (opaque), so the
-          domain stops here unless the element is the trigger; na = the
-          element cannot carry the melody and does not interrupt it
-          (transparent), so the domain carries on across it. The root is
-          answered y, both or n, never na.
-      - name: trigger
+          Do the melody's tones associate with this element (land on it)? y =
+          always; both = sometimes (e.g. only when the element is long enough to
+          carry them); n = the melody does not associate with it and does not
+          continue past it (opaque), so the domain stops here unless the element
+          sponsors the melody; na = the element cannot carry the melody and does
+          not interrupt it (transparent), so the domain carries on across it.
+          The root is answered y, both or n, never na.
+      - name: sponsors
         values: [y, n, both]
         description: >
-          Does this element bring the melody about? y for the tense-aspect
-          marker (or other morpheme) whose melody it is; both when it does so
-          only in some of its uses; n otherwise. A trigger need not be a
-          target: the domain covers both.
+          Does this element sponsor the melody, that is, is it the morpheme
+          whose melody it is (the tense-aspect or negative marker of Chichewa's
+          tone patterns)? y = always; both = only in some of its uses; n
+          otherwise. The word is the field's for a morpheme that brings in a
+          tone or tone pattern (Lionnet, McPherson & Rolle 2023). A sponsor need
+          not carry the melody itself: answer associates separately. The domain
+          covers both. Not trigger: a melody is the sponsor's exponent, and its
+          tones are not stated in terms of a feature of the sponsor, as a
+          trigger-target rule's result is (segmental, tonal).
 
   - name: intonational
     description: >
@@ -678,14 +715,14 @@ analyses:
       pattern (boundary tone, pitch reset, declination, etc.). Each pattern is
       annotated in its own TSV.
     diagnostic_criteria:
-      - name: applies
+      - name: associates
         values: [y, n, both, na]
         description: >
-          Whether the intonational pattern applies to this element.
-          y = always within the intonational domain; both = sometimes (the
-          Chichewa question marker kodi); n = the pattern does not continue
-          past this element (opaque), so the domain stops here; na = the
-          element cannot host the pattern and does not interrupt it
+          Do the tune's tones associate with this element (tune-text
+          association; Jeff, 2026-12-31)? y = always within the intonational
+          domain; both = sometimes (the Chichewa question marker kodi); n = the
+          tune does not continue past this element (opaque), so the domain stops
+          here; na = the element cannot carry the tune and does not interrupt it
           (transparent), so the domain carries on across it. The root is
           answered y, both or n, never na.
 

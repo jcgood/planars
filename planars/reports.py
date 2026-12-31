@@ -372,8 +372,8 @@ def _context_evidence(class_name: str, result: dict):
     requires = result["context_requires"]
     return ContextEvidence(
         counting=counting,
-        requires=(tuple(frozenset(s) for s in requires.values()) if requires is not None
-                  else (counting,)),
+        requires=(tuple((frozenset(s), count) for s, count in requires.values())
+                  if requires is not None else ((counting, 1),)),
         relation=result["keystone_relation"],
         keystone=result["keystone_position"],
     )

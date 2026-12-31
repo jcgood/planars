@@ -325,7 +325,7 @@
     diagnostics_{lang_id}.yaml declares for it -- column EXISTENCE, distinct
     from sheet_dropdown_values (allowed VALUES per criterion, above)
   locations:
-    - {entity: diagnostics_yaml, detail: "each construction's criteria/construction_criteria entries"}
+    - {entity: diagnostics_yaml, detail: "each construction's criteria/construction_criteria/rule_kinds entries (rule_kinds expanded by planars.schema_values.construction_criteria_of)"}
     - {entity: annotation_sheet, detail: "the tab's own header row -- one column per criterion, plus structural/trailing columns"}
   authoritative: diagnostics_yaml
   cascade:

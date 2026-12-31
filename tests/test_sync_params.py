@@ -271,3 +271,15 @@ class TestGetCurrentParams:
         params, comments_col = _get_current_params(ws.row_values(1))
         assert params == ["free"]
         assert comments_col == 4  # default: end of header
+
+
+# The keystone cell of a new column (2026-12-31: every new column got 'NA'
+# there, on Chichewa's keystone-agnostic tabs too, where the root must be
+# answered).
+def test_a_new_columns_keystone_cell_is_na_only_where_the_keystone_takes_no_part(monkeypatch):
+    from coding import sync_params as sp
+    monkeypatch.setattr(sp, "resolve_keystone_active", lambda *a, **k: True)
+    monkeypatch.setattr(sp, "resolve_keystone_na_criteria", lambda cls: ["independence"])
+    assert sp.keystone_na_for("x", "c", "t", ["applies", "independence"]) == ("independence",)
+    monkeypatch.setattr(sp, "resolve_keystone_active", lambda *a, **k: None)
+    assert sp.keystone_na_for("x", "c", "t", ["applies", "trigger"]) == ("applies", "trigger")

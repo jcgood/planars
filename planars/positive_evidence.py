@@ -24,10 +24,25 @@ planars.schema_values; there is no default):
   transparent) is no evidence: a criterion answered na is left out of the
   element's reading, an element with every criterion na is left out of its
   position's k of n, and a position whose every element is so answered is
-  passed over (decisions.tsv, #347). On the trigger-target reading an
-  element that is target na and not a trigger is transparent (passed over
-  like na) but stays in the k of n, since its trigger n is evidence (Jeff,
-  2026-12-30). An element answered blank or ? does not count.
+  passed over (decisions.tsv, #347). On a conditioned reading (below) an
+  element whose undergoer criterion is na and that does not condition the
+  process is transparent (passed over like na) but stays in the k of n,
+  since its conditioner's n is evidence (Jeff, 2026-12-30). An element
+  answered blank or ? does not count.
+
+Conditioned readings (``ConditionedReading``) are for a tab whose answers
+separate the elements that condition a process from those that undergo it:
+segmental's and tonal's two kinds of phonological rule, trigger-target
+(``trigger`` and ``applies``) and environment-target (``environment`` and
+``applies``), declared per construction in the language's diagnostics file
+(``rule_kinds``; Jeff, 2026-12-31), and tonosegmental's melodies
+(``sponsors`` and ``associates``: tune-text association). An element counts if it conditions or undergoes the
+process, and a context's minimal form must hold one of each, or two
+conditioning elements on an environment-target tab where none undergoes it
+(mutual environment: glide insertion). A tab whose answers do not separate
+the two (``applies`` alone, English aspiration and flapping) is read by
+``all_criteria_count``, and its forms need one counting position. Each
+class's paths are registered in its module (``check_paths``).
 - keystone-inherent (metrical's positive-evidence path): the domain is the one the
   keystone is in, so the spans are built outward from it and contain it by
   definition. The keystone answered n contradicts that; validate-coding
@@ -38,13 +53,15 @@ comparison setting (planars.spans.extend_to_keystone), not a result.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import pandas as pd
 
 from planars.io import load_filled_tsv
-from planars.schema_values import KEYSTONE_AGNOSTIC, keystone_relation
+from planars.schema_values import (ENVIRONMENT_TARGET, KEYSTONE_AGNOSTIC, RULE_KINDS,
+                                   TRIGGER_TARGET, class_paths, keystone_relation)
 from planars.spans import (fmt_pieces, fmt_span, position_sets_from_element_mask,
                            positive_evidence_spans)
 
@@ -98,39 +115,100 @@ def no_evidence(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
     return mask
 
 
-# The trigger-target reading (tonosegmental, and tonal's trigger-target
-# path): the domain is the union of a process's targets and the elements
-# that bring it about, and a context's minimal form must hold one of each.
-# The rule reads these two by name, as metrical's reads accented; that both
-# are a class's criteria is the schema's (tonosegmental's required_criteria,
-# tonal's trigger-target path), checked when a tab is read.
-TARGET = "target"
+# Conditioned readings: a tab whose answers separate the elements that
+# condition a process from those that undergo it. The domain is the union of
+# the two (an element counts if it conditions or undergoes the process), and
+# a context's minimal form is the smallest in which the process applies: it
+# holds a conditioning element and an undergoing one, or, where no element
+# undergoes it, two conditioning ones (Jeff, 2026-12-31). The rule reads these
+# criteria by name, as metrical's reads accented; that they are a class's
+# criteria is the schema's (tonosegmental's required_criteria; segmental's and
+# tonal's paths), checked when a tab is read.
+#
+# The two kinds of phonological rule (Jeff, 2026-12-31; schemas/terms.yaml),
+# each a path of segmental and tonal in diagnostic_classes.yaml and declared
+# per construction in the language's diagnostics file (``rule_kinds``):
+# - trigger-target: the undergoer's result is stated in terms of a feature of
+#   the trigger, alike (harmony, assimilation, tone doubling) or unlike
+#   (dissimilation);
+# - environment-target: elements make up an environment that allows the
+#   change, and the result does not depend on their features. An environment
+#   with no undergoer (glide insertion: both sides environment, neither
+#   alternates) is mutual, read from the answers, never declared.
+# Tonosegmental's melodies are read the same way, with sponsors for the
+# conditioner and associates for the undergoer (tune-text association: a
+# melody's sponsor is the morpheme whose melody it is; Jeff, 2026-12-31).
+APPLIES = "applies"
 TRIGGER = "trigger"
+ENVIRONMENT = "environment"
+ASSOCIATES = "associates"
+SPONSORS = "sponsors"
+
+# A context requirement: the positions that pass an element test, and how
+# many of them a form must hold (planars.contexts.ContextEvidence.requires).
+Requirement = Tuple[pd.Series, int]
 
 
-def target_na_not_trigger(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
-    """True for an element answered target na that is not a trigger:
-    transparent, so a position of such elements alone is passed over by the
-    strict span (trigger n says only that the element does not bring the
-    process about, not that the process stops there; trigger has no na).
-    The trigger-target reading's ``pass_over_rule``, not its
-    ``no_evidence_rule``: the trigger n is evidence, so the element stays in
-    its position's k of n (Jeff, 2026-12-30)."""
-    mask = df[TARGET] == NO_EVIDENCE_VALUE if TARGET in criteria else pd.Series(False, index=df.index)
-    if TRIGGER in criteria:
-        mask &= ~df[TRIGGER].isin(IN_SPAN_VALUES)
-    return mask
+@dataclass(frozen=True)
+class ConditionedReading:
+    """How a conditioned tab is read: ``conditioner`` names the criterion
+    for the elements that condition the process (trigger or environment;
+    tonosegmental: sponsors), ``undergoer`` the one for those that undergo it
+    (applies; tonosegmental: associates); ``mutual`` whether two conditioning elements are enough for a
+    form when no element undergoes the process."""
+    conditioner: str
+    undergoer: str
+    mutual: bool
+
+    @property
+    def criteria(self) -> Tuple[str, str]:
+        return (self.conditioner, self.undergoer)
+
+    def _check(self, criteria: List[str]) -> None:
+        missing = set(self.criteria) - set(criteria)
+        if missing:
+            raise ValueError(f"the {self.conditioner}/{self.undergoer} reading needs "
+                             f"criteria {sorted(missing)}")
+
+    def mask(self, df: pd.DataFrame, criteria: List[str]) -> pd.Series:
+        """True for an element that conditions or undergoes the process."""
+        self._check(criteria)
+        return any_criterion_counts(df, list(self.criteria))
+
+    def pass_over(self, df: pd.DataFrame, criteria: List[str]) -> pd.Series:
+        """True for an element whose undergoer criterion is na and that does
+        not condition the process: transparent, so a position of such
+        elements alone is passed over by the strict span (an n for the
+        conditioner says only that the element does not condition the
+        process, not that the process stops there; no conditioner, trigger,
+        environment or sponsors, has na). The reading's ``pass_over_rule``, not its
+        ``no_evidence_rule``: the conditioner's n is evidence, so the element
+        stays in its position's k of n (Jeff, 2026-12-30)."""
+        self._check(criteria)
+        return (df[self.undergoer] == NO_EVIDENCE_VALUE) & ~df[self.conditioner].isin(IN_SPAN_VALUES)
+
+    def requires(self, df: pd.DataFrame, criteria: List[str]) -> Dict[str, Requirement]:
+        """What a context's minimal form must hold for the process to
+        apply: a conditioning element and an undergoing one; for a mutual
+        reading where no element undergoes the process, two conditioning
+        ones."""
+        self._check(criteria)
+        conditions = df[self.conditioner].isin(IN_SPAN_VALUES)
+        undergoes = df[self.undergoer].isin(IN_SPAN_VALUES)
+        if self.mutual and not undergoes.any():
+            return {self.conditioner: (conditions, 2)}
+        return {self.conditioner: (conditions, 1), self.undergoer: (undergoes, 1)}
 
 
-def trigger_target_requires(criteria: List[str]) -> Dict[str, Mask]:
-    """What a context's minimal form must hold on the trigger-target
-    reading: an element that is a trigger and one that is a target
-    (``derive_positive``'s ``context_requires``)."""
-    missing = {TARGET, TRIGGER} - set(criteria)
-    if missing:
-        raise ValueError(f"the trigger-target reading needs criteria {sorted(missing)}")
-    return {crit: (lambda df, _c, crit=crit: df[crit].isin(IN_SPAN_VALUES))
-            for crit in (TRIGGER, TARGET)}
+# The readings each kind of rule gets, and tonosegmental's.
+RULE_KIND_READINGS: Dict[str, ConditionedReading] = {
+    TRIGGER_TARGET: ConditionedReading(TRIGGER, APPLIES, mutual=False),
+    ENVIRONMENT_TARGET: ConditionedReading(ENVIRONMENT, APPLIES, mutual=True),
+}
+MELODY_READING = ConditionedReading(SPONSORS, ASSOCIATES, mutual=False)
+if set(RULE_KIND_READINGS) != set(RULE_KINDS):
+    raise RuntimeError(f"planars/positive_evidence.py reads the rule kinds {sorted(RULE_KIND_READINGS)}; "
+                       f"planars.schema_values.RULE_KINDS is {sorted(RULE_KINDS)}")
 
 
 def derive_positive(
@@ -143,7 +221,7 @@ def derive_positive(
     *,
     no_evidence_rule: Optional[Mask],
     pass_over_rule: Optional[Mask] = None,
-    context_requires: Optional[Dict[str, Mask]] = None,
+    context_requires: Optional[Callable[[pd.DataFrame, List[str]], Dict[str, Requirement]]] = None,
 ) -> Dict[str, object]:
     """Read one filled tab of a positive-evidence class.
 
@@ -155,13 +233,15 @@ def derive_positive(
     n (``no_evidence``; every keystone-agnostic class must give one, and a
     keystone-inherent class, such as metrical's positive-evidence path, None). ``pass_over_rule`` decides which
     elements are transparent, so that a position of them alone is passed
-    over by the strict span (default: ``no_evidence_rule``; on the
-    trigger-target reading ``target_na_not_trigger``, since a trigger n is
-    evidence but the element is transparent; Jeff, 2026-12-30).
-    ``context_requires`` names what a context's minimal form must hold for
-    the process to apply, one element mask each (``trigger_target_requires``);
-    the result's ``context_requires`` gives each as the positions where at
-    least one element passes it. Without it, the result has
+    over by the strict span (default: ``no_evidence_rule``; on a
+    conditioned reading ``ConditionedReading.pass_over``, since a
+    conditioner's n is evidence but the element is transparent; Jeff,
+    2026-12-30).
+    ``context_requires`` says, from the tab's answers, what a context's
+    minimal form must hold for the process to apply: an element mask and a
+    count each (``ConditionedReading.requires``); the result's
+    ``context_requires`` gives each as (the positions where at least one
+    element passes the mask, the count). Without it, the result has
     ``context_requires`` None and a form needs one counting position
     (planars/contexts.py).
     A tab with no criterion columns is an error when strict, and gives no
@@ -205,9 +285,9 @@ def derive_positive(
         if pass_over_rule is not None:
             transparent = pass_over_rule(domain_df, criterion_cols) if criterion_cols else none
     requires = None
-    if context_requires is not None:
-        requires = {name: position_sets_from_element_mask(domain_df, m(domain_df, criterion_cols))[0]
-                    for name, m in context_requires.items()}
+    if context_requires is not None and criterion_cols:
+        requires = {name: (frozenset(position_sets_from_element_mask(domain_df, m)[0]), count)
+                    for name, (m, count) in context_requires(domain_df, criterion_cols).items()}
 
     return {
         "context_requires":        requires,
@@ -219,6 +299,62 @@ def derive_positive(
         **positive_evidence_spans(domain_df, element_mask, keystone_pos, relation, passed,
                                   transparent),
     }
+
+
+def derive_conditioned(
+    tsv_path: Optional[Path],
+    strict: bool,
+    _data: Optional[Tuple],
+    required: Iterable[str],
+    class_name: str,
+    reading: ConditionedReading,
+) -> Dict[str, object]:
+    """``derive_positive`` on a conditioned reading (a keystone-agnostic
+    class only): an element counts if it conditions or undergoes the
+    process, a transparent one is passed over, and a context's minimal form
+    holds what ``reading.requires`` says."""
+    return derive_positive(tsv_path, strict, _data, required, reading.mask, class_name,
+                           no_evidence_rule=no_evidence, pass_over_rule=reading.pass_over,
+                           context_requires=reading.requires)
+
+
+def check_paths(class_name: str, coarse_paths: Iterable[str]) -> None:
+    """Raise unless the class's paths in diagnostic_classes.yaml are exactly
+    the rule kinds and ``coarse_paths``, the module's own list of paths whose
+    answers do not separate conditioning from undergoing (each read by
+    ``all_criteria_count``). Called when a module is imported, so a path
+    added to the schema and not to its module fails at once."""
+    declared = set(class_paths(class_name))
+    expected = set(RULE_KIND_READINGS) | set(coarse_paths)
+    if declared != expected:
+        raise RuntimeError(f"planars/{class_name}.py reads the paths {sorted(expected)}; "
+                           f"diagnostic_classes.yaml declares {sorted(declared)}")
+
+
+def derive_by_path(
+    class_name: str,
+    path: str,
+    coarse_paths: Iterable[str],
+    strict: bool,
+    _data: Tuple,
+    required: Iterable[str],
+) -> Dict[str, object]:
+    """Read a tab of a keystone-agnostic class whose paths include the rule
+    kinds (segmental, tonal): a rule-kind path by its conditioned reading;
+    a path in ``coarse_paths`` by ``all_criteria_count`` (an element counts
+    when every criterion it has evidence for puts it inside, and a context's
+    form needs one counting position); any other path is an error. The
+    result has ``path``."""
+    reading = RULE_KIND_READINGS.get(path)
+    if reading is not None:
+        result = derive_conditioned(None, strict, _data, required, class_name, reading)
+    elif path in set(coarse_paths):
+        result = derive_positive(None, strict, _data, required, all_criteria_count, class_name,
+                                 no_evidence_rule=no_evidence)
+    else:
+        raise ValueError(f"{class_name}: no reading for path {path!r}")
+    result["path"] = path
+    return result
 
 
 def format_positive(result: Dict[str, object], label: str) -> str:

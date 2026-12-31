@@ -140,8 +140,10 @@ terms:
       of a context is its obligatory positions plus some of its possible
       ones. For a class read by positive evidence, each context gives a
       minimal span, the span in the smallest form in which the process
-      applies (one holding a counting position, or on a trigger-target
-      reading a trigger and a target; tied forms give one minimal span each),
+      applies (on a conditioned reading, one holding a conditioning element
+      and an undergoing one, or two environment elements where none
+      undergoes the process; otherwise one holding a counting position; tied
+      forms give one minimal span each),
       and a maximal span, the span in its largest form (every possible
       position). In a keystone-inherent class the span runs outward from the
       keystone over the form's positions up to the first that does not count;
@@ -150,6 +152,28 @@ terms:
       apply gives no span. Toolkit extension (2026-12-29; minimal as the
       smallest form in which the process applies, Jeff, 2026-12-30).
 
+  - term: rule kind
+    definition: >
+      How a phonological process relates the elements that condition it to
+      those that undergo it, declared per construction in a language's
+      diagnostics file (rule_kinds). trigger-target: the undergoer's result is
+      stated in terms of a feature of the trigger, alike (vowel harmony,
+      assimilation, tone doubling) or unlike (dissimilation, Meeussen's
+      Rule); not "copying" or "spreading", which leave dissimilation out.
+      environment-target: elements make up an environment that allows the
+      change, and the result does not depend on their features (hiatus
+      resolution). Where an environment has no undergoer (glide insertion:
+      both sides environment, neither alternates) it is mutual, read from
+      the answers, never declared. The tab's columns follow from the kind:
+      trigger or environment, and applies (does the element undergo the
+      process?). An element counts toward the spans if it conditions or
+      undergoes the process; a context's minimal form holds one of each, or
+      two environment elements for a mutual environment. A tab with applies
+      alone is the coarser coding that does not separate the two. The name
+      environment-target is meant to be a little novel, so that no one
+      takes it for an older term redefined (not licensing, conditioned or
+      contextual). Toolkit extension (Jeff, 2026-12-31).
+
   - term: gap
     definition: >
       A position inside a span's stretch that does not count toward it. Strict
@@ -157,8 +181,9 @@ terms:
       class only evidence that the process stops makes a gap (an element
       answered n: opaque, like Turkish -Iyor in vowel harmony); a position whose
       elements are all transparent (answered na: they cannot host the process
-      and do not interrupt it, like Finnish neutral vowels; on a trigger-target
-      reading, target na and not a trigger) is passed over, never a gap
+      and do not interrupt it, like Finnish neutral vowels; on a conditioned
+      reading, applies (tonosegmental: associates) na and not conditioning
+      the process) is passed over, never a gap
       (decisions.tsv, #347).
 
   - term: strict span

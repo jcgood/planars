@@ -108,6 +108,7 @@ from laminar.datasets import bundle_root
 from planars.languages import get_display_name, get_entry, name_of_entry
 from planars.reports import completeness_summary, language_completeness, language_spans
 from planars.schema_values import (EXAMPLE_SEPARATOR, SLOT, ZONE, class_domain_types,
+                                   construction_criteria_of,
                                    example_style, is_claude_draft, is_keystone, row_columns,
                                    trailing_columns_for)
 
@@ -257,7 +258,8 @@ def _diagnostics(lang_dir: Path, lang_id: str) -> pd.DataFrame:
         spec = classes[cls] or {}
         domain_type, subtype = types[cls]
         for construction in spec.get("constructions") or []:
-            criteria = (spec.get("construction_criteria") or {}).get(construction) or spec.get("criteria") or {}
+            criteria = (construction_criteria_of(cls, spec).get(construction)
+                        or spec.get("criteria") or {})
             rows.append({"Class": cls, "Domain_Type": domain_type, "Domain_Subtype": subtype or "",
                          "Construction": construction,
                          "Criteria": {name: [str(v) for v in values or []]

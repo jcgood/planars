@@ -30,10 +30,14 @@ ones. Each context gives two spans per tab, read from the tab's partial
 positions (at least one element counts toward the span):
 
 - **minimal**: the span in the smallest form of the context in which the
-  process applies (Jeff, 2026-12-30). The process applies in a form that
-  holds a counting position, or, on a trigger-target reading
-  (tonosegmental; tonal's trigger-target path), a trigger and a target
-  (``ContextEvidence.requires``). The smallest form adds the fewest
+  process applies (Jeff, 2026-12-30). On a conditioned reading
+  (segmental's and tonal's trigger-target and environment-target tabs,
+  tonosegmental; planars/positive_evidence.py) the process applies in a
+  form that holds a conditioning element (trigger or environment) and an
+  undergoing one, or, on an environment-target tab where nothing
+  undergoes it, two environment elements (Jeff, 2026-12-31); on a tab
+  whose answers do not separate the two, in a form that holds a counting
+  position (``ContextEvidence.requires``). The smallest form adds the fewest
   positions to the obligatory ones; where several forms tie, each gives a
   minimal span (identical spans are given once, with every form that
   gives it). Chichewa penultimate lengthening in the imperative: root and
@@ -137,11 +141,13 @@ def load_contexts(lang_dir: Path) -> Optional[Contexts]:
 @dataclass(frozen=True)
 class ContextEvidence:
     """What a tab gives its context spans: ``counting``, its partial
-    positions; ``requires``, the position sets a form must meet (hold one
-    position of each) for the process to apply; ``relation``, the class's
-    keystone_relation; ``keystone``, the keystone's position."""
+    positions; ``requires``, what a form must hold for the process to
+    apply, as (a position set, how many of its positions the form must
+    hold) pairs (two environment positions for a mutual environment, one
+    otherwise); ``relation``, the class's keystone_relation; ``keystone``,
+    the keystone's position."""
     counting: FrozenSet[int]
-    requires: Tuple[FrozenSet[int], ...]
+    requires: Tuple[Tuple[FrozenSet[int], int], ...]
     relation: str
     keystone: int
 
@@ -152,23 +158,29 @@ Span = Optional[Tuple[int, int]]
 def smallest_forms(sets: Dict[str, Set[int]], evidence: ContextEvidence) -> List[FrozenSet[int]]:
     """The smallest forms of a context in which the process applies: its
     obligatory positions (and, in a keystone-inherent class, the keystone)
-    plus the fewest possible positions that meet every set in
-    ``evidence.requires``. Every tied form, in position order; [] when no
-    form of the context meets them."""
+    plus the fewest possible positions that meet every requirement in
+    ``evidence.requires`` (hold at least its count of its positions). Every
+    tied form, in position order; [] when no form of the context meets
+    them."""
     base = set(sets["obligatory"])
     if evidence.relation == KEYSTONE_INHERENT:
         base.add(evidence.keystone)
-    optional = sorted(set(sets["possible"]) - base)
-    unmet = [r for r in evidence.requires if not (r & base)]
-    if any(not (r & set(optional)) for r in unmet):
-        return []
-    pool = sorted({p for r in unmet for p in r if p in optional})
-    for size in range(len(unmet) + 1):
+    optional = set(sets["possible"]) - base
+    unmet = []
+    for positions, count in evidence.requires:
+        need = count - len(set(positions) & base)
+        if need > 0:
+            if len(set(positions) & optional) < need:
+                return []
+            unmet.append((set(positions), count))
+    pool = sorted({p for r, _ in unmet for p in r if p in optional})
+    most = sum(count for _, count in unmet)
+    for size in range(most + 1):
         forms = [frozenset(base | set(added)) for added in combinations(pool, size)
-                 if all(r & set(added) for r in unmet)]
+                 if all(len(r & (base | set(added))) >= count for r, count in unmet)]
         if forms:
             return forms
-    raise AssertionError("unreachable: one position per unmet set always meets them")
+    raise AssertionError("unreachable: its count of positions per unmet set always meets them")
 
 
 def span_in_form(form: FrozenSet[int], evidence: ContextEvidence) -> Span:

@@ -843,29 +843,60 @@ classes:
       - nasality spreading domain      # e.g., Chatino: positions 13-17
       - palatalization domain          # e.g., Chatino coronal, Chorote, Mocoví
       - fortition domain               # palatal fortition; e.g., Mebengokre aj-verb
-    # required_criteria is empty because criteria are construction-specific: each
-    # construction listed in known_constructions uses its own criterion set (declared
-    # via construction_criteria in diagnostics_{lang_id}.yaml).  All known criteria
-    # are listed in optional_criteria so check-codebook can validate them when present.
+    # required_criteria is empty because criteria are construction-specific:
+    # each path below has its own. A construction takes a rule kind
+    # (rule_kinds in diagnostics_{lang_id}.yaml, which makes its columns) or
+    # its own criteria (construction_criteria). All known criteria are in
+    # optional_criteria so check-codebook can validate them when present.
     required_criteria: []
-    optional_criteria: [aspirated, flapping_left, flapping_internal, flapping_right, applies]
+    optional_criteria: [aspirated, flapping_left, flapping_internal, flapping_right, applies,
+                        trigger, environment]
+    # The class's paths (see metrical's for the format; read through
+    # planars.schema_values.class_path_of). trigger-target and
+    # environment-target are the two kinds of phonological rule (Jeff,
+    # 2026-12-31; terms.yaml "rule kind"), the only paths a language can name
+    # in rule_kinds. The other three are codings whose answers do not
+    # separate conditioning from undergoing: applies alone, and English's
+    # aspiration and flapping. Any other combination of criteria is an error.
+    paths:
+      trigger-target:
+        required: [trigger, applies]
+        optional: []
+      environment-target:
+        required: [environment, applies]
+        optional: []
+      applies:
+        required: [applies]
+        optional: []
+      aspirated:
+        required: [aspirated]
+        optional: []
+      flapping:
+        required: [flapping_left, flapping_internal, flapping_right]
+        optional: []
     span_rule: >
-      Construction-specific positive-evidence path:
+      Positive-evidence procedure, by path.
 
-        Each construction declares its own criteria via construction_criteria in
-        diagnostics_{lang_id}.yaml. An element counts toward the span when every
-        one of its construction's criteria not answered na is in {y, both}, and
-        at least one is:
+        Trigger-target (trigger, applies) and environment-target (environment,
+        applies), the two kinds of phonological rule (Jeff, 2026-12-31): an
+        element counts toward the span if it undergoes the process (applies
+        in {y, both}) or conditions it (trigger or environment in {y, both}).
+        An element answered applies na that does not condition the process
+        is transparent: passed over, and still in its position's k of n, as
+        one that does not count (its trigger or environment n is evidence). A
+        context's minimal form is the smallest in which the process applies:
+        it holds a conditioning element and an undergoing one, or, on an
+        environment-target tab where no element undergoes the process, two
+        environment elements (mutual environment).
 
-        Single-criterion constructions (e.g. aspiration_prominence, or applies
-        for a process whose answers say only whether an element is inside):
-          aspirated (or applies) ∈ {y, both} → element counts toward the span.
-
-        Multi-criterion chain constructions (e.g. flapping):
-          every one of flapping_left, flapping_internal, flapping_right not
-          answered na is in {y, both} → element counts toward the span (the
-          flapping chain is unbroken at this element). n at any criterion
-          breaks the chain; na is no evidence and does not.
+        Applies, aspirated and flapping (answers that do not separate
+        conditioning from undergoing): an element counts toward the span
+        when every one of its criteria not answered na is in {y, both}, and
+        at least one is. One criterion: aspirated (or applies) in {y, both}.
+        Flapping's chain: every one of flapping_left, flapping_internal,
+        flapping_right not answered na is in {y, both}; n at any criterion
+        breaks the chain, na is no evidence and does not. A context's form
+        needs one counting position.
 
         both counts toward the span in all cases: it indicates variable application
         of the process.
@@ -873,9 +904,9 @@ classes:
         n and na (decisions.tsv, #347): n means the process does not continue
         past the element (opaque), so it makes a gap; na means the element
         cannot host the process and does not interrupt it (transparent), so it
-        is no evidence. An element with every criterion na is left out of its
-        position, and a position whose every element is so answered is passed
-        over by the strict span.
+        is no evidence. On the last three paths an element with every
+        criterion na is left out of its position. A position whose every
+        element is transparent is passed over by the strict span.
 
         Complete: every element in the position with evidence counts toward the span.
         Partial: at least one element counts toward the span.
@@ -910,39 +941,48 @@ classes:
       # One TSV per tonal rule. Non-exhaustive examples.
       - H1-spreading domain       # e.g., Cherokee: pos. 11-21
       - H3-assignment domain      # e.g., Cherokee: pos. 5/7-21
-    # Empty since 2026-12-31: each path has its own criteria. A tab takes
-    # applies (the class's criteria in diagnostics_{lang_id}.yaml) or, for a
-    # process that needs a tone to act on (Chichewa tone doubling: a high
-    # tone before the root), target and trigger, as tonosegmental's
-    # (construction_criteria). Decided Jeff, 2026-12-30.
+    # Empty since 2026-12-31: each path has its own criteria. A construction
+    # takes a rule kind (rule_kinds in diagnostics_{lang_id}.yaml, which makes
+    # its columns: Chichewa tone doubling, the enclitic tone shift,
+    # root-extension high tone are trigger-target) or applies alone (the
+    # class's criteria there). target became applies (Jeff, 2026-12-31).
     required_criteria: []
-    optional_criteria: [applies, target, trigger]
+    optional_criteria: [applies, trigger, environment]
     # The class's paths (see metrical's for the format; read through
-    # planars.schema_values.class_path_of). Here both are the
-    # positive-evidence procedure; they differ in what counts as evidence.
+    # planars.schema_values.class_path_of): the two kinds of phonological
+    # rule (as segmental's) and applies alone, whose answers do not separate
+    # conditioning from undergoing.
     paths:
+      trigger-target:
+        required: [trigger, applies]
+        optional: []
+      environment-target:
+        required: [environment, applies]
+        optional: []
       applies:
         required: [applies]
         optional: []
-      trigger-target:
-        required: [target, trigger]
-        optional: []
     span_rule: >
       Applies path: an element counts toward the span if applies ∈ {y, both}
-      (both: sometimes inside the domain). Trigger-target path (target and
-      trigger, as tonosegmental's): an element counts if target or trigger ∈
-      {y, both}; the domain is the union of the process's targets and the
-      tones that bring it about, and a context's minimal form must contain
-      a trigger. n: the process does not continue past the element (opaque),
-      a gap; na: the element cannot host the process and does not interrupt
-      it (transparent; decisions.tsv, #347). On the applies path an element
-      answered na is no evidence and leaves its position's k of n. On the
-      trigger-target path the transparent element is target na and not a
-      trigger, and it still counts in the k of n, as one that does not
-      count: its trigger n is evidence (Jeff, 2026-12-30). Complete
-      position: every element with evidence counts. Partial position: at
-      least one element counts. A position whose every element is
-      transparent is passed over by the strict span.
+      (both: sometimes inside the domain); a context's form needs one
+      counting position. Trigger-target and environment-target paths (the
+      two kinds of phonological rule, as segmental's; Jeff, 2026-12-31): an
+      element counts if it undergoes the process (applies ∈ {y, both}) or
+      conditions it (trigger or environment ∈ {y, both}), and a context's
+      minimal form is the smallest in which the process applies: it holds a
+      conditioning element and an undergoing one, or, on an
+      environment-target tab where no element undergoes the process, two
+      environment elements. n: the process does not continue past the
+      element (opaque), a gap; na: the element cannot host the process and
+      does not interrupt it (transparent; decisions.tsv, #347). On the
+      applies path an element answered na is no evidence and leaves its
+      position's k of n. On the other two the transparent element is
+      applies na and does not condition the process, and it still counts in
+      the k of n, as one that does not count: its trigger or environment n
+      is evidence (Jeff, 2026-12-30). Complete position: every element with
+      evidence counts. Partial position: at least one element counts. A
+      position whose every element is transparent is passed over by the
+      strict span.
       Keystone-agnostic: the keystone is an ordinary position whose own answer
       counts. The loose span runs from the leftmost to the rightmost counting
       position; the strict span is its pieces (more than one where a gap, a
@@ -969,22 +1009,29 @@ classes:
       # One TSV per tonal melody. Non-exhaustive examples.
       - tone melody domain        # e.g., Chatino TAM tonal alternations: pos. 10-13
       - superhigh-assignment domain  # e.g., Cherokee: pos. 5/7-22
-    # target + trigger replaced applies (issue #70, decided 2026-12-29): a
-    # melody's trigger (the tense-aspect marker whose melody it is) need not
-    # lie among its targets, and the domain covers both.
-    required_criteria: [target, trigger]
+    # Two criteria (issue #70, decided 2026-12-29), named for tune-text
+    # association (Jeff, 2026-12-31): associates (do the melody's tones
+    # associate with this element?) and sponsors (is this the morpheme whose
+    # melody it is? the field's word: Lionnet, McPherson & Rolle 2023). The
+    # sponsor need not lie among the elements the melody associates with,
+    # and the domain covers both. Not applies and trigger, the words of the
+    # trigger-target rule (segmental, tonal), whose result is stated in terms
+    # of the trigger's feature: a melody is an exponent, not such a rule.
+    required_criteria: [associates, sponsors]
     optional_criteria: []
     span_rule: >
-      An element counts toward the span if target ∈ {y, both} OR trigger ∈
-      {y, both}: the domain is the union of the melody's targets and its
-      trigger. n: the process does not continue past the element (opaque), a
-      gap; target na on an element that is not a trigger: the element cannot
-      host the melody and does not interrupt it (transparent; decisions.tsv,
-      #347). A position whose every element is transparent is passed over by
-      the strict span. A transparent element still counts in its position's
-      k of n, as one that does not count: its trigger n is evidence (Jeff,
-      2026-12-30). Complete position: every element counts. Partial position:
-      at least one element counts.
+      An element counts toward the span if associates ∈ {y, both} OR
+      sponsors ∈ {y, both}: the domain is the union of the elements the
+      melody associates with and its sponsor. n: the melody does not continue
+      past the element (opaque), a gap; associates na on an element that does
+      not sponsor the melody: the element cannot carry the melody and does
+      not interrupt it (transparent; decisions.tsv, #347). A position whose
+      every element is transparent is passed over by the strict span. A
+      transparent element still counts in its position's k of n, as one that
+      does not count: its sponsors n is evidence (Jeff, 2026-12-30). A
+      context's minimal form holds a sponsor and an element the melody
+      associates with. Complete position: every element counts. Partial
+      position: at least one element counts.
       Keystone-agnostic: the keystone is an ordinary position whose own
       answers count. The loose span runs from the leftmost to the rightmost
       counting position; the strict span is its pieces (more than one where a
@@ -1008,13 +1055,16 @@ classes:
       One pattern per TSV.
     specificity: construction_specific
     known_constructions: []
-    required_criteria: [applies]
+    # associates (tune-text association; Jeff, 2026-12-31): a tune, like a
+    # tonosegmental melody, associates with the text; applies is the word for
+    # rules (segmental, tonal). A tune has no sponsor.
+    required_criteria: [associates]
     optional_criteria: []
     span_rule: >
-      An element counts toward the span if applies ∈ {y, both} (both: sometimes
-      inside the domain). n: the pattern does not continue past the element
-      (opaque), a gap; na: the element cannot host the pattern and does not
-      interrupt it (transparent), no evidence (decisions.tsv, #347).
+      An element counts toward the span if associates ∈ {y, both} (both:
+      sometimes inside the domain). n: the tune does not continue past the
+      element (opaque), a gap; na: the element cannot carry the tune and does
+      not interrupt it (transparent), no evidence (decisions.tsv, #347).
       Complete position: every element with evidence (not na) counts.
       Partial position: at least one element counts. A position whose every
       element is na is passed over by the strict span.

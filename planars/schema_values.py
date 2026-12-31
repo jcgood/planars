@@ -291,6 +291,73 @@ def class_paths(class_name: str) -> dict:
     return out
 
 
+# The two kinds of phonological rule (Jeff, 2026-12-31; terms.yaml "rule
+# kind"): the class paths a language's diagnostics file can name for a
+# construction in ``rule_kinds``, each read by planars/positive_evidence.py's
+# RULE_KIND_READINGS. A class that has them declares both as paths.
+TRIGGER_TARGET = "trigger-target"
+ENVIRONMENT_TARGET = "environment-target"
+RULE_KINDS = (TRIGGER_TARGET, ENVIRONMENT_TARGET)
+RULE_KINDS_KEY = "rule_kinds"
+CONSTRUCTION_CRITERIA_KEY = "construction_criteria"
+
+
+def _schema_criterion_values(class_name: str, criterion: str) -> list:
+    """A criterion's values in diagnostic_criteria.yaml, under the class's own
+    analysis entry. Raises when it has none there."""
+    text = _res_files("schemas").joinpath("diagnostic_criteria.yaml").read_text(encoding="utf-8")
+    for analysis in _parse_classes(text).get("analyses", []) or []:
+        if analysis.get("name") != class_name:
+            continue
+        for crit in analysis.get("diagnostic_criteria", []) or []:
+            if isinstance(crit, dict) and crit.get("name") == criterion and crit.get("values"):
+                return [str(v) for v in crit["values"]]
+    raise KeyError(f"diagnostic_criteria.yaml gives {class_name}'s criterion {criterion!r} no values")
+
+
+def construction_criteria_of(class_name: str, class_data: dict) -> dict:
+    """``{construction: {criterion: values}}`` for each construction of one
+    class in a language's diagnostics file that has criteria of its own:
+    those listed in ``construction_criteria``, and those given a rule kind
+    in ``rule_kinds`` (``{construction: kind}``), whose columns are the
+    kind's path criteria in diagnostic_classes.yaml, in that order, each
+    with its values from diagnostic_criteria.yaml (Jeff, 2026-12-31: the
+    kind is the one source of the tab's columns). A construction in neither
+    takes the class's ``criteria`` and is not in the result.
+
+    Every reader of a construction's own criteria calls this, so a rule kind
+    is expanded in one place. Raises ValueError, saying what to fix, on a
+    kind that is not a rule kind or not one of the class's paths, a
+    construction in both mappings, or one not in ``constructions``."""
+    class_data = class_data or {}
+    explicit = class_data.get(CONSTRUCTION_CRITERIA_KEY) or {}
+    kinds = class_data.get(RULE_KINDS_KEY) or {}
+    where = f"diagnostics file, {class_name}"
+    if not isinstance(explicit, dict) or not isinstance(kinds, dict):
+        raise ValueError(f"{where}: {CONSTRUCTION_CRITERIA_KEY} and {RULE_KINDS_KEY} must be mappings")
+    constructions = [str(c) for c in class_data.get("constructions") or []]
+    out = {str(con): dict(crit or {}) for con, crit in explicit.items()}
+    if not kinds:
+        return out
+    raw_paths = _class_entry(class_name).get("paths") or {}
+    for con, kind in kinds.items():
+        con = str(con)
+        if kind not in RULE_KINDS:
+            raise ValueError(f"{where}: {RULE_KINDS_KEY}.{con} is {kind!r}; a rule kind is one of "
+                             f"{list(RULE_KINDS)}")
+        if kind not in raw_paths:
+            raise ValueError(f"{where}: {RULE_KINDS_KEY}.{con}: {class_name} has no {kind} path in "
+                             "diagnostic_classes.yaml")
+        if con in out:
+            raise ValueError(f"{where}: {con} is in both {RULE_KINDS_KEY} and "
+                             f"{CONSTRUCTION_CRITERIA_KEY}; the rule kind gives its criteria")
+        if con not in constructions:
+            raise ValueError(f"{where}: {RULE_KINDS_KEY} names {con}, which is not in constructions")
+        out[con] = {crit: _schema_criterion_values(class_name, crit)
+                    for crit in raw_paths[kind]["required"]}
+    return out
+
+
 def class_path_of(class_name: str, criteria) -> str:
     """Which of the class's paths a tab with these criterion columns takes:
     the one whose required criteria it has all of and whose required and

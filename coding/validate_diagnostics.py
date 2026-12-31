@@ -94,6 +94,7 @@ def _glottocode_issues(lang_id: str, location: str) -> List[ValidationIssue]:
 
 
 from .schemas import load_diagnostic_classes, load_diagnostic_criteria  # noqa: E402
+from planars.schema_values import RULE_KINDS_KEY, construction_criteria_of  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -282,10 +283,11 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
                 seen[name] = j
 
         # ------------------------------------------------------------------
-        # 3. criteria / construction_criteria
+        # 3. criteria / construction_criteria / rule_kinds
         # ------------------------------------------------------------------
         criteria = class_data.get("criteria")
         construction_criteria = class_data.get("construction_criteria")
+        rule_kinds = class_data.get(RULE_KINDS_KEY)
         schema_requires_criteria = bool(allowed_by_class.get(class_name))
 
         if criteria is None:
@@ -295,10 +297,12 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
                 "error", location, "'criteria' must be a mapping"
             ))
             criteria = {}
-        elif not criteria and not construction_criteria and schema_requires_criteria:
+        elif (not criteria and not construction_criteria and not rule_kinds
+              and schema_requires_criteria):
             # Neither shared nor per-construction criteria provided.
             issues.append(ValidationIssue(
-                "error", location, "'criteria' must be a non-empty mapping (or use 'construction_criteria')"
+                "error", location, "'criteria' must be a non-empty mapping (or use "
+                "'construction_criteria' or 'rule_kinds')"
             ))
 
         def _validate_crit_dict(crit_dict: dict, loc: str) -> None:
@@ -346,6 +350,16 @@ def validate_diagnostics_yaml(data: dict, lang_id: str) -> List[ValidationIssue]
                         ))
                     else:
                         _validate_crit_dict(cc, cc_loc)
+
+        # rule_kinds: {construction: kind}, a kind of phonological rule
+        # (trigger-target, environment-target) whose path in
+        # diagnostic_classes.yaml gives the tab its columns. Expanded, and
+        # checked, by planars.schema_values.construction_criteria_of.
+        if rule_kinds is not None:
+            try:
+                construction_criteria_of(class_name, class_data)
+            except (ValueError, KeyError) as exc:
+                issues.append(ValidationIssue("error", location, str(exc).strip("'\"")))
 
         # ------------------------------------------------------------------
         # 4. Class names vs. analysis modules

@@ -61,6 +61,8 @@ ROOT = Path(__file__).resolve().parent.parent
 import gspread
 
 from .make_forms import (
+    resolve_keystone_active,
+    resolve_keystone_na_criteria,
     _infer_language_id_from_planar_filename,
     _read_diagnostics_for_language,
     _dump_diagnostics_yaml,
@@ -357,13 +359,31 @@ def _insert_param_columns(
     new_params: List[str],
     param_values_map: Dict[str, List[str]],
     order: List[str],
+    keystone_na: Tuple[str, ...],
 ) -> None:
-    """Insert new criterion columns, each where ``order`` puts it (_insert_at)."""
+    """Insert new criterion columns, each where ``order`` puts it (_insert_at).
+    ``keystone_na``: the criteria whose keystone cell starts 'NA' (keystone_na_for)."""
     for param in new_params:
         header = ws.row_values(1)
         _, trailing_at = _get_current_params(header)
         _insert_param_column(ws, param, param_values_map,
-                             _insert_at(header, param, order, trailing_at))
+                             _insert_at(header, param, order, trailing_at),
+                             keystone_na=param in keystone_na)
+
+
+def keystone_na_for(lang_id: str, class_name: str, construction: str,
+                    criteria: List[str]) -> Tuple[str, ...]:
+    """The criteria whose keystone cell a new column fills with 'NA': all of
+    them when the keystone takes no part in the construction
+    (make_forms.resolve_keystone_active; unset counts as inactive, as
+    generate-sheets reads it), else only the class's keystone_na_criteria.
+    Where the keystone takes part its cell starts blank, as generate-sheets
+    makes it, for the annotator to answer (it filled 'NA' on every new
+    column until 2026-12-31, on keystone-agnostic tabs too)."""
+    if not resolve_keystone_active(lang_id, class_name, construction, data_dir=CODED_DATA):
+        return tuple(criteria)
+    always = set(resolve_keystone_na_criteria(class_name))
+    return tuple(c for c in criteria if c in always)
 
 
 def _insert_param_column(
@@ -371,9 +391,11 @@ def _insert_param_column(
     param: str,
     param_values_map: Dict[str, List[str]],
     insert_at: int,
+    *,
+    keystone_na: bool,
 ) -> None:
-    """Insert one criterion column at 0-based ``insert_at``, header and keystone
-    NA filled, with its dropdown."""
+    """Insert one criterion column at 0-based ``insert_at``, with its header,
+    the keystone cell 'NA' when ``keystone_na`` (else blank), and its dropdown."""
     new_params = [param]
     spreadsheet = ws.spreadsheet
     sheet_id = ws.id
@@ -411,7 +433,7 @@ def _insert_param_column(
     # 3. Build and write the values grid (header + data rows)
     grid = [new_params]  # header row
     for row_1based in range(2, num_rows + 1):
-        if row_1based == keystone_row:
+        if row_1based == keystone_row and keystone_na:
             grid.append(["NA"] * n)
         else:
             grid.append([""] * n)
@@ -440,6 +462,7 @@ def _apply_split_to_sheet(
     new2: str,
     param_values_map: Dict[str, List[str]],
     order: List[str],
+    keystone_na: Tuple[str, ...],
 ) -> bool:
     """Split old_name into new1 + new2 in a sheet tab.
 
@@ -451,7 +474,7 @@ def _apply_split_to_sheet(
     header = ws.row_values(1)
     if old_name not in header:
         return False
-    _insert_param_columns(ws, [new1, new2], param_values_map, order)
+    _insert_param_columns(ws, [new1, new2], param_values_map, order, keystone_na)
     _rename_column(ws, old_name, f"{SPLIT_PREFIX}{old_name}")
     return True
 
@@ -463,6 +486,7 @@ def _apply_merge_to_sheet(
     new: str,
     param_values_map: Dict[str, List[str]],
     order: List[str],
+    keystone_na: Tuple[str, ...],
 ) -> Tuple[bool, bool]:
     """Merge old1 and old2 into new in a sheet tab.
 
@@ -475,7 +499,7 @@ def _apply_merge_to_sheet(
     old2_found = old2 in header
     if not old1_found and not old2_found:
         return False, False
-    _insert_param_columns(ws, [new], param_values_map, order)
+    _insert_param_columns(ws, [new], param_values_map, order, keystone_na)
     if old1_found:
         _rename_column(ws, old1, f"{MERGED_PREFIX}{old1}")
     if old2_found:
@@ -672,6 +696,7 @@ def main(args: argparse.Namespace | None = None) -> None:
                     print(f"  [{class_name}/{construction}] Tab not found — skipping")
                     continue
                 header = headers[construction]
+                ks_na = keystone_na_for(lang_id, class_name, construction, exp_params)
 
                 # Apply renames first so add/remove detection sees the updated headers
                 if renames:
@@ -695,7 +720,8 @@ def main(args: argparse.Namespace | None = None) -> None:
                     if old in header:
                         print(f"  [{class_name}/{construction}] Split: {old} -> {new1}, {new2}")
                         if apply:
-                            _apply_split_to_sheet(ws, old, new1, new2, default_vals, exp_params)
+                            _apply_split_to_sheet(ws, old, new1, new2, default_vals, exp_params,
+                                                 ks_na)
                             header = ws.row_values(1)
                             any_changes = True
                             print(f"    Split applied.")
@@ -710,7 +736,8 @@ def main(args: argparse.Namespace | None = None) -> None:
                     if o1_found or o2_found:
                         print(f"  [{class_name}/{construction}] Merge: {old1}, {old2} -> {new}")
                         if apply:
-                            _apply_merge_to_sheet(ws, old1, old2, new, default_vals, exp_params)
+                            _apply_merge_to_sheet(ws, old1, old2, new, default_vals, exp_params,
+                                                 ks_na)
                             header = ws.row_values(1)
                             any_changes = True
                             print(f"    Merge applied.")
@@ -741,7 +768,7 @@ def main(args: argparse.Namespace | None = None) -> None:
                 if new_params:
                     print(f"  [{class_name}/{construction}] New params: {new_params}")
                     if apply:
-                        _insert_param_columns(ws, new_params, exp_values, exp_params)
+                        _insert_param_columns(ws, new_params, exp_values, exp_params, ks_na)
                         print(f"    Added: {new_params}")
 
                 if removed_params:

@@ -156,6 +156,15 @@ diagnostics_{lang_id}.yaml  (per-language, lives in coded_data/{lang_id}/lang_se
       - ``construction_criteria`` (a dict of construction → criteria) replaces
         ``criteria`` when a class's constructions have different criteria;
         each tab then shows only its own.
+      - ``rule_kinds`` (a dict of construction → kind) gives a construction of
+        segmental or tonal one of the two kinds of phonological rule,
+        ``trigger-target`` or ``environment-target``, instead of listing its
+        criteria: the kind's path in ``diagnostic_classes.yaml`` makes the
+        tab's columns (``trigger``/``environment`` and ``applies``), with
+        their values from ``diagnostic_criteria.yaml``. A construction is in
+        ``rule_kinds`` or ``construction_criteria``, never both; either
+        overrides ``criteria`` for it. Expanded in one place,
+        ``planars.schema_values.construction_criteria_of``.
       - Allowed values always include ``na`` and ``?`` implicitly; only list the
         domain-meaningful values (e.g. ``[y, n]`` or ``[y, n, both]``).
       - A criterion missing from the file means it doesn't apply to the

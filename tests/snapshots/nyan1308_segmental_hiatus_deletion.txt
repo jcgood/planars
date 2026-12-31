@@ -2,10 +2,11 @@ Chichewa Segmental Hiatus Deletion
 ==================================
 
 NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  environment: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
   applies: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
 
 Keystone position: 10 (v:verbstem)
-Criteria: applies
+Criteria: environment, applies
 
 Segmental domain complete positions: []
 Segmental domain partial positions:  []

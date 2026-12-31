@@ -51,6 +51,7 @@ _BRACE_SUFFIX_RE = re.compile(r'\{[^}]*\}$')
 # The one copy of each rule lives in planars/elements.py, shared with the
 # analysis modules; re-exported here for the coding/ callers.
 from planars.elements import element_form, split_elements as _split_elements, wrap_element  # noqa: E402,F401
+from planars.schema_values import construction_criteria_of  # noqa: E402
 
 
 def element_rows(element_index, lang_id: str) -> List[Tuple[str, str, int]]:
@@ -494,7 +495,9 @@ def _yaml_to_grid_df(yaml_data: dict, lang_id: str) -> pd.DataFrame:
     Every criterion is encoded with its values in brace syntax (e.g.
     ``accented{y/n/both}``, ``free{y/n}``).
 
-    For classes that use ``construction_criteria`` (per-construction criteria),
+    For classes whose constructions have criteria of their own
+    (``construction_criteria``, or a rule kind in ``rule_kinds`` that makes
+    them; both read through ``planars.schema_values.construction_criteria_of``),
     one row is emitted per construction so that each row's Criteria column
     carries only the criteria relevant to that construction.  Classes that use
     the shared ``criteria`` key (the common case) emit a single row with all
@@ -504,7 +507,8 @@ def _yaml_to_grid_df(yaml_data: dict, lang_id: str) -> pd.DataFrame:
     for class_name, class_data in yaml_data.get("classes", {}).items():
         constructions = class_data.get("constructions", [])
         criteria_dict: Dict[str, List[str]] = class_data.get("criteria", {})
-        construction_criteria: Dict[str, Dict[str, List[str]]] = class_data.get("construction_criteria", {})
+        construction_criteria: Dict[str, Dict[str, List[str]]] = construction_criteria_of(
+            class_name, class_data)
 
         if construction_criteria:
             # Per-construction criteria: one row per construction with its own criteria.
@@ -688,7 +692,7 @@ def _diff_diagnostics_grid_yaml(
     for class_name, class_data in (yaml_data.get("classes") or {}).items():
         constructions = set(class_data.get("constructions") or [])
         criteria = dict(class_data.get("criteria") or {})
-        for cc in (class_data.get("construction_criteria") or {}).values():
+        for cc in construction_criteria_of(class_name, class_data).values():
             criteria.update(cc)
         yaml_classes[class_name] = {
             "constructions": constructions,

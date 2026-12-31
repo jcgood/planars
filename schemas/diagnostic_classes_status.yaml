@@ -267,26 +267,28 @@ classes:
 
 
   - name: segmental
-    span_rule_hash: "ae5aa020"
+    span_rule_hash: "b8001025"
     # Formal abstract type in ch. 17 database schema.
     status: "[AUTO-DERIVED: likely stable — confirmed across 10+ language chapters; formal
-      abstract type in ch. 17; coordinator sign-off needed to remove AUTO-DERIVED]"
+      abstract type in ch. 17; coordinator sign-off needed to remove AUTO-DERIVED. The
+      trigger-target and environment-target paths (2026-12-31) are new and not yet
+      agreed by Adam (#347)]"
     collection_required: "n"
 
   - name: tonal
-    span_rule_hash: "b15abf40"
+    span_rule_hash: "19c63eb6"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonosegmental
-    span_rule_hash: "1b9b7462"
+    span_rule_hash: "d571572b"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: intonational
-    span_rule_hash: "55f1fc85"
+    span_rule_hash: "4b47e760"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"

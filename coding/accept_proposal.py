@@ -47,6 +47,8 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
+from planars.schema_values import construction_criteria_of
+
 from . import drive_door, file_door
 from .drive import _load_drive_config
 from .drive_doorway import get_doorway
@@ -168,7 +170,7 @@ def _new_diagnostics(lang_id: str, rows: List[Row], header: List[str],
     deterministic, ambiguous = _diff_diagnostics_grid_yaml(_grid_frame(rows, header), plain,
                                                            lang_id)
     per_construction = {name for name, data in (plain.get("classes") or {}).items()
-                        if (data or {}).get("construction_criteria")}
+                        if construction_criteria_of(name, data or {})}
     for change in ambiguous:
         by_hand.append(f"diagnostics: {change['kind'].replace('_', ' ')} "
                        f"`{change.get('criterion') or change['class_name']}`")

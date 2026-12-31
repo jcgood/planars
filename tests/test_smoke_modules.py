@@ -22,6 +22,8 @@ import importlib
 import pandas as pd
 import pytest
 
+from planars.schema_values import required_criteria
+
 # ---------------------------------------------------------------------------
 # Synthetic data factory
 # ---------------------------------------------------------------------------
@@ -93,12 +95,12 @@ _MODULES = [
       "strict_partial_span",  "loose_partial_span"}),
 
     ("planars.tonosegmental",    "derive_tonosegmental_domains",
-     ["target", "trigger"],
+     sorted(required_criteria("tonosegmental")),
      {"strict_complete_span", "loose_complete_span",
       "strict_partial_span",  "loose_partial_span"}),
 
     ("planars.intonational",     "derive_intonational_domains",
-     ["applies"],
+     sorted(required_criteria("intonational")),
      {"strict_complete_span", "loose_complete_span",
       "strict_partial_span",  "loose_partial_span"}),
 

@@ -94,7 +94,7 @@ classes:
       independence: [y, n, na]
 ```
 
-There is no `y/n` default: a criterion with no values is an error. A class whose constructions ask different questions lists them under `construction_criteria` instead. `coding/generate_sheets.py` applies per-column dropdown validation using these values. `coding/import-sheets` validates each cell against its allowed set (always also accepts `na` and `?`).
+There is no `y/n` default: a criterion with no values is an error. A class whose constructions ask different questions lists them under `construction_criteria` instead, or, for segmental and tonal, names each construction's rule kind under `rule_kinds` (trigger-target, environment-target), whose criteria and values come from the schema. `coding/generate_sheets.py` applies per-column dropdown validation using these values. `coding/import-sheets` validates each cell against its allowed set (always also accepts `na` and `?`).
 
 On the diagnostics Sheet and the proposal sheet the same file is shown as rows (`Class`, `Language`, `Constructions`, `Criteria`), criteria in brace syntax, e.g. `accented{y/n/both}, independence{y/n/na}`.
 

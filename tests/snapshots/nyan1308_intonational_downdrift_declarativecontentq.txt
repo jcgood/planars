@@ -2,10 +2,10 @@ Chichewa Intonational Downdrift Declarativecontentq
 ===================================================
 
 NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
-  applies: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+  associates: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
 
 Keystone position: 10 (v:verbstem)
-Criteria: applies
+Criteria: associates
 
 Intonational domain complete positions: []
 Intonational domain partial positions:  []

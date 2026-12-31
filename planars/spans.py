@@ -198,8 +198,9 @@ def positive_evidence_spans(
       ``pass_over_mask`` (default: ``no_evidence_mask``) says which elements
       are transparent: a position all of whose elements are is passed over
       by the strict span (``passed_over_positions``), never a gap. The two
-      differ on the trigger-target reading, where an element that is no
-      target and no trigger is transparent but its trigger n is evidence,
+      differ on a conditioned reading, where an element that undergoes
+      nothing (applies or associates na) and conditions nothing is
+      transparent but its conditioner's n is evidence,
       so it stays in the k of n (Chichewa root-extension high tone: the
       causative beside the intensive makes v:caus partial; Jeff,
       2026-12-30). Each loose span

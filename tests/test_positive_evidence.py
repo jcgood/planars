@@ -1,7 +1,7 @@
 """The shared reading of classes read by positive evidence
 (planars/positive_evidence.py): keystone-agnostic spans (loose, and strict
 in pieces around a gap), `both`, the keystone's own answers, tonosegmental's
-target + trigger union, and metrical's keystone-inherent positive-evidence
+associates + sponsors union, segmental's and tonal's rule kinds, and metrical's keystone-inherent positive-evidence
 path (and the class's paths: a tab that fits none is an error).
 
 Positions follow the Chichewa draft planar: subject 3, post-subject adverb 4,
@@ -73,9 +73,9 @@ def test_na_criterion_does_not_break_a_chain():
     assert r["strict_partial_span"] == [(8, 10)]
 
 
-def test_tonosegmental_target_na_is_passed_over_unless_a_trigger():
+def test_tonosegmental_associates_na_is_passed_over_unless_a_sponsor():
     rows = [(8, "na-", ("na", "y")), (9, "mu-", ("na", "n")), (19, "-a", ("y", "n"))]
-    r = tonosegmental.derive(_data=_data(rows, ["target", "trigger"], ("y", "n")), strict=False)
+    r = tonosegmental.derive(_data=_data(rows, ["associates", "sponsors"], ("y", "n")), strict=False)
     assert r["passed_over_positions"] == [9]
     assert r["strict_partial_span"] == [(8, 10), (19, 19)]
 
@@ -83,11 +83,11 @@ def test_tonosegmental_target_na_is_passed_over_unless_a_trigger():
 def test_a_non_trigger_stays_in_its_positions_count():
     # Chichewa root-extension high tone (Jeff, 2026-12-30): the high-toned
     # extensions (reversive -uk 11, stative -ik/-ek 12, intensive 14) trigger
-    # a high tone on the FV; the other extensions are transparent (target na,
+    # a high tone on the FV; the other extensions are transparent (applies na,
     # trigger n). Passed over where a position holds only those (13, 15-18),
     # but still in the k of n where a trigger shares the position, so 11 and
     # 14 are partial and 12 complete. The root takes no part (n).
-    tt = lambda target, trigger: (target, trigger)  # noqa: E731
+    tt = lambda applies, trigger: (applies, trigger)  # noqa: E731
     rows = ([(11, e, tt("na", "y" if e == "-uk" else "n")) for e in ("-ul", "-ol", "-uk", "-ok")]
             + [(12, e, tt("na", "y")) for e in ("-ik", "-ek")]
             + [(13, "-an", tt("na", "n"))]
@@ -95,7 +95,7 @@ def test_a_non_trigger_stays_in_its_positions_count():
             + [(14, e, tt("na", "y")) for e in ("-its[INT]", "-ets[INT]")]
             + [(p, e, tt("na", "n")) for p, e in ((15, "-idw"), (16, "-il"), (17, "-an"), (18, "-idw"))]
             + [(19, e, tt("y", "n")) for e in ("-a", "-e")])
-    r = tonal.derive(_data=_data(rows, ["target", "trigger"], ("n", "n")), strict=False)
+    r = tonal.derive(_data=_data(rows, ["applies", "trigger"], ("n", "n")), strict=False)
     assert r["path"] == "trigger-target"
     assert r["partial_positions"] == [11, 12, 14, 19]
     assert r["complete_positions"] == [12, 19]
@@ -185,7 +185,7 @@ def test_tone_doubling_minimal_form_must_hold_a_trigger():
     from planars.contexts import parse_contexts
     rows = [(9, "mu-", ("y", "both")), (11, "-ul", ("y", "n")), (19, "-a", ("y", "n")),
             (20, "-ni", ("n", "n"))]
-    r = tonal.derive(_data=_data(rows, ["target", "trigger"], ("y", "n")), strict=False)
+    r = tonal.derive(_data=_data(rows, ["applies", "trigger"], ("y", "n")), strict=False)
     assert r["path"] == "trigger-target"
     names = {"v:p9": 9, "v:verbstem": K, "v:p11": 11, "v:p19": 19, "v:p20": 20}
     contexts = parse_contexts({"imp": {"possible": ["v:p9", "v:verbstem", "v:p11", "v:p19", "v:p20"],
@@ -196,9 +196,82 @@ def test_tone_doubling_minimal_form_must_hold_a_trigger():
 
 
 def test_tonal_tab_that_fits_no_path_is_an_error():
+    # target + trigger was tonal's trigger-target coding until 2026-12-31,
+    # when target became applies: such a tab now fits no path.
     rows = [(9, "mu-", ("y", "y"))]
     with pytest.raises(ValueError, match="fits no path|more than one path"):
-        tonal.derive(_data=_data(rows, ["applies", "trigger"], ("y", "n")), strict=False)
+        tonal.derive(_data=_data(rows, ["target", "trigger"], ("y", "n")), strict=False)
+
+
+def test_segmental_tab_that_fits_no_path_is_an_error():
+    # trigger and environment together are neither kind of rule.
+    rows = [(9, "mu-", ("y", "y", "y"))]
+    with pytest.raises(ValueError, match="fits no path"):
+        segmental.derive(_data=_data(rows, ["trigger", "environment", "applies"], ("y", "n", "n")),
+                         strict=False)
+
+
+def _context_spans(cls, construction, result, names, possible, obligatory):
+    from planars import reports
+    from planars.contexts import parse_contexts
+    contexts = parse_contexts({"c": {"possible": possible, "obligatory": obligatory}}, names)
+    return {row["Test_Labels"]: (row["Left_Edge"], row["Right_Edge"])
+            for row in reports._context_rows(cls, construction, result, "nyan1308", contexts)}
+
+
+def test_vowel_harmony_minimal_form_holds_an_extension():
+    # Trigger-target: the root triggers (applies n: it does not change), the
+    # extensions undergo it. The nonimperative's obligatory SM, root and FV
+    # hold no undergoer, so the smallest form adds one extension, either one
+    # (tied forms, a minimal span each): 10-11 and 10-12, never 10-10 (the old
+    # reading, from the obligatory positions that count).
+    rows = [(6, "a-", ("n", "n")), (11, "-ul", ("n", "y")), (12, "-ik", ("n", "y")),
+            (19, "-a", ("n", "n"))]
+    r = segmental.derive(_data=_data(rows, ["trigger", "applies"], ("y", "n")), strict=False)
+    assert r["path"] == "trigger-target"
+    assert r["loose_partial_span"] == (10, 12)
+    names = {"v:p6": 6, "v:verbstem": K, "v:p11": 11, "v:p12": 12, "v:p19": 19}
+    out = _context_spans("segmental", "vowel_harmony", r, names, "all",
+                         ["v:p6", "v:verbstem", "v:p19"])
+    assert out == {"seg c minimal with v:p11": (10, 11), "seg c minimal with v:p12": (10, 12),
+                   "seg c maximal": (10, 12)}
+
+
+def test_hiatus_minimal_form_holds_its_environment():
+    # Environment-target: the SM's vowel glides (applies y) before a
+    # vowel-initial tense-aspect marker (environment y); the root takes no
+    # part. The smallest nonimperative form adds the marker: 6-8, not 6-6.
+    rows = [(5, "si-", ("n", "n")), (6, "a-", ("n", "y")), (8, "a-", ("y", "n")),
+            (19, "-a", ("n", "n"))]
+    r = segmental.derive(_data=_data(rows, ["environment", "applies"], ("n", "n")), strict=False)
+    assert r["path"] == "environment-target"
+    assert r["loose_partial_span"] == (6, 8)
+    names = {"v:p5": 5, "v:p6": 6, "v:p8": 8, "v:verbstem": K, "v:p19": 19}
+    out = _context_spans("segmental", "hiatus_glide", r, names, "all",
+                         ["v:p6", "v:verbstem", "v:p19"])
+    assert out == {"seg c minimal": (6, 8), "seg c maximal": (6, 8)}
+
+
+def test_mutual_environment_needs_two_environment_elements():
+    # Glide insertion: both sides are environment and neither changes (every
+    # applies n), so the smallest form holds two environment elements.
+    rows = [(6, "a-", ("y", "n")), (8, "a-", ("y", "n")), (19, "-a", ("n", "n"))]
+    r = segmental.derive(_data=_data(rows, ["environment", "applies"], ("n", "n")), strict=False)
+    assert r["loose_partial_span"] == (6, 8)
+    names = {"v:p6": 6, "v:p8": 8, "v:verbstem": K, "v:p19": 19}
+    out = _context_spans("segmental", "glide_insertion", r, names, "all",
+                         ["v:p6", "v:verbstem", "v:p19"])
+    assert out == {"seg c minimal": (6, 8), "seg c maximal": (6, 8)}
+
+
+def test_a_transparent_non_conditioner_is_passed_over_and_counted():
+    # applies na and not the trigger: passed over by the strict span, and
+    # still in its position's k of n (its trigger n is evidence).
+    rows = [(11, "-ul", ("n", "y")), (12, "-an", ("n", "na")), (13, "-ik", ("n", "y"))]
+    r = segmental.derive(_data=_data(rows, ["trigger", "applies"], ("y", "n")), strict=False)
+    assert r["passed_over_positions"] == [12]
+    assert r["position_counts"][12] == (0, 1)
+    assert r["strict_partial_span"] == [(10, 13)]
 
 
 def test_both_subject_across_a_gap():
@@ -223,11 +296,11 @@ def test_keystone_answer_counts():
     assert 10 in r["partial_positions"]
 
 
-def test_tonosegmental_union_of_target_and_trigger():
-    # Trigger at tense-aspect 8, targets the root and the final vowel: the
-    # domain covers both, though the OM at 9 is neither.
+def test_tonosegmental_union_of_associates_and_sponsors():
+    # Sponsor at tense-aspect 8, the melody associates with the root and the
+    # final vowel: the domain covers both, though the OM at 9 is neither.
     rows = [(8, "na-", ("n", "y")), (9, "mu-", ("n", "n")), (19, "-a", ("y", "n"))]
-    r = tonosegmental.derive(_data=_data(rows, ["target", "trigger"], ("y", "n")), strict=False)
+    r = tonosegmental.derive(_data=_data(rows, ["associates", "sponsors"], ("y", "n")), strict=False)
     assert r["loose_partial_span"] == (8, 19)
     assert r["strict_partial_span"] == [(8, 8), (10, 10), (19, 19)]
 
