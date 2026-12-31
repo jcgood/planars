@@ -19,7 +19,7 @@ import importlib
 import re
 from pathlib import Path
 
-from planars.languages import get_entry
+from planars.languages import get_entry, name_of_entry
 from planars.reports import _CLASS_HANDLERS as _REPORT_HANDLERS, span_constructions
 
 ROOT = Path(__file__).resolve().parent
@@ -69,11 +69,12 @@ def snapshot_stem(tsv_path: Path) -> str:
 
 
 def tsv_to_title(tsv_path: Path) -> str:
-    """Snapshot heading: the language's Glottolog name (from languages.yaml; the
-    bare code for a language not in it, e.g. synth0001), then class and
-    construction. Until 2026-10-12 only English got a name, typed in here."""
+    """Snapshot heading: the language's name (planars.languages.name_of_entry:
+    meta.language, else Glottolog's; the bare code for a language not in
+    languages.yaml, e.g. synth0001), then class and construction. Until
+    2026-10-12 only English got a name, typed in here."""
     lang_id = tsv_path.parent.parent.name
-    name = ((get_entry(lang_id) or {}).get("glottolog") or {}).get("name") or lang_id
+    name = name_of_entry(get_entry(lang_id) or {}) or lang_id
     stem = snapshot_stem(tsv_path)[len(lang_id):]
     stem = _SUFFIX_RE.sub("", stem)
     stem = _CAMEL_RE.sub("-", stem)

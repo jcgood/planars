@@ -1,0 +1,14 @@
+Chichewa Nonpermutability General
+=================================
+
+NOTE: Some pairs have unannotated scopal values.
+  scopal: ['AD-S × KEYSTONE', 'AD-S × NP', 'AD-S × NP{P,T,R}', 'AD-S × NP{S,A}', 'AD-S × PP'] … (353 total)
+
+Keystone position: 10 (v:verbstem)
+
+Strictly non-permutable positions (structural): [1, 3, 5, 7, 11, 12, 14, 16, 19, 20]
+Free-permutable positions (scopal=n pairs):     []
+
+Strict non-permutable span:           positions 10–12  (v:verbstem → v:stat)
+Minimal flexible non-permutable span: positions 1–24  (v:qm → v:postobj)
+Maximal flexible non-permutable span: positions 1–24  (v:qm → v:postobj)

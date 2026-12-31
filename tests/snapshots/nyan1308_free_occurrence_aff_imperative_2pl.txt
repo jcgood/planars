@@ -1,0 +1,12 @@
+Chichewa Free Occurrence Aff Imperative 2Pl
+===========================================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  free: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (75 total)
+
+Keystone position: 10 (v:verbstem)
+
+Free-occurrence-internal positions: [10]
+
+Minimal free occurrence span: positions 10–10  (v:verbstem → v:verbstem)
+Maximal free occurrence span: positions 10–10  (v:verbstem → v:verbstem)

@@ -1,0 +1,17 @@
+Chichewa Tonal Enclitic Tone Shift
+==================================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  target: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+  trigger: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+
+Keystone position: 10 (v:verbstem)
+Criteria: target, trigger
+
+Tonal domain complete positions: []
+Tonal domain partial positions:  []
+
+Strict complete tonal span: none (no position counts toward the span)
+Loose complete tonal span:  none (no position counts toward the span)
+Strict partial tonal span:  none (no position counts toward the span)
+Loose partial tonal span:   none (no position counts toward the span)

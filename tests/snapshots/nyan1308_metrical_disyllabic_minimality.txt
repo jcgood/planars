@@ -1,0 +1,16 @@
+Chichewa Metrical Disyllabic Minimality
+=======================================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  counts_toward_minimum: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+
+Keystone position: 10 (v:verbstem)
+Criteria: counts_toward_minimum
+
+Metrical domain complete positions: []
+Metrical domain partial positions:  []
+
+Strict complete metrical span: positions 10–10  (v:verbstem → v:verbstem)
+Loose complete metrical span:  positions 10–10  (v:verbstem → v:verbstem)
+Strict partial metrical span:  positions 10–10  (v:verbstem → v:verbstem)
+Loose partial metrical span:   positions 10–10  (v:verbstem → v:verbstem)

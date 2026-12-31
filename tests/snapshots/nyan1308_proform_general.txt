@@ -1,0 +1,15 @@
+Chichewa Proform General
+========================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  shareable_proform_replace: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (75 total)
+
+Keystone position: 10 (v:verbstem)
+
+Proform substitution complete positions (all elements y):   []
+Proform substitution partial positions  (any element y/both): []
+
+Strict complete proform span: positions 10–10  (v:verbstem → v:verbstem)
+Loose complete proform span:  positions 10–10  (v:verbstem → v:verbstem)
+Strict partial proform span:  positions 10–10  (v:verbstem → v:verbstem)
+Loose partial proform span:   positions 10–10  (v:verbstem → v:verbstem)

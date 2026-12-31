@@ -1,0 +1,16 @@
+Chichewa Intonational Downdrift Yesnoq
+======================================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  applies: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+
+Keystone position: 10 (v:verbstem)
+Criteria: applies
+
+Intonational domain complete positions: []
+Intonational domain partial positions:  []
+
+Strict complete intonational span: none (no position counts toward the span)
+Loose complete intonational span:  none (no position counts toward the span)
+Strict partial intonational span:  none (no position counts toward the span)
+Loose partial intonational span:   none (no position counts toward the span)

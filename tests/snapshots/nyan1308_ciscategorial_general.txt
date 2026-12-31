@@ -1,0 +1,17 @@
+Chichewa Ciscategorial General
+==============================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  V-combines: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (75 total)
+  N-combines: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (75 total)
+  A-combines: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (75 total)
+
+Keystone position: 10 (v:verbstem)
+
+V-ciscategorial complete positions: []
+V-ciscategorial partial positions:  []
+
+Strict complete v-ciscategorial span: positions 10–10  (v:verbstem → v:verbstem)
+Loose complete v-ciscategorial span:  positions 10–10  (v:verbstem → v:verbstem)
+Strict partial v-ciscategorial span:  positions 10–10  (v:verbstem → v:verbstem)
+Loose partial v-ciscategorial span:   positions 10–10  (v:verbstem → v:verbstem)

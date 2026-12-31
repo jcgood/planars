@@ -1,0 +1,17 @@
+Chichewa Tonosegmental Tp7 Om Other
+===================================
+
+NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
+  target: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+  trigger: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
+
+Keystone position: 10 (v:verbstem)
+Criteria: target, trigger
+
+Tonosegmental domain complete positions: []
+Tonosegmental domain partial positions:  []
+
+Strict complete tonosegmental span: none (no position counts toward the span)
+Loose complete tonosegmental span:  none (no position counts toward the span)
+Strict partial tonosegmental span:  none (no position counts toward the span)
+Loose partial tonosegmental span:   none (no position counts toward the span)
