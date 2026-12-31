@@ -127,16 +127,21 @@ terms:
   - term: gap
     definition: >
       A position inside a span's stretch that does not count toward it. Strict
-      and loose spans differ only in how they treat gaps.
+      and loose spans differ only in how they treat gaps. In a keystone-agnostic
+      class only evidence that the process stops makes a gap (an element
+      answered n: opaque, like Turkish -Iyor in vowel harmony); a position whose
+      elements are all answered na (they cannot host the process and do not
+      interrupt it: transparent, like Finnish neutral vowels) is no evidence
+      and is passed over, never a gap (decisions.tsv, #347).
 
   - term: strict span
     definition: >
       A span that a gap ends. In a keystone-inherent class: the contiguous range
       of in-span positions containing the keystone, built outward from it, so it
       contains the keystone by definition; expansion stops at the first gap on
-      either side. In a keystone-agnostic class: the contiguous pieces of the
-      in-span positions, more than one where a gap lies inside (vowel harmony
-      skipping a neutral vowel).
+      either side. In a keystone-agnostic class: the pieces of the in-span
+      positions, each carrying on across positions passed over, more than one
+      where a gap lies inside (vowel harmony stopped by an opaque morpheme).
 
   - term: loose span
     definition: >

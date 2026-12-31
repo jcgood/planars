@@ -832,30 +832,39 @@ classes:
       Construction-specific positive-evidence path:
 
         Each construction declares its own criteria via construction_criteria in
-        diagnostics_{lang_id}.yaml. An element counts toward the span when ALL of its
-        construction's criteria are in {y, both}:
+        diagnostics_{lang_id}.yaml. An element counts toward the span when every
+        one of its construction's criteria not answered na is in {y, both}, and
+        at least one is:
 
         Single-criterion constructions (e.g. aspiration_prominence, or applies
         for a process whose answers say only whether an element is inside):
           aspirated (or applies) ∈ {y, both} → element counts toward the span.
 
         Multi-criterion chain constructions (e.g. flapping):
-          ALL of flapping_left, flapping_internal, flapping_right ∈ {y, both}
-          → element counts toward the span (the flapping chain is unbroken at this
-          element). n or na at any criterion breaks the chain.
+          every one of flapping_left, flapping_internal, flapping_right not
+          answered na is in {y, both} → element counts toward the span (the
+          flapping chain is unbroken at this element). n at any criterion
+          breaks the chain; na is no evidence and does not.
 
         both counts toward the span in all cases: it indicates variable application
         of the process.
 
-        Complete: ALL elements in the position count toward the span.
+        n and na (decisions.tsv, #347): n means the process does not continue
+        past the element (opaque), so it makes a gap; na means the element
+        cannot host the process and does not interrupt it (transparent), so it
+        is no evidence. An element with every criterion na is left out of its
+        position, and a position whose every element is so answered is passed
+        over by the strict span.
+
+        Complete: every element in the position with evidence counts toward the span.
         Partial: at least one element counts toward the span.
         Keystone-agnostic: the keystone is an ordinary position, and its own
         answers count like any other's (Chichewa hiatus resolution, root
         answered n: 6–8). Spans are read from the counting positions alone:
         the loose span runs from the leftmost to the rightmost, and the strict
-        span is its contiguous pieces, more than one where a gap (a position
-        that does not count) lies inside. Each over complete and partial
-        positions. No span when no position counts.
+        span is its pieces, more than one where a gap (a position that does
+        not count and is not passed over) lies inside. Each over complete and
+        partial positions. No span when no position counts.
     keystone_active_default: true  # Adam confirmed 2026-04-17: the verbstem's
                                    # segmental properties are real data, and no
                                    # segmental criterion is self-referential on
@@ -884,13 +893,17 @@ classes:
     optional_criteria: []
     span_rule: >
       An element counts toward the span if applies ∈ {y, both} (both: sometimes
-      inside the domain). Complete position: ALL elements in the position
-      count. Partial position: at least one element counts.
+      inside the domain). n: the process does not continue past the element
+      (opaque), a gap; na: the element cannot host the process and does not
+      interrupt it (transparent), no evidence (decisions.tsv, #347).
+      Complete position: every element with evidence (not na) counts.
+      Partial position: at least one element counts. A position whose every
+      element is na is passed over by the strict span.
       Keystone-agnostic: the keystone is an ordinary position whose own answer
       counts. The loose span runs from the leftmost to the rightmost counting
-      position; the strict span is its contiguous pieces (more than one where
-      a gap lies inside). Each over complete and partial positions. No span
-      when no position counts.
+      position; the strict span is its pieces (more than one where a gap, a
+      position that does not count and is not passed over, lies inside). Each
+      over complete and partial positions. No span when no position counts.
     keystone_active_default: true  # keystone-agnostic: the root is an ordinary
       # position and is answered (Jeff, 2026-12-30)
 
@@ -920,13 +933,19 @@ classes:
     span_rule: >
       An element counts toward the span if target ∈ {y, both} OR trigger ∈
       {y, both}: the domain is the union of the melody's targets and its
-      trigger. Complete position: ALL elements in the position count.
-      Partial position: at least one element counts.
+      trigger. n: the process does not continue past the element (opaque), a
+      gap; target na on an element that is not a trigger: the element cannot
+      host the melody and does not interrupt it (transparent), no evidence
+      (decisions.tsv, #347). Complete position: every element with evidence
+      counts. Partial position: at least one element counts. A position
+      whose every element gives no evidence is passed over by the strict
+      span.
       Keystone-agnostic: the keystone is an ordinary position whose own
       answers count. The loose span runs from the leftmost to the rightmost
-      counting position; the strict span is its contiguous pieces (more than
-      one where a gap lies inside). Each over complete and partial positions.
-      No span when no position counts.
+      counting position; the strict span is its pieces (more than one where a
+      gap, a position that does not count and is not passed over, lies
+      inside). Each over complete and partial positions. No span when no
+      position counts.
     keystone_active_default: true  # keystone-agnostic: the root is an ordinary
       # position and is answered (Jeff, 2026-12-30)
 
@@ -948,13 +967,17 @@ classes:
     optional_criteria: []
     span_rule: >
       An element counts toward the span if applies ∈ {y, both} (both: sometimes
-      inside the domain). Complete position: ALL elements in the position
-      count. Partial position: at least one element counts.
+      inside the domain). n: the pattern does not continue past the element
+      (opaque), a gap; na: the element cannot host the pattern and does not
+      interrupt it (transparent), no evidence (decisions.tsv, #347).
+      Complete position: every element with evidence (not na) counts.
+      Partial position: at least one element counts. A position whose every
+      element is na is passed over by the strict span.
       Keystone-agnostic: the keystone is an ordinary position whose own answer
       counts. The loose span runs from the leftmost to the rightmost counting
-      position; the strict span is its contiguous pieces (more than one where
-      a gap lies inside). Each over complete and partial positions. No span
-      when no position counts.
+      position; the strict span is its pieces (more than one where a gap, a
+      position that does not count and is not passed over, lies inside). Each
+      over complete and partial positions. No span when no position counts.
     keystone_active_default: true  # keystone-agnostic: the root is an ordinary
       # position and is answered (Jeff, 2026-12-30)
 

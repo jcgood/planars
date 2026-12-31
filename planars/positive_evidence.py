@@ -17,8 +17,15 @@ planars.schema_values; there is no default):
 - keystone-agnostic (segmental, tonal, tonosegmental, intonational): the
   keystone is an ordinary position whose own answers count. The loose span
   runs from the leftmost to the rightmost counting position, the strict span
-  is its contiguous pieces, and either may be empty: Chichewa hiatus
-  resolution, the root answered n, is 6-8 with the keystone at 10.
+  is its pieces, and either may be empty: Chichewa hiatus resolution, the
+  root answered n, is 6-8 with the keystone at 10. Only n (the process does
+  not continue past the element: opaque) makes a gap between pieces; na
+  (the element cannot host the process and does not interrupt it:
+  transparent) is no evidence: a criterion answered na is left out of the
+  element's reading, an element with every criterion na is left out of its
+  position's k of n, and a position whose every element is so answered is
+  passed over (decisions.tsv, #347). An element answered blank or ? does
+  not count.
 - keystone-inherent (metrical's counting path): the domain is the one the
   keystone is in, so the spans are built outward from it and contain it by
   definition. The keystone answered n contradicts that; validate-coding
@@ -35,7 +42,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 import pandas as pd
 
 from planars.io import load_filled_tsv
-from planars.schema_values import keystone_relation
+from planars.schema_values import KEYSTONE_AGNOSTIC, keystone_relation
 from planars.spans import fmt_pieces, fmt_span, positive_evidence_spans
 
 # Answers that put an element inside a domain: y always, both sometimes (an
@@ -44,15 +51,28 @@ from planars.spans import fmt_pieces, fmt_span, positive_evidence_spans
 # a gap lies between them.
 IN_SPAN_VALUES = frozenset({"y", "both"})
 
+# The answer that is no evidence either way (decisions.tsv, #347): the
+# element cannot host the process and does not interrupt it (transparent,
+# Finnish neutral vowels). n is the opposite: the process does not continue
+# past the element (opaque, Turkish -Iyor), a gap.
+NO_EVIDENCE_VALUE = "na"
+
 Mask = Callable[[pd.DataFrame, List[str]], pd.Series]
 
 
 def all_criteria_count(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
-    """True for an element whose every criterion is y or both."""
+    """True for an element whose every criterion not answered na is y or
+    both, with at least one such criterion. A criterion answered na is no
+    evidence (decisions.tsv, #347), so in a multi-criterion chain (English
+    flapping) only n breaks it; an element with every criterion na does not
+    count (``no_evidence`` marks it to be passed over)."""
     mask = pd.Series(True, index=df.index)
+    some_evidence = pd.Series(False, index=df.index)
     for col in criteria:
-        mask &= df[col].isin(IN_SPAN_VALUES)
-    return mask
+        answered = df[col] != NO_EVIDENCE_VALUE
+        mask &= ~answered | df[col].isin(IN_SPAN_VALUES)
+        some_evidence |= answered
+    return mask & some_evidence
 
 
 def any_criterion_counts(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
@@ -63,6 +83,18 @@ def any_criterion_counts(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
     return mask
 
 
+def no_evidence(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
+    """True for an element whose every criterion is answered na: no
+    evidence either way, so a keystone-agnostic strict span passes over it.
+    False for every element of a tab with no criterion columns."""
+    if not criteria:
+        return pd.Series(False, index=df.index)
+    mask = pd.Series(True, index=df.index)
+    for col in criteria:
+        mask &= df[col] == NO_EVIDENCE_VALUE
+    return mask
+
+
 def derive_positive(
     tsv_path: Optional[Path],
     strict: bool,
@@ -70,17 +102,25 @@ def derive_positive(
     required: Iterable[str],
     mask: Mask,
     class_name: str,
+    *,
+    no_evidence_rule: Optional[Mask],
 ) -> Dict[str, object]:
     """Read one filled tab of a positive-evidence class.
 
     ``required`` is the class's required criteria (checked as columns by
     load_filled_tsv); ``mask`` decides from the tab's criterion columns which
     elements count; ``class_name`` names the class whose keystone_relation
-    decides how the spans are read. A tab with no criterion columns is an
-    error when strict, and gives no counting position otherwise
-    (check-codebook's schema check).
+    decides how the spans are read; ``no_evidence_rule`` decides which
+    elements give no evidence either way (``no_evidence`` for most; a
+    keystone-agnostic class must give one, a keystone-inherent class None).
+    A tab with no criterion columns is an error when strict, and gives no
+    counting position otherwise (check-codebook's schema check).
     """
     relation = keystone_relation(class_name)
+    if (relation == KEYSTONE_AGNOSTIC) != (no_evidence_rule is not None):
+        raise ValueError(f"derive_positive: {class_name} is keystone-{relation}; "
+                         "a keystone-agnostic class needs a no_evidence_rule, "
+                         "and only such a class")
     if _data is None:
         _data = load_filled_tsv(tsv_path, set(required), strict=strict)
     data_df, keystone_pos, pos_to_name, criterion_cols, keystone_df = _data
@@ -104,6 +144,10 @@ def derive_positive(
         element_mask = mask(domain_df, criterion_cols)
     else:
         element_mask = pd.Series(False, index=domain_df.index)
+    passed = None
+    if no_evidence_rule is not None:
+        passed = (no_evidence_rule(domain_df, criterion_cols) if criterion_cols
+                  else pd.Series(False, index=domain_df.index))
 
     return {
         "keystone_position":       keystone_pos,
@@ -111,7 +155,7 @@ def derive_positive(
         "element_table":           data_df,
         "missing_data":            missing_data,
         "criterion_cols":          criterion_cols,
-        **positive_evidence_spans(domain_df, element_mask, keystone_pos, relation),
+        **positive_evidence_spans(domain_df, element_mask, keystone_pos, relation, passed),
     }
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-from planars.positive_evidence import all_criteria_count, derive_positive, format_positive
+from planars.positive_evidence import all_criteria_count, derive_positive, format_positive, no_evidence
 from planars.schema_values import required_criteria
 
 _REQUIRED_CRITERIA = required_criteria("tonal")
@@ -37,27 +37,31 @@ def derive_tonal_domains(
 
     Diagnostic criterion
     --------------------
-    applies : y/n/both — whether the tonal process applies to this element.
-              both = sometimes inside the domain (the Chichewa subject in
-              tone doubling).
+    applies : y/n/both/na — whether the tonal process applies to this
+              element. both = sometimes inside the domain (the Chichewa
+              subject in tone doubling).
 
     Span rule (mirrors diagnostic_classes.yaml)
     -------------------------------------------
     An element counts toward the span if applies ∈ {y, both} (both: sometimes
-    inside the domain). Complete position: ALL elements in the position
-    count. Partial position: at least one element counts.
+    inside the domain). n: the process does not continue past the element
+    (opaque), a gap; na: the element cannot host the process and does not
+    interrupt it (transparent), no evidence (decisions.tsv, #347).
+    Complete position: every element with evidence (not na) counts.
+    Partial position: at least one element counts. A position whose every
+    element is na is passed over by the strict span.
     Keystone-agnostic: the keystone is an ordinary position whose own answer
     counts. The loose span runs from the leftmost to the rightmost counting
-    position; the strict span is its contiguous pieces (more than one where
-    a gap lies inside). Each over complete and partial positions. No span
-    when no position counts.
+    position; the strict span is its pieces (more than one where a gap, a
+    position that does not count and is not passed over, lies inside). Each
+    over complete and partial positions. No span when no position counts.
 
     (The Chichewa enclitic tone shift, 19-21, does not include the root;
     tone doubling's strict span is in two pieces, 3-3 and 5-23, around a
     gap at 4.)
     """
     return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
-                           "tonal")
+                           "tonal", no_evidence_rule=no_evidence)
 
 
 def format_result(result: Dict[str, object]) -> str:

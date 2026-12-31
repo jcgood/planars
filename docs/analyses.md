@@ -85,7 +85,7 @@ All analyses produce results using a common framework. A **position** counts tow
 
 Every class declares whether its test is **keystone-inherent** (defined by reference to the keystone, the verb root: ciscategorial, free occurrence, metrical and the other morphosyntactic classes) or **keystone-agnostic** (defined without it: where a process applies, as in segmental, tonal, tonosegmental, intonational and biuniqueness deviations). This is `keystone_relation` in `schemas/diagnostic_classes.yaml`; repair, pausing, play language and idiom are `[NEEDS REVIEW]` and derive no spans until decided. Agnostic is a toolkit extension: the book's diagnostics are all reckoned from the verbal core. Strict and loose differ only in how they treat a **gap** (a position that does not count):
 
-- **Strict**: A gap ends it. Inherent: contiguous expansion from the keystone, stopping at the first gap. Agnostic: the contiguous pieces of the counting positions, more than one where a gap lies inside.
+- **Strict**: A gap ends it. Inherent: contiguous expansion from the keystone, stopping at the first gap. Agnostic: the pieces of the counting positions, more than one where a gap lies inside. In an agnostic class only `n` (the process does not continue past the element: opaque) makes a gap; a position whose elements are all `na` (they cannot host the process and do not interrupt it: transparent) is passed over (decision on #347, 2026-12-30).
 - **Loose**: Gaps are bridged. Inherent: to the farthest in-span position on each side of the keystone. Agnostic: from the leftmost counting position to the rightmost.
 
 An inherent class's spans contain the keystone by definition; an agnostic class's contain it only when the answers put it there. No class reports an *extended span* (a span stretched to the keystone): that is a comparison setting an analysis may switch on (`planars.spans.extend_to_keystone`), not a result. Terms in `schemas/terms.yaml`.
@@ -113,9 +113,9 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 | `coreference` | `referential` (prescreening); `reflexive_allowed`, `pronoun_allowed`, `np_allowed` (pair-level, per construction) | 4 spans per construction (binder strict/loose + bindee strict/loose) | [AUTO-DERIVED: NEEDS REVIEW] § |
 | `free_occurrence` | `free`, `left-edge-of-free-form`, `right-edge-of-free-form`, `dependent-on-left`, `dependent-on-right` | 2 spans (minimal, maximal) | [AUTO-DERIVED] |
 | `segmental` | per construction: `aspirated`, the three `flapping_*`, or `applies` | 4, agnostic (strict/loose × complete/partial; strict in pieces around a gap) | [AUTO-DERIVED] ‡ |
-| `tonal` | `applies` (y/n/both) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
+| `tonal` | `applies` (y/n/both/na) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
 | `tonosegmental` | `target`, `trigger` (the domain is their union) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
-| `intonational` | `applies` (y/n/both) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
+| `intonational` | `applies` (y/n/both/na) | 4, agnostic (as segmental) | [AUTO-DERIVED] |
 | `biuniqueness_deviations` | `forms_relation` (morphemes tab); `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by`, `trigger_filled` (morphs tab) | 1 per domain (deviation span, agnostic); one domain per deviating morpheme at a position | [AUTO-DERIVED] |
 | `repair` | `restart` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
 | `pausing` | `pause_domain` | 4 (strict/loose × complete/partial) | [AUTO-DERIVED] |
@@ -139,7 +139,7 @@ Some analyses (stress, aspiration) use a **blocked span** instead: expand from t
 
 ### Segmental, tonal, tonosegmental, intonational (positive evidence)
 
-An element counts toward the span when its answers are `y` or `both` (`planars/positive_evidence.py`; each class's rule says which answers). These four classes are keystone-agnostic: the root is an ordinary position, answered like any other (never `na`; `check-codebook` checks that the keystone is active), and the domain need not contain it (Chichewa hiatus resolution, the root answered `n`: 6–8). A strict span with a gap inside comes in pieces, one span row each (`seg strict partial piece 1`, `piece 2`, ...): the Chichewa subject in tone doubling, `both` across a gap at 4, gives strict 3–3 + 5–23 and loose 3–23.
+An element counts toward the span when its answers are `y` or `both` (`planars/positive_evidence.py`; each class's rule says which answers). These four classes are keystone-agnostic: the root is an ordinary position, answered like any other (never `na`; `check-codebook` checks that the keystone is active), and the domain need not contain it (Chichewa hiatus resolution, the root answered `n`: 6–8). `na` is no evidence: a criterion answered `na` is left out of the element's reading (English flapping's chain breaks only at `n`), an element with every criterion `na` is left out of its position, and a position of such elements is passed over (tonosegmental: `target` `na` on an element that is not a trigger). A strict span with a gap inside comes in pieces, one span row each (`seg strict partial piece 1`, `piece 2`, ...): the Chichewa subject in tone doubling, `both` across a gap at 4, gives strict 3–3 + 5–23 and loose 3–23.
 
 Metrical's counting path reads its answers the same way but is keystone-inherent: it reports the metrical domain the root is in, built outward from the root, and `validate-coding` marks a root answered `n` there.
 
@@ -244,7 +244,7 @@ Three-stage annotation, each tab generated from the one before:
 
 The deviation type of each form is **derived, never annotated**: co-occurring forms → extended exponence; phonologically conditioned forms and the elsewhere form carry no deviation; `trigger_filled=y` → allomorphy; `trigger_filled=n` → zero morph if the form equals the elsewhere form, otherwise cumulative exponence. A row the rules can't place is an error.
 
-A **domain** is one morpheme at one position for one type (extended exponence: one morpheme across all its pieces). It covers that position plus every `conditioned_by` position of those forms. Two spans per domain: the **local** span (contains the keystone only if the keystone falls inside — *does*, conditioned by the subject, spans `v:frontedauxiliary`–`v:npsubj1`) and the **extended** span, extended to include the keystone, for comparison with every other class.
+A **domain** is one morpheme at one position for one type (extended exponence: one morpheme across all its pieces). It covers that position plus every `conditioned_by` position of those forms. One span per domain, the **deviation span** (keystone-agnostic: it contains the keystone only if the keystone falls inside — *does*, conditioned by the subject, spans `v:frontedauxiliary`–`v:npsubj1`). The positions between were never asked about, so it has no strict or loose reading, and no extended span is reported (2026-12-30).
 
 ---
 

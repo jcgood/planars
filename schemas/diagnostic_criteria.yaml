@@ -544,8 +544,10 @@ analyses:
           Whether aspiration applies to this element's position. y = this position is
           within the aspiration domain (aspiration is obligatory or prominent here).
           both = aspiration is variable at this position (aspirated and unaspirated
-          variants both occur). na = not applicable (position irrelevant to the
-          aspiration process, e.g. positions that categorically never host aspirates).
+          variants both occur). n = the domain does not continue past this element
+          (it is opaque). na = the element cannot host aspiration and does not
+          interrupt the domain (it is transparent, e.g. a position that
+          categorically never hosts aspirates), so the domain carries on across it.
 
       - name: flapping_internal
         values: [y, n, both, na]
@@ -553,9 +555,11 @@ analyses:
           Whether flapping applies within this position (between elements of the same
           slot). y = flapping always applies internally. both = flapping variably
           applies internally (both flapped and unflapped variants occur). n = flapping
-          does not apply internally. na = not applicable (e.g. a single-element
-          position has no internal juncture, or this position is irrelevant to the
-          flapping process).
+          does not apply internally, and the flapping domain does not continue past
+          this element (it is opaque). na = no evidence: the element has no internal
+          juncture where flapping could apply (e.g. a single-element position), and
+          it does not interrupt the domain; the chain is read from its other
+          criteria.
 
       - name: flapping_left
         values: [y, n, both, na]
@@ -563,9 +567,11 @@ analyses:
           Whether flapping applies at the juncture between this position and the
           adjacent position to its left. y = flapping always applies at this left
           juncture. both = flapping variably applies (both flapped and unflapped
-          variants occur at this juncture). n = flapping does not apply. na = no
-          left neighbor exists (absolute left edge of the structure) or this position
-          is irrelevant to the flapping process.
+          variants occur at this juncture). n = flapping does not apply, and the
+          flapping domain does not continue past this juncture (opaque). na = no
+          evidence: no left neighbor exists (absolute left edge of the structure) or
+          the juncture cannot host flapping, and it does not interrupt the domain;
+          the chain is read from the element's other criteria.
 
       - name: flapping_right
         values: [y, n, both, na]
@@ -573,9 +579,11 @@ analyses:
           Whether flapping applies at the juncture between this position and the
           adjacent position to its right. y = flapping always applies at this right
           juncture. both = flapping variably applies (both flapped and unflapped
-          variants occur at this juncture). n = flapping does not apply. na = no
-          right neighbor exists (absolute right edge of the structure) or this position
-          is irrelevant to the flapping process.
+          variants occur at this juncture). n = flapping does not apply, and the
+          flapping domain does not continue past this juncture (opaque). na = no
+          evidence: no right neighbor exists (absolute right edge of the structure)
+          or the juncture cannot host flapping, and it does not interrupt the
+          domain; the chain is read from the element's other criteria.
 
       - name: applies
         values: [y, n, both, na]
@@ -583,9 +591,14 @@ analyses:
           For a process whose answers say only whether an element is inside its
           domain (Chichewa vowel harmony, mu-contraction, hiatus resolution):
           does the process apply to this element? y = always; both = sometimes
-          (e.g. only with some neighbours); n = never; na = the process cannot
-          reach this element at all. The domain need not contain the verb root
-          (keystone-agnostic); the root itself is answered y, both or n, never na.
+          (e.g. only with some neighbours); n = the process does not continue
+          past this element (it is opaque, like Turkish -Iyor in vowel harmony),
+          so the domain stops here; na = the element cannot host the process and
+          does not interrupt it (it is transparent, like Finnish neutral vowels),
+          so the domain carries on across it. Whether the element can alternate
+          does not decide between n and na. The domain need not contain the verb
+          root (keystone-agnostic); the root itself is answered y, both or n,
+          never na.
 
   # suprasegmental is retired as of issue #100. Constructions redistributed to:
   #   metrical (stress_domain) — uses accented/obligatory/independence (blocked-span)
@@ -601,12 +614,16 @@ analyses:
       (Cherokee). Each process is annotated in its own TSV.
     diagnostic_criteria:
       - name: applies
-        values: [y, n, both]
+        values: [y, n, both, na]
         description: >
           Whether the tonal phonological process applies to this element.
           y = always within the domain of the tonal rule; both = sometimes (the
           Chichewa subject in tone doubling: in some sentences it is inside);
-          n = never. The domain need not contain the verb root (keystone-agnostic).
+          n = the process does not continue past this element (opaque), so the
+          domain stops here; na = the element cannot host the process and does
+          not interrupt it (transparent), so the domain carries on across it.
+          The domain need not contain the verb root (keystone-agnostic); the
+          root itself is answered y, both or n, never na.
 
   - name: tonosegmental
     description: >
@@ -617,11 +634,15 @@ analyses:
       melody's targets and its trigger (issue #70, decided 2026-12-29).
     diagnostic_criteria:
       - name: target
-        values: [y, n, both]
+        values: [y, n, both, na]
         description: >
           Do the melody's tones land on this element? y = always; both =
           sometimes (e.g. only when the element is long enough to carry them);
-          n = never.
+          n = the melody does not continue past this element (opaque), so the
+          domain stops here unless the element is the trigger; na = the
+          element cannot carry the melody and does not interrupt it
+          (transparent), so the domain carries on across it. The root is
+          answered y, both or n, never na.
       - name: trigger
         values: [y, n, both]
         description: >
@@ -637,11 +658,15 @@ analyses:
       annotated in its own TSV.
     diagnostic_criteria:
       - name: applies
-        values: [y, n, both]
+        values: [y, n, both, na]
         description: >
           Whether the intonational pattern applies to this element.
           y = always within the intonational domain; both = sometimes (the
-          Chichewa question marker kodi); n = never.
+          Chichewa question marker kodi); n = the pattern does not continue
+          past this element (opaque), so the domain stops here; na = the
+          element cannot host the pattern and does not interrupt it
+          (transparent), so the domain carries on across it. The root is
+          answered y, both or n, never na.
 
   - name: coreference
     description: >

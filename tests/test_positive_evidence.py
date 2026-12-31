@@ -35,6 +35,50 @@ def test_agnostic_span_arithmetic():
     assert agnostic_strict_pieces({3, 5, 6, 19}) == [(3, 3), (5, 6), (19, 19)]
 
 
+def test_strict_pieces_pass_over_positions_with_no_evidence():
+    assert agnostic_strict_pieces({5, 7, 8}, {6}) == [(5, 8)]
+    assert agnostic_strict_pieces({5, 8}, {6}) == [(5, 5), (8, 8)]  # 7 is a gap
+    assert agnostic_strict_pieces({5, 8}, {6, 7}) == [(5, 8)]
+
+
+def test_na_is_passed_over_and_n_is_a_gap():
+    # decisions.tsv, #347: na (transparent) is no evidence; n (opaque) a gap.
+    rows = [(6, "a-", ("y",)), (7, "sa-", ("na",)), (8, "na-", ("y",)), (9, "mu-", ("n",)),
+            (11, "-ul", ("y",))]
+    r = segmental.derive(_data=_data(rows, ["applies"], ("y",)), strict=False)
+    assert r["passed_over_positions"] == [7]
+    assert r["strict_partial_span"] == [(6, 8), (10, 11)]
+    assert r["loose_partial_span"] == (6, 11)
+
+
+def test_na_elements_are_left_out_of_a_complete_position():
+    # Position 8 holds one element answered y and one na: complete, since
+    # every element with evidence counts; its k of n leaves the na one out.
+    rows = [(8, "na-", ("y",)), (8, "ma-", ("na",)), (9, "mu-", ("y",))]
+    r = segmental.derive(_data=_data(rows, ["applies"], ("y",)), strict=False)
+    assert 8 in r["complete_positions"]
+    assert r["position_counts"][8] == (1, 1)
+    assert r["strict_complete_span"] == [(8, 10)]
+
+
+def test_na_criterion_does_not_break_a_chain():
+    # English flapping: an element answered (both, na, na) counts; n breaks.
+    crit = ["flapping_left", "flapping_internal", "flapping_right"]
+    rows = [(8, "x", ("both", "na", "na")), (9, "y", ("na", "na", "na")),
+            (11, "z", ("y", "n", "na"))]
+    r = segmental.derive(_data=_data(rows, crit, ("y", "y", "y")), strict=False)
+    assert r["partial_positions"] == [8, 10]
+    assert r["passed_over_positions"] == [9]
+    assert r["strict_partial_span"] == [(8, 10)]
+
+
+def test_tonosegmental_target_na_is_passed_over_unless_a_trigger():
+    rows = [(8, "na-", ("na", "y")), (9, "mu-", ("na", "n")), (19, "-a", ("y", "n"))]
+    r = tonosegmental.derive(_data=_data(rows, ["target", "trigger"], ("y", "n")), strict=False)
+    assert r["passed_over_positions"] == [9]
+    assert r["strict_partial_span"] == [(8, 10), (19, 19)]
+
+
 def test_extended_span_is_a_setting_not_a_result():
     assert extend_to_keystone((6, 8), K) == (6, 10)
     assert extend_to_keystone((9, 11), K) == (9, 11)

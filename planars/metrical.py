@@ -104,7 +104,7 @@ def derive_metrical_domains(
     blocked_here = criterion_cols & BLOCKED_CRITERIA
     if not blocked_here:
         result = derive_positive(None, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
-                                 "metrical")
+                                 "metrical", no_evidence_rule=None)
         result["path"] = "counting"
         return result
     if blocked_here != BLOCKED_CRITERIA:

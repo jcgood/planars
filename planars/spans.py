@@ -7,7 +7,8 @@ complete positions from a per-element yes/no, with each position's *k of n*),
 ``gained_position_counts`` (the positions a partial span gains over its
 complete counterpart, with their k of n), ``agnostic_loose_span`` and
 ``agnostic_strict_pieces`` (a keystone-agnostic class's spans, read from its
-counting positions alone), ``extend_to_keystone`` (the comparison setting;
+counting positions alone; the strict span passes over a position with no
+evidence, and breaks only at a gap), ``extend_to_keystone`` (the comparison setting;
 no result calls it), ``positive_evidence_spans`` (the position sets and the
 four spans of a class read by positive evidence, inherent or agnostic) and
 ``fmt_span`` / ``fmt_pieces`` (spans as text). The terms themselves are
@@ -141,13 +142,18 @@ def agnostic_loose_span(span_positions: Set[int]) -> Optional[Tuple[int, int]]:
     return min(span_positions), max(span_positions)
 
 
-def agnostic_strict_pieces(span_positions: Set[int]) -> List[Tuple[int, int]]:
-    """A keystone-agnostic strict span: the contiguous runs of counting
-    positions, left to right (schemas/terms.yaml, "strict span"). One piece
-    when no gap lies inside, more otherwise; none when no position counts."""
+def agnostic_strict_pieces(span_positions: Set[int],
+                           passed_over: Set[int] = frozenset()) -> List[Tuple[int, int]]:
+    """A keystone-agnostic strict span: the runs of counting positions, left
+    to right (schemas/terms.yaml, "strict span"). A run carries on across a
+    position in ``passed_over`` (no evidence either way: every element
+    answered na, or the position absent from the context being read) and
+    breaks at any other position that does not count, a gap. One piece when
+    no gap lies inside, more otherwise; none when no position counts. A
+    piece starts and ends at counting positions."""
     pieces: List[Tuple[int, int]] = []
     for pos in sorted(span_positions):
-        if pieces and pos == pieces[-1][1] + 1:
+        if pieces and all(p in passed_over for p in range(pieces[-1][1] + 1, pos)):
             pieces[-1] = (pieces[-1][0], pos)
         else:
             pieces.append((pos, pos))
@@ -168,7 +174,7 @@ def extend_to_keystone(span: Optional[Tuple[int, int]], keystone_pos: int) -> Tu
 
 def positive_evidence_spans(
     domain_df: pd.DataFrame, element_mask: pd.Series, keystone_pos: int,
-    relation: str,
+    relation: str, no_evidence_mask: Optional[pd.Series] = None,
 ) -> Dict[str, object]:
     """The position sets and spans of a class read by positive evidence.
 
@@ -182,11 +188,33 @@ def positive_evidence_spans(
 
     - inherent: built outward from the keystone (strict_span, loose_span),
       so each is a (left, right) pair containing the keystone;
-    - agnostic: read from the counting positions alone. Each loose span is a
-      (left, right) pair, or None when no position counts; each strict span
-      is a list of pieces (agnostic_strict_pieces), empty when none counts.
+      ``no_evidence_mask`` must be None.
+    - agnostic: read from the counting positions alone. ``no_evidence_mask``
+      (required) says which elements give no evidence either way (every
+      criterion na: the element cannot host the process and does not
+      interrupt it; decisions.tsv, #347). They are left out of the k of n,
+      so a position is complete when every element with evidence counts;
+      a position all of whose elements give none is passed over by the
+      strict span (``passed_over_positions``), never a gap. Each loose span
+      is a (left, right) pair, or None when no position counts; each strict
+      span is a list of pieces (agnostic_strict_pieces), empty when none
+      counts.
     """
-    partial, complete, counts = position_sets_from_element_mask(domain_df, element_mask)
+    if relation == KEYSTONE_AGNOSTIC:
+        if no_evidence_mask is None:
+            raise ValueError("positive_evidence_spans: a keystone-agnostic class "
+                             "needs no_evidence_mask (which elements answered na)")
+        evidence_df = domain_df[~no_evidence_mask]
+        partial, complete, counts = position_sets_from_element_mask(
+            evidence_df, element_mask[~no_evidence_mask])
+        all_positions = {int(p) for p in domain_df["Position_Number"]}
+        passed_over = all_positions - set(counts)
+    else:
+        if no_evidence_mask is not None:
+            raise ValueError("positive_evidence_spans: no_evidence_mask applies "
+                             "only to a keystone-agnostic class")
+        partial, complete, counts = position_sets_from_element_mask(domain_df, element_mask)
+        passed_over = set()
     out = {
         "complete_positions": sorted(complete),
         "partial_positions":  sorted(partial),
@@ -202,9 +230,10 @@ def positive_evidence_spans(
         })
     elif relation == KEYSTONE_AGNOSTIC:
         out.update({
-            "strict_complete_span": agnostic_strict_pieces(complete),
+            "passed_over_positions": sorted(passed_over),
+            "strict_complete_span": agnostic_strict_pieces(complete, passed_over),
             "loose_complete_span":  agnostic_loose_span(complete),
-            "strict_partial_span":  agnostic_strict_pieces(partial),
+            "strict_partial_span":  agnostic_strict_pieces(partial, passed_over),
             "loose_partial_span":   agnostic_loose_span(partial),
         })
     else:
