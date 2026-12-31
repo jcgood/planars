@@ -512,16 +512,27 @@ def _lang_dirs(repo_root: Path, lang_id: Optional[str] = None) -> list:
                   if d.is_dir() and not d.name.startswith("."))
 
 
+def _tab_started(class_name: str, construction: str, tsv: Path) -> bool:
+    """Whether any criterion cell of the tab is answered (the keystone's row
+    aside, as ``_rows_completeness`` counts). A tab nobody has answered is
+    no evidence: deriving from it would give a keystone-inherent class the
+    root alone as its span (Chichewa's first weekly analysis, 2026-12-31)."""
+    df = pd.read_csv(tsv, sep="\t", dtype=str, keep_default_na=False)
+    return _rows_completeness(class_name, construction,
+                              list(df.columns), df.values.tolist())["filled"] > 0
+
+
 def _span_tabs(lang_dir: Path):
     """(class_name, construction, tsv) for every tab that produces spans, in
-    the order of ``_CLASS_HANDLERS``."""
+    the order of ``_CLASS_HANDLERS``: a reportable construction with at
+    least one answered cell (``_tab_started``)."""
     for class_name in _CLASS_HANDLERS:
         class_dir = lang_dir / class_name
         if not class_dir.exists():
             continue
         allowed = _REPORTABLE_CONSTRUCTIONS.get(class_name)
         for tsv in sorted(class_dir.glob("*.tsv")):
-            if allowed is None or tsv.stem in allowed:
+            if (allowed is None or tsv.stem in allowed) and _tab_started(class_name, tsv.stem, tsv):
                 yield class_name, tsv.stem, tsv
 
 

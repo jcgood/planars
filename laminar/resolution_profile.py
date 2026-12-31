@@ -70,7 +70,9 @@ Outputs (under results/<dataset>/counts-and-chance/ by default):
                                          pairs spanning it, and the change
                                          passing the position to its left
   <dataset>_conflict_quantal.tsv      -- one row: the largest change
-                                         against the null's largest
+                                         against the null's largest, or
+                                         blanks and ``not_scored`` (why)
+                                         when there is no conflict to score
 The profile's conflict columns are n_domains, conflict_density,
 null_conflict_density_mean, p_conflict_density_ge; the jumps file's are
 added_pairs, marginal_conflict, null_marginal_mean, excess_marginal; the
@@ -191,11 +193,29 @@ def juncture_test(spans, n_positions: int, null_junct: np.ndarray, null_pairs: n
     """Where conflict starts and stops: the share of conflicting pairs
     spanning each juncture, its change from one juncture to the next, and
     the largest such change against the null's largest (the quantal test).
-    Replicates with no conflict have no shares and are left out."""
+    Replicates with no conflict have no shares and are left out. When the
+    observed spans have no conflicting pair (they nest), or no replicate
+    has one, there is nothing to compare: every statistic is left blank,
+    with the same columns, and ``not_scored`` says why."""
     counts, n_pairs = juncture_counts(spans, n_positions)
     share = juncture_shares(counts, n_pairs)
     null_share = juncture_shares(null_junct, null_pairs)
     null_share = null_share[~np.isnan(null_share[:, 0])]
+    if n_pairs == 0 or len(null_share) == 0:
+        why = ("the spans have no conflicting pair" if n_pairs == 0
+               else "no random replicate has a conflicting pair")
+        blank_row = dict.fromkeys(("share", "null_share_mean", "null_share_lo", "null_share_hi",
+                                   "p_share_ge", "p_share_le", "position_passed", "change",
+                                   "null_change_mean", "excess_change", "p_abs_excess_ge"), "")
+        rows = [{"juncture": f"{k + 1}|{k + 2}", "left_position": k + 1,
+                 "conflicts": int(counts[k]), **blank_row} for k in range(n_positions - 1)]
+        quantal = {"n_conflicting_pairs": n_pairs,
+                   **dict.fromkeys(("largest_excess_change", "at_position", "null_largest_mean",
+                                    "null_largest_hi", "p_largest_ge",
+                                    "n_cliffs_beyond_null_largest_hi"), ""),
+                   "n_replicates_scored": len(null_share), "n_permutations": n_permutations,
+                   "seed": seed, "not_scored": why}
+        return rows, quantal
     change = np.diff(share)
     null_change = np.diff(null_share, axis=1)
     null_change_mean = null_change.mean(axis=0)
@@ -230,7 +250,8 @@ def juncture_test(spans, n_positions: int, null_junct: np.ndarray, null_pairs: n
                "null_largest_hi": round(float(np.percentile(null_max, 95)), 4),
                "p_largest_ge": round(float(np.mean(null_max >= observed - 1e-12)), 4),
                "n_cliffs_beyond_null_largest_hi": int(np.sum(np.abs(excess) > np.percentile(null_max, 95))),
-               "n_replicates_scored": len(null_share), "n_permutations": n_permutations, "seed": seed}
+               "n_replicates_scored": len(null_share), "n_permutations": n_permutations, "seed": seed,
+               "not_scored": ""}
     return rows, quantal
 
 

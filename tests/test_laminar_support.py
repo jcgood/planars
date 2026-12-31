@@ -150,3 +150,19 @@ def test_resolution_profile_runs(tmp_path):
     assert quantal["n_conflicting_pairs"] == 2 and 0.0 <= quantal["p_largest_ge"] <= 1.0
     again = rp.run_profile(name, tmp_path, n_permutations=50, seed=1, n_positions=6)
     assert again == (profile, jumps, positions, junctures, quantal)
+
+
+def test_resolution_profile_with_no_conflict_is_not_scored(tmp_path):
+    """Spans that nest have no conflicting pair: the juncture test has
+    nothing to score, and says so instead of failing (Chichewa's first
+    weekly analysis, 2026-12-31, crashed here)."""
+    name = write_domains(tmp_path, [("root", 1, 6), ("x", 2, 5), ("y", 3, 4)])
+    *_, junctures, quantal = rp.run_profile(name, tmp_path, n_permutations=20, seed=1, n_positions=6)
+    assert quantal["n_conflicting_pairs"] == 0 and quantal["p_largest_ge"] == ""
+    assert quantal["not_scored"] == "the spans have no conflicting pair"
+    assert all(r["share"] == "" and r["conflicts"] == 0 for r in junctures)
+    # The same columns as a scored run, so the bundle's tables keep their shape.
+    scored = write_domains(tmp_path, [("root", 1, 6), ("x", 2, 3), ("y", 2, 4), ("z", 3, 5)])
+    *_, j2, q2 = rp.run_profile(scored, tmp_path, n_permutations=20, seed=1, n_positions=6)
+    assert list(q2) == list(quantal) and list(j2[0]) == list(junctures[0])
+    assert q2["not_scored"] == ""

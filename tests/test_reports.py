@@ -415,3 +415,38 @@ class TestNotebookPrinting:
         assert "4/4 filled  ✓  [ready-for-review]" in out
         assert "3/4 filled  ⚠  1 blank" in out
         assert "metrical / other" in out and "no tab yet" in out
+
+
+# ---------------------------------------------------------------------------
+# A tab nobody has answered gives no spans
+# ---------------------------------------------------------------------------
+
+def test_a_tab_with_no_answer_gives_no_spans(tmp_path):
+    """Blank every criterion cell of an English ciscategorial tab (the
+    keystone's row aside): it is no evidence, so it gives no span, where it
+    used to give the root alone (Chichewa, 2026-12-31)."""
+    import shutil
+    from planars.reports import _span_tabs
+    from planars.schema_values import is_keystone
+
+    src = CODED_DATA / "stan1293" / "ciscategorial"
+    tabs = sorted(src.glob("*.tsv"))
+    assert tabs, "the test needs English's ciscategorial tabs"
+    lang = tmp_path / "stan1293"
+    shutil.copytree(src, lang / "ciscategorial")
+    assert [t for _c, t, _p in _span_tabs(lang)] == [t.stem for t in tabs]
+
+    first = lang / "ciscategorial" / tabs[0].name
+    df = pd.read_csv(first, sep="\t", dtype=str, keep_default_na=False)
+    from planars.schema_values import TRAILING_COLUMNS, row_columns
+    ids = row_columns("ciscategorial", tabs[0].stem)
+    criteria = [c for c in df.columns if c not in ids and c not in TRAILING_COLUMNS]
+    assert criteria
+    rows = ~df["Position_Name"].map(is_keystone)
+    df.loc[rows, criteria] = ""
+    df.to_csv(first, sep="\t", index=False)
+    assert tabs[0].stem not in [t for _c, t, _p in _span_tabs(lang)]
+    # One answered cell is enough to count as started.
+    df.loc[df.index[rows][0], criteria[0]] = "y"
+    df.to_csv(first, sep="\t", index=False)
+    assert tabs[0].stem in [t for _c, t, _p in _span_tabs(lang)]
