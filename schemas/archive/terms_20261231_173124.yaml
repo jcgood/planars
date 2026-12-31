@@ -1,0 +1,624 @@
+# Analytical Terms and Chart Labels
+#
+# THIS FILE IS THE SOURCE OF TRUTH FOR:
+#   - Definitions of analytical terms used in span derivation: strict span, loose span,
+#     partial position, complete position, keystone, ciscategorial, etc.
+#   - Chart label glossary: short labels used in domain_chart() output (planars/charts.py)
+#   - Retired terms: words the project no longer uses and what replaced them
+#     (retired_terms, at the end of the file)
+#
+# THIS FILE IS NOT THE SOURCE OF TRUTH FOR:
+#   - Diagnostic criterion names, values, or linguistic definitions
+#     → see schemas/diagnostic_criteria.yaml
+#   - Which analysis classes exist or their span rules
+#     → see schemas/diagnostic_classes.yaml
+#   - Planar structure column definitions or element conventions
+#     → see schemas/planar.yaml
+
+# ---------------------------------------------------------------------------
+# TERMS
+# ---------------------------------------------------------------------------
+
+terms:
+
+  - term: planar structure
+    definition: >
+      A maximally flat hypothesis space for coding the results of constituency tests.
+      Contains an ordered sequence of positions fit out by elements, scoping over a
+      whole sentence without regard to orthographic word boundaries. Languages have
+      a separate planar structure for each part-of-speech distinction (verbal, nominal,
+      adjectival, etc.).
+
+  - term: position
+    definition: >
+      A non-terminal slot in the planar structure. Positions are of two types:
+      slots (where only one element can occur at a time) and zones (where multiple
+      elements can occur in any order). Each position has a name and an integer index.
+
+  - term: element
+    definition: >
+      A terminal component that fills a position: a morph, another planar structure,
+      or a well-defined subspan of a planar structure. Multiple elements can occupy
+      the same position; each is annotated independently.
+
+  - term: keystone
+    definition: >
+      The semantic head of the planar structure — in a verbal planar structure, the
+      verb root, identified by Position_Name == "v:verbstem" (the only planar type
+      so far; a nominal planar's keystone will be its noun root). Every planar
+      structure has exactly one keystone position. In a keystone-inherent class,
+      the strict and loose spans are built outward from it and contain it by
+      definition, and it is never itself one of the positions tested against the
+      span rule. In a keystone-agnostic class it is an ordinary position.
+
+  - term: keystone-inherent test
+    definition: >
+      A test defined by reference to the keystone: what combines with it, what
+      must accompany it, how far a property reaches from it (ciscategorial,
+      free occurrence, nonpermutability, metrical). Its domain contains the
+      keystone by definition, and its strict and loose spans are built outward
+      from it. Declared per class (keystone_relation in
+      schemas/diagnostic_classes.yaml), from the class's definition, never from
+      one language's facts or from how a language's analysis phrases a process.
+
+  - term: keystone-agnostic test
+    definition: >
+      A test defined without reference to the keystone: where a process applies
+      (hiatus resolution applies at a vowel–vowel juncture wherever one falls).
+      Its domain is read from its own positions, and contains the keystone only
+      when the answers put it there; the keystone is an ordinary position.
+      Declared per class, like keystone-inherent. Toolkit extension
+      (2026-12-30): the book's diagnostics are all reckoned from the verbal core.
+
+  - term: partial position
+    definition: >
+      A position in which AT LEAST ONE element satisfies the span rule
+      for a given analysis. Partial positions define the widest possible span
+      under that analysis.
+
+  - term: complete position
+    definition: >
+      A position in which ALL elements satisfy the span rule for a given
+      analysis, leaving out any that give no evidence (such as an element
+      answered na; which ones is in the class's span_rule). Complete
+      positions define a more conservative span.
+
+  - term: span
+    definition: >
+      The general word: the stretch of planar positions a domain covers, written
+      as its leftmost and rightmost positions (e.g. 6–8). Strict, loose and
+      deviation spans are kinds of span. Three choices that are independent of
+      each other decide one: complete or partial positions, strict or loose
+      (whether a gap ends it), and, where a language declares contexts, the
+      context's minimal or maximal span.
+
+  - term: deviation span
+    definition: >
+      A biuniqueness deviation domain's span: from the leftmost to the rightmost
+      of a morpheme's position and the positions its forms of that deviation type
+      depend on (for extended exponence, all its pieces' positions). The
+      positions between were never asked about, so it has no strict or loose
+      reading. Keystone-agnostic: it contains the keystone only if the keystone
+      falls inside. Called the "local span" until 2026-12-30, the "raw span"
+      before that.
+
+  - term: extended span
+    definition: >
+      A span stretched to include the keystone (Chichewa hiatus resolution,
+      6–8, becomes 6–10). Not a result: stretching is mechanical and follows
+      from the definition, so no class reports it. An analysis that compares a
+      keystone-agnostic span with spans that contain the keystone by definition
+      may switch it on (planars.spans.extend_to_keystone), and records that it
+      did. In a keystone-inherent class it is the loose span by definition.
+      Called the "anchored span" until 2026-12-29.
+
+  - term: minimal and maximal span
+    definition: >
+      The smallest and the largest extent a domain takes in a language (the
+      book's fracture, Tallman et al. 2024: a minimal and a maximal domain for
+      one diagnostic). One term for one intent; how a class finds the two is its
+      own discovery procedure, stated in that class's span_rule in
+      diagnostic_classes.yaml, which is the one place it is defined. A few
+      examples, not a full list: metrical's blocked-span path takes the
+      boundaries that may fall (minimal) and those that must fall (maximal);
+      free occurrence takes the root and what it cannot occur without
+      (minimal) and the edges of the largest free form (maximal); a context
+      takes the smallest form of it in which the process applies (minimal)
+      and its possible positions that count (maximal). Intent and procedure
+      are kept apart in the results too, so that each typological
+      distinction can be recovered from them, not only from prose. Toolkit
+      extension: the book's fracture names the intent; the per-class
+      procedures and contexts are the toolkit's (Jeff, 2026-12-30).
+
+  - term: context
+    definition: >
+      A kind of clause whose form fixes which planar positions can be filled
+      and which must be (Chichewa affirmative 2pl imperative: pre-subject
+      zone, object marker, root, extensions, final vowel, 2pl -ni,
+      enclitics, objects and post-object zone possible; root, final vowel
+      and -ni obligatory). Declared once per language in its diagnostics file. A form
+      of a context is its obligatory positions plus some of its possible
+      ones. For a class read by positive evidence, each context gives a
+      minimal span, the span in the smallest form in which the process
+      applies (one holding a counting position, or on a trigger-target
+      reading a trigger and a target; tied forms give one minimal span each),
+      and a maximal span, the span in its largest form (every possible
+      position). In a keystone-inherent class the span runs outward from the
+      keystone over the form's positions up to the first that does not count;
+      in a keystone-agnostic class it runs over the process's own positions in
+      the form, leftmost to rightmost. A context in which the process cannot
+      apply gives no span. Toolkit extension (2026-12-29; minimal as the
+      smallest form in which the process applies, Jeff, 2026-12-30).
+
+  - term: gap
+    definition: >
+      A position inside a span's stretch that does not count toward it. Strict
+      and loose spans differ only in how they treat gaps. In a keystone-agnostic
+      class only evidence that the process stops makes a gap (an element
+      answered n: opaque, like Turkish -Iyor in vowel harmony); a position whose
+      elements are all transparent (answered na: they cannot host the process
+      and do not interrupt it, like Finnish neutral vowels; on a trigger-target
+      reading, target na and not a trigger) is passed over, never a gap
+      (decisions.tsv, #347).
+
+  - term: strict span
+    definition: >
+      A span that a gap ends. In a keystone-inherent class: the contiguous range
+      of in-span positions containing the keystone, built outward from it, so it
+      contains the keystone by definition; expansion stops at the first gap on
+      either side. In a keystone-agnostic class: the pieces of the in-span
+      positions, each carrying on across positions passed over, more than one
+      where a gap lies inside (vowel harmony stopped by an opaque morpheme).
+
+  - term: loose span
+    definition: >
+      A span that bridges gaps. In a keystone-inherent class: the range from the
+      farthest in-span position on the left of the keystone to the farthest on
+      its right. In a keystone-agnostic class: the range from the leftmost
+      in-span position to the rightmost. Always covers the strict span.
+
+  - term: ciscategorial
+    definition: >
+      Describes an element or position that combines with only one part-of-speech
+      category (V, N, or A). Contrasts with transcategorial, which applies to
+      elements that can combine with multiple categories.
+
+  - term: transcategorial
+    definition: >
+      Describes an element that can semantically combine with more than one
+      part-of-speech category. Transcategorial elements are excluded from
+      ciscategorial domains.
+
+  - term: subspan repetition
+    definition: >
+      A construction in which a contiguous subspan of the planar structure occurs
+      more than once (e.g. coordination, complementation, serial verb constructions).
+      Fractured into minimal (narrow-scope) and maximal (wide-scope) versions.
+
+  - term: wide scope
+    definition: >
+      A property of an element in a subspan repetition construction whereby the
+      element appears in one conjunct but has semantic scope over multiple conjoined
+      spans. Wide-scope elements are outside the minimal subspan repetition domain.
+
+  - term: narrow scope
+    definition: >
+      A property of an element confined to a single conjunct in a subspan repetition
+      construction, with no scope over repeated spans. Narrow-scope elements define
+      the minimal subspan repetition domain.
+
+  - term: non-interruption domain
+    definition: >
+      A span that cannot be interrupted by a free or multiply-occurring free element.
+      Two versions are distinguished: the no-free domain (interrupted only by bound
+      elements) and the single-free domain (allows singly-occurring free elements).
+
+# ---------------------------------------------------------------------------
+# CHART LABEL GLOSSARY
+# Short labels used in domain_chart() output (planars/charts.py).
+# These are subject to revision pending input from collaborators.
+# ---------------------------------------------------------------------------
+
+chart_labels:
+
+  ciscategorial:
+    - label: "cisc strict complete"
+      meaning: Strict span over complete positions for the v-ciscategorial analysis.
+    - label: "cisc loose complete"
+      meaning: Loose span over complete positions for the v-ciscategorial analysis.
+    - label: "cisc strict partial"
+      meaning: Strict span over partial positions for the v-ciscategorial analysis.
+    - label: "cisc loose partial"
+      meaning: Loose span over partial positions for the v-ciscategorial analysis.
+
+  subspanrepetition:
+    prefixes:
+      fill:  maximum_fillable — positions where fillable_botheither_conjunct=y
+      ws-L:  maximum_widescope_left — positions where widescope_left=y
+      ws-R:  maximum_widescope_right — positions where widescope_right=y
+      ns-L:  maximum_narrowscope_left — positions where widescope_left=n
+      ns-R:  maximum_narrowscope_right — positions where widescope_right=n
+    suffixes:
+      "strict complete": Strict span over complete positions.
+      "loose complete":  Loose span over complete positions.
+      "strict partial":  Strict span over partial positions.
+      "loose partial":   Loose span over partial positions.
+    note: >
+      Labels are formed by combining a prefix and a suffix, e.g. "fill strict complete",
+      "ws-L loose partial". This yields 20 labels (5 prefixes × 4 suffixes).
+
+  noninterruption:
+    - label: "no-free complete"
+      meaning: Strict span over complete positions for the no-free domain (free=n).
+    - label: "no-free partial"
+      meaning: Strict span over partial positions for the no-free domain (free=n).
+    - label: "1-free complete"
+      meaning: >
+        Strict span over complete positions for the single-free domain
+        (free=n OR (free=y AND multiple=n)).
+    - label: "1-free partial"
+      meaning: >
+        Strict span over partial positions for the single-free domain
+        (free=n OR (free=y AND multiple=n)).
+
+  metrical:
+    note: >
+      Blocked-span path (stress_domain): four labels (minimal/maximal ×
+      partial/complete); the keystone can trigger a blocking condition but is not
+      itself a span endpoint. Positive-evidence path (penultimate_lengthening,
+      disyllabic_minimality): four strict/loose × complete/partial labels.
+    labels:
+      - label: "metr minimal partial"
+        meaning: >
+          Minimal metrical domain, partial blocking: expand from ROOT, stopping just before
+          the first position where ANY element has accented ∈ {y, both} AND independence = y.
+          Partial blocking is easier to trigger → smaller domain.
+      - label: "metr minimal complete"
+        meaning: >
+          Minimal metrical domain, complete blocking: expand from ROOT, stopping just before
+          the first position where ALL elements have accented ∈ {y, both} AND independence = y.
+          Complete blocking is harder to trigger → larger domain.
+      - label: "metr maximal partial"
+        meaning: >
+          Maximal metrical domain, partial blocking: expand from ROOT, stopping just before
+          the first position where ANY element has obligatory = y AND independence = y.
+      - label: "metr maximal complete"
+        meaning: >
+          Maximal metrical domain, complete blocking: expand from ROOT, stopping just before
+          the first position where ALL elements have obligatory = y AND independence = y.
+      - label: "metr strict complete"
+        meaning: >
+          Positive-evidence path (penultimate_lengthening, disyllabic_minimality): strict span over
+          positions where every element counts (its criterion y or both). "metr loose
+          complete", "metr strict partial" and "metr loose partial" follow segmental's
+          pattern.
+
+  nonpermutability:
+    - label: "nonperm strict"
+      meaning: >
+        Strict non-permutability domain (structurally derived): the largest contiguous
+        span from keystone where every position is a Slot and all its elements appear
+        in exactly one position. No annotation required; derived from the planar structure.
+    - label: "nonperm flexible minimal"
+      meaning: >
+        Minimal flexible non-permutability domain: extends the strict span through
+        additional contiguous positions that contain no free-permutable elements
+        (i.e., no element appears in a scopal=n variable-order pair). No
+        free-permutable positions occur anywhere inside the span.
+    - label: "nonperm flexible maximal"
+      meaning: >
+        Maximal flexible non-permutability domain: extends the minimal span through
+        free-permutable interior positions, as long as the outermost (edge) positions
+        of the span are not free-permutable.
+
+  coreference:
+    - label: "coref binder strict"
+      meaning: >
+        Contiguous span from the keystone through positions where an antecedent
+        (binder) can occur in a coreference pair the annotator marked y.
+    - label: "coref binder loose"
+      meaning: Leftmost to rightmost binder position (gaps allowed).
+    - label: "coref bindee strict"
+      meaning: >
+        Contiguous span from the keystone through positions where the anaphor
+        (bindee) can occur in a coreference pair the annotator marked y.
+    - label: "coref bindee loose"
+      meaning: Leftmost to rightmost bindee position (gaps allowed).
+
+  free_occurrence:
+    - label: "free-occ minimal"
+      meaning: >
+        Minimal free occurrence span: if the keystone is free (free=y), just the keystone
+        position alone; if the keystone is bound (free=n), the span from the nearest
+        position it depends on to its left to the nearest one to its right (the smallest
+        frame in which it can be realized as a single-free-form utterance).
+    - label: "free-occ maximal"
+      meaning: >
+        Maximal free occurrence span: from the leftmost to rightmost free-occurrence-internal
+        position, where a position is internal if any element has left-edge-of-free-form=y
+        (left of keystone), right-edge-of-free-form=y (right of keystone), or a
+        dependent-on-left/right list that includes the keystone.
+
+  biuniqueness_deviations:
+    # Not a fixed label set: one row per domain found, labelled
+    # "biuniq {type} {morpheme}@{position} deviation" (position omitted for
+    # extended_exponence, whose domain spans all its pieces).
+    - label: "biuniq {type} {morpheme}@{position} deviation"
+      meaning: >
+        A biuniqueness deviation domain's deviation span: from the morpheme's position
+        to the farthest position that conditions its forms of that type. Contains the
+        keystone only if the keystone falls inside it. {type} is extended_exponence,
+        allomorphy, cumulative_exponence or zero_morph.
+
+  repair:
+    - label: "repair strict complete"
+      meaning: Strict span over complete positions where all elements are within the repair domain (restart=y).
+    - label: "repair loose complete"
+      meaning: Loose span over complete positions where all elements are within the repair domain.
+    - label: "repair strict partial"
+      meaning: Strict span over partial positions where at least one element is within the repair domain.
+    - label: "repair loose partial"
+      meaning: Loose span over partial positions where at least one element is within the repair domain.
+
+  segmental:
+    # Keystone-agnostic, like tonal, tonosegmental and intonational (the same
+    # labels follow each class's name): spans need not contain the keystone, and
+    # a span is absent when no position counts.
+    - label: "seg strict complete"
+      meaning: >
+        Strict span over complete positions where the segmental process applies to all
+        elements: a contiguous stretch with no gap. Where a gap lies inside, one row per
+        piece, labelled "seg strict complete piece 1", "piece 2", ... from the left.
+    - label: "seg loose complete"
+      meaning: >
+        Loose span over complete positions: leftmost to rightmost position where the
+        process applies to every element, gaps bridged.
+    - label: "seg strict partial"
+      meaning: >
+        Strict span over partial positions (the process applies to at least one element);
+        pieces as for "seg strict complete".
+    - label: "seg loose partial"
+      meaning: Loose span over partial positions where the segmental process applies to at least one element.
+
+  pausing:
+    - label: "pause strict complete"
+      meaning: Strict span over complete positions where all elements are within the pause domain (pause_domain=y).
+    - label: "pause loose complete"
+      meaning: Loose span over complete positions where all elements are within the pause domain.
+    - label: "pause strict partial"
+      meaning: Strict span over partial positions where at least one element is within the pause domain.
+    - label: "pause loose partial"
+      meaning: Loose span over partial positions where at least one element is within the pause domain.
+
+  proform:
+    - label: "proform strict complete"
+      meaning: Strict span over complete positions where all elements are substitutable by a proform.
+    - label: "proform loose complete"
+      meaning: Loose span over complete positions where all elements are substitutable.
+    - label: "proform strict partial"
+      meaning: Strict span over partial positions where at least one element is substitutable by a proform.
+    - label: "proform loose partial"
+      meaning: Loose span over partial positions where at least one element is substitutable.
+
+  play_language:
+    - label: "play strict complete"
+      meaning: Strict span over complete positions where the play language operation applies to all elements.
+    - label: "play loose complete"
+      meaning: Loose span over complete positions where the play language operation applies to all elements.
+    - label: "play strict partial"
+      meaning: Strict span over partial positions where the play language operation applies to at least one element.
+    - label: "play loose partial"
+      meaning: Loose span over partial positions where the play language operation applies to at least one element.
+
+  idiom:
+    - label: "idiom strict complete"
+      meaning: Strict span over complete positions where all elements are idiomatic (part of a non-compositional unit).
+    - label: "idiom loose complete"
+      meaning: Loose span over complete positions where all elements are idiomatic.
+    - label: "idiom strict partial"
+      meaning: Strict span over partial positions where at least one element is idiomatic.
+    - label: "idiom loose partial"
+      meaning: Loose span over partial positions where at least one element is idiomatic.
+
+# ---------------------------------------------------------------------------
+# SPAN LABEL MAP
+# Machine-readable mapping from result dict keys → chart labels.
+# This is the source of truth read by planars/reports.py. The chart_labels
+# section above is the human-readable glossary; the two should agree but
+# the span_label_map governs what appears in actual chart output.
+#
+# Simple analyses (free_occurrence, repair, segmental, tonal,
+# tonosegmental, intonational, pausing, proform, play_language, idiom) all use
+# the standard 4-span pattern with label = "{analysis_name} {variant}".
+# Their result keys and variant suffixes are in simple_variants; their names
+# are listed in simple_analyses.
+# ---------------------------------------------------------------------------
+
+span_label_map:
+
+  simple_variants:
+    strict_complete_span: "strict complete"
+    loose_complete_span:  "loose complete"
+    strict_partial_span:  "strict partial"
+    loose_partial_span:   "loose partial"
+
+  # Which classes are keystone-agnostic is keystone_relation in
+  # diagnostic_classes.yaml, not a list here. In an agnostic class a strict
+  # span with a gap inside gives one row per piece: label "... piece N",
+  # key "{key}_piece{N}" (planars/reports.py); a span with no counting
+  # position has no row.
+  strict_piece_suffix: piece
+
+  # Classes whose tabs also get a minimal and a maximal span per context the
+  # language declares (planars/contexts.py; metrical on its positive-evidence
+  # path only). Labelled "{prefix} {context} minimal|maximal"; a minimal span
+  # from one of several tied smallest forms adds "with" and the positions its
+  # forms add ("... minimal with v:om").
+  context_variants:
+    context_minimal_span: minimal
+    context_maximal_span: maximal
+
+  context_analyses:
+    - segmental
+    - tonal
+    - tonosegmental
+    - intonational
+    - metrical
+
+  simple_analyses:
+    - repair
+    - segmental
+    - tonal
+    - tonosegmental
+    - intonational
+    - pausing
+    - proform
+    - play_language
+    - idiom
+
+  # Short prefix overrides for simple analyses where the full analysis name
+  # is too long for chart labels. Omitted entries use the full analysis name.
+  simple_prefix_overrides:
+    free_occurrence: "free-occ"
+    nonpermutability: nonperm
+    coreference:     coref
+    segmental:       seg
+    pausing:         pause
+    play_language:   play
+
+  # One row per domain (see chart_labels above): the label is
+  # "{prefix} {type} {morpheme}@{position} {variant}", with variant taken from
+  # the result-dict span key.
+  biuniqueness_deviations:
+    prefix: biuniq
+    variants:
+      deviation_span: deviation
+
+  ciscategorial:
+    strict_complete_span: "cisc strict complete"
+    loose_complete_span:  "cisc loose complete"
+    strict_partial_span:  "cisc strict partial"
+    loose_partial_span:   "cisc loose partial"
+
+  noninterruption:
+    no_free_complete_span:     "no-free complete"
+    no_free_partial_span:      "no-free partial"
+    single_free_complete_span: "1-free complete"
+    single_free_partial_span:  "1-free partial"
+
+  metrical:
+    minimal_partial_span:  "metr minimal partial"
+    minimal_complete_span: "metr minimal complete"
+    maximal_partial_span:  "metr maximal partial"
+    maximal_complete_span: "metr maximal complete"
+
+  # Metrical's positive-evidence path (penultimate_lengthening,
+  # disyllabic_minimality): the strict/loose spans of
+  # planars/positive_evidence.py. The entry above is the blocked-span path's.
+  metrical_positive_evidence:
+    strict_complete_span: "metr strict complete"
+    loose_complete_span:  "metr loose complete"
+    strict_partial_span:  "metr strict partial"
+    loose_partial_span:   "metr loose partial"
+
+  # Labels without the class's prefix: reports.py adds it (from
+  # simple_prefix_overrides), as for free_occurrence.
+  nonpermutability:
+    strict_span:           "strict"
+    minimal_flexible_span: "flexible minimal"
+    maximal_flexible_span: "flexible maximal"
+
+  free_occurrence:
+    minimal_span: "minimal"
+    maximal_span: "maximal"
+
+  subspanrepetition:
+    categories:
+      maximum_fillable:          fill
+      maximum_widescope_left:    ws-L
+      maximum_widescope_right:   ws-R
+      maximum_narrowscope_left:  ns-L
+      maximum_narrowscope_right: ns-R
+    variants:
+      strict_complete: "strict complete"
+      loose_complete:  "loose complete"
+      strict_partial:  "strict partial"
+      loose_partial:   "loose partial"
+
+  coreference:
+    binder_strict_span: "binder strict"
+    binder_loose_span:  "binder loose"
+    bindee_strict_span: "bindee strict"
+    bindee_loose_span:  "bindee loose"
+
+# ---------------------------------------------------------------------------
+# RETIRED TERMS
+# ---------------------------------------------------------------------------
+
+retired_terms:
+  # Words the project no longer uses, with what replaced them. tests/test_no_hidden_facts.py
+  # fails if one reappears outside the files listed in `kept_in` (dated history).
+  - pattern: "qualif"
+    replaced_by: "span rule (the rule); counts toward the span / outside the span (the verb)"
+    retired: 2026-10-22
+    why: >
+      "Qualify" misdescribed several classes (metrical's rule finds positions that block a
+      span; free_occurrence's follows dependencies on the stem), and nobody remembered why
+      it was chosen.
+    kept_in:
+      - docs/data-layer-progress.md
+      - docs/data-layer-implementation-plan.md
+      - NonCollaborative/docs/PLANARSVIZ_LIBRARY_PROGRESS.md
+      - notebooks/archive/
+  - pattern: "local span"
+    replaced_by: >
+      "deviation span" (biuniqueness deviations) or "loose span" (a
+      keystone-agnostic class read by positive evidence)
+    retired: 2026-12-30
+    why: &local_rename >
+      Once keystone-agnostic classes have strict and loose spans of their own,
+      "local" no longer says what sets a span apart (Jeff, 2026-12-30). In
+      biuniqueness the span covers positions that were never asked about, so it
+      gets its own name; in the agnostic classes read by positive evidence it is
+      the loose span.
+    kept_in: &local_rename_kept
+      - schemas/terms.yaml
+      - schemas/archive/
+      - schemas/changes.tsv
+  - pattern: "local_span"
+    replaced_by: "deviation_span, or loose_complete_span / loose_partial_span"
+    retired: 2026-12-30
+    why: *local_rename
+    kept_in: *local_rename_kept
+  - pattern: "raw span"
+    replaced_by: "deviation span (local span 2026-12-29 to 2026-12-30)"
+    retired: 2026-12-29
+    why: &span_rename >
+      "Raw" said nothing about what set the span apart (it need not contain the
+      keystone), and "anchored" mixed a nautical metaphor with the keystone's
+      architectural one (Jeff). Plain names: a local span is read from the domain's
+      own positions; an extended span is a local span extended to include the keystone.
+    kept_in: &span_rename_kept
+      - schemas/terms.yaml
+      - schemas/archive/
+      - schemas/changes.tsv
+  - pattern: "raw_span"
+    replaced_by: "deviation_span"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept
+  - pattern: "anchored span"
+    replaced_by: "extended span"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept
+  - pattern: "anchored_span"
+    replaced_by: "extended_span"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept
+  - pattern: "keystone-anchored"
+    replaced_by: "extended span (or: contains the keystone)"
+    retired: 2026-12-29
+    why: *span_rename
+    kept_in: *span_rename_kept

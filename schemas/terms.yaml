@@ -117,7 +117,7 @@ terms:
       The smallest and the largest extent a domain takes in a language (the
       book's fracture, Tallman et al. 2024: a minimal and a maximal domain for
       one diagnostic). One term for one intent; how a class finds the two is its
-      own discovery procedure, stated in that class's span_rule in
+      own position grouping procedure, stated in that class's span_rule in
       diagnostic_classes.yaml, which is the one place it is defined. A few
       examples, not a full list: metrical's blocked-span path takes the
       boundaries that may fall (minimal) and those that must fall (maximal);
