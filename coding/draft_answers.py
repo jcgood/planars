@@ -68,6 +68,21 @@ re-reads the live tab and writes a row only if that row still has the same
 item and is still blank; any other row is reported and left alone. The
 Drive door refuses a change to a filled cell in any case.
 
+**What the annotator sees of a draft** (Jeff, 2026-12-31): besides the
+answer and the Source mark, each drafted criterion cell carries a note
+giving Claude's confidence and reasons (``draft_note``, beginning with one
+of ``DRAFT_NOTE_MARKERS``) and a background colour by confidence
+(``DRAFT_COLOURS``), so a low-confidence draft does not look like a certain
+one. Both are drawn from the drafts log, the one place the confidence is
+kept, onto every cell that is still Claude's draft (``draft_marks``: the
+row's Source still the Claude-draft mark, and the cell still holding the
+logged answer). They are drawn by the daily check (validate-coding repaints
+every tab's colours and its own notes from scratch), and by step 2 as soon
+as it writes; once the annotator replaces the Source mark or the answer,
+the next check run takes both away. A cell note, not the Comments cell,
+which check-comments reads as the annotator's. Tests mode shows nothing of
+this: its expected answers stay out of the sheet.
+
 **The log's ``review`` column** is left blank here; comparing what Claude
 drafted (or, in tests mode, expected) with the annotator's final answers
 on import (accepted, corrected, unchecked) is the design's next piece.
@@ -133,6 +148,21 @@ LOG_COLUMNS = ("when (UTC)", "asked by", "model", "questions", "mode", "class",
 ITEM_SEPARATOR = " | "
 # The row shapes drafted; keyed rows (biuniqueness_deviations) are refused.
 DRAFTED_ROW_TYPES = (ELEMENT_ROWS, PAIR_ROWS)
+
+# A drafted cell's background, by Claude's confidence: green, yellow, orange
+# (none of them the check's pink, which marks a wrong value and is painted
+# over them).
+DRAFT_COLOURS = {
+    "high":   {"red": 0.85, "green": 0.94, "blue": 0.83},
+    "medium": {"red": 1.0, "green": 0.95, "blue": 0.72},
+    "low":    {"red": 1.0, "green": 0.84, "blue": 0.6},
+}
+if set(DRAFT_COLOURS) != set(CONFIDENCES):
+    raise RuntimeError(f"DRAFT_COLOURS covers {sorted(DRAFT_COLOURS)}, not the confidences "
+                       f"{list(CONFIDENCES)}")
+# How a drafted cell's note begins, one per confidence; the note is drawn by
+# draft_note, and validate-coding owns that part of a cell's note.
+DRAFT_NOTE_MARKERS = tuple(f"{CLAUDE_DRAFT_SOURCE_PREFIX}, {c} confidence: " for c in CONFIDENCES)
 
 
 class Refused(Exception):
@@ -564,6 +594,86 @@ def log_text(old: Optional[str], tab: Tab, drafts: List[Draft], *, by: str, mode
     return file_door.tsv_text(LOG_COLUMNS, records)
 
 
+# ---------------------------------------------------------------------------
+# What the annotator sees of a draft: its confidence, as a note and a colour
+# ---------------------------------------------------------------------------
+
+LogKey = Tuple[str, str, str, str]   # (class, construction, item, criterion)
+
+
+def logged_drafts(lang_id: str) -> Dict[LogKey, Dict[str, str]]:
+    """Each cell's latest drafted answer in the language's drafts log (answers
+    mode only: a tests-mode line's answer is Claude's expectation, never shown)."""
+    text = file_door.read(file_door.drafts(lang_id))
+    if not text:
+        return {}
+    reader = csv.DictReader(io.StringIO(text), delimiter="\t")
+    if tuple(reader.fieldnames or ()) != LOG_COLUMNS:
+        raise ValueError(f"{file_door.drafts(lang_id).relpath} has the columns "
+                         f"{reader.fieldnames}, not {list(LOG_COLUMNS)}")
+    out: Dict[LogKey, Dict[str, str]] = {}
+    for rec in reader:
+        if rec["mode"] == TESTS:
+            continue
+        if rec["mode"] != ANSWERS or rec["confidence"] not in CONFIDENCES:
+            raise ValueError(f"{file_door.drafts(lang_id).relpath}: a line with mode "
+                             f"{rec['mode']!r} and confidence {rec['confidence']!r}; modes are "
+                             f"{list(MODES)}, confidences {list(CONFIDENCES)}")
+        out[(rec["class"], rec["construction"], rec["item"], rec["criterion"])] = rec
+    return out
+
+
+def draft_note(rec: Dict[str, str]) -> str:
+    """A drafted cell's note: Claude's confidence, reasons and sources."""
+    sources = rec["sources"].strip()
+    return (f"{CLAUDE_DRAFT_SOURCE_PREFIX}, {rec['confidence']} confidence: "
+            f"{rec['reasons'].strip()}" + (f" (Sources: {sources})" if sources else ""))
+
+
+def draft_marks(class_name: str, construction: str, grid: List[List[str]],
+                logged: Dict[LogKey, Dict[str, str]]
+                ) -> Dict[Tuple[int, int], Tuple[Dict[str, float], str]]:
+    """{(row_idx, col_idx) 0-based: (colour, note)} for each cell of the tab
+    (``grid``, header first, as the sheet holds it now) that is still
+    Claude's draft: its row's Source is the Claude-draft mark and the cell
+    holds the answer the log has for that row (by item, not row number, so
+    a row moved since is still found) and criterion."""
+    mine = {(item, crit): rec for (cls, cons, item, crit), rec in logged.items()
+            if cls == class_name and cons == construction}
+    if not grid or not mine:
+        return {}
+    header = [h.strip() for h in grid[0]]
+    ids = row_columns(class_name, construction)
+    if SOURCE_COLUMN not in header or any(c not in header for c in ids):
+        return {}
+    at = {name: i for i, name in enumerate(header)}
+
+    def cell(row: List[str], i: int) -> str:
+        return row[i].strip() if i < len(row) else ""
+
+    marks = {}
+    for r, row in enumerate(grid[1:], start=1):
+        if not is_claude_draft(cell(row, at[SOURCE_COLUMN])):
+            continue
+        item = ITEM_SEPARATOR.join(cell(row, at[c]) for c in ids)
+        for name, c in at.items():
+            rec = mine.get((item, name))
+            if rec is not None and cell(row, c).lower() == rec["answer"].strip().lower():
+                marks[(r, c)] = (DRAFT_COLOURS[rec["confidence"]], draft_note(rec))
+    return marks
+
+
+def show_drafts(ss, ws, tab: Tab) -> int:
+    """Paint the colour and note on each of ``ws``'s cells still Claude's
+    draft, as the daily check will; return how many."""
+    from .validate_coding import paint_cells, read_cells, write_notes
+    notes, grid = read_cells(ss).get(ws.title, ({}, []))
+    marks = draft_marks(tab.class_name, tab.construction, grid, logged_drafts(tab.lang_id))
+    paint_cells(ws, {k: colour for k, (colour, _) in marks.items()})
+    write_notes(ws, notes, None, drafts={k: note for k, (_, note) in marks.items()})
+    return len(marks)
+
+
 def _quoted(title: str) -> str:
     return "'" + title.replace("'", "''") + "'"
 
@@ -618,6 +728,10 @@ def apply_answers(tab: Tab, answers_text: str, *, by: str, model: str, apply: bo
                         f"drafted ({tab.mode}) by {model} for {by}")
     print(f"\nWrote {len(drafts)} row(s) to {tab.class_name} / {tab.construction}, {what}, "
           f"and logged them in {file_door.drafts(tab.lang_id).relpath}.")
+    if tab.mode == ANSWERS:
+        shown = show_drafts(ss, ws, tab)
+        print(f"Marked {shown} drafted cell(s) with a note and a colour giving Claude's "
+              f"confidence.")
     return len(drafts)
 
 

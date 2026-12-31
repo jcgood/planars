@@ -49,9 +49,13 @@ Reaches Drive only through the doorway (``get_doorway()``).
 Reads cell values from local TSVs (written by import-sheets) rather than
 re-fetching them from Google Sheets, then writes pink highlights back to
 Sheets only where invalid cells are found. A cell with a wrong value also
-gets a note saying what is wrong (``write_notes``, #318 item 6); the check
-owns only notes, or the end of a note, from ``CHECK_NOTE_MARKER`` on, so an
-annotator's note or restructure-sheets' is kept. Local TSVs must exist — if any
+gets a note saying what is wrong (``write_notes``, #318 item 6). A cell
+still Claude's draft gets the colour and note of Claude's confidence, from
+the drafts log (``draft_answers.draft_marks``, read against the live
+values), until the annotator replaces it; pink is painted over it. The check
+owns only the end of a note, the draft part and then its own from
+``CHECK_NOTE_MARKER`` on, so an annotator's note or restructure-sheets' is
+kept. Local TSVs must exist — if any
 are missing, run `python -m coding import-sheets` first. Each tab's Status
 is read live from the sheet.
 """
@@ -83,6 +87,7 @@ from .make_forms import (
     resolve_keystone_na_criteria,
 )
 from .annotation_checks import span_breaks
+from .draft_answers import DRAFT_NOTE_MARKERS, SOURCE_COLUMN, draft_marks, logged_drafts
 from .validate import ValidationIssue
 from .validate_planar import validate_planar_df
 from .validate_diagnostics import validate_diagnostics_yaml
@@ -99,7 +104,8 @@ from .schemas import (
 
 from planars.position_cells import as_names, position_numbers  # noqa: E402
 from planars.schema_values import (  # noqa: E402
-    ELEMENT_ROW_COLUMNS, PAIR_ROW_SHAPES, STATUS_READY, TRAILING_COLUMNS, row_columns,
+    ELEMENT_ROW_COLUMNS, PAIR_ROW_SHAPES, STATUS_READY, TRAILING_COLUMNS, is_claude_draft,
+    row_columns,
 )
 
 # Row-identifying and trailing columns, read from schemas/planar.yaml.
@@ -308,10 +314,17 @@ def looks_finished(issues: List[ValidationIssue], tab_status: str, lang_id: str,
     ready-for-review (Jeff, 2026-10-26): annotators forget to mark tabs, and
     a tab built from this one waits until it is marked, so
     `revalidate_sheets` marks it and the needs-fixing issue tells the
-    annotator."""
+    annotator. A tab with a row still Claude's draft (Source the
+    Claude-draft mark) is not finished, however full: the annotator has yet
+    to check that row."""
     if tab_status == STATUS_READY or issues:
         return False
-    return len(_read_tsv_rows(lang_id, class_name, construction)) > 1
+    rows = _read_tsv_rows(lang_id, class_name, construction)
+    if len(rows) < 2:
+        return False
+    source = rows[0].index(SOURCE_COLUMN) if SOURCE_COLUMN in rows[0] else None
+    return source is None or not any(
+        is_claude_draft(r[source] if source < len(r) else "") for r in rows[1:])
 
 
 def marked_by_text(by: str, when: Optional[datetime.date] = None) -> str:
@@ -435,9 +448,12 @@ from planars.schema_values import (  # noqa: E402
 # Cell highlighting
 # ---------------------------------------------------------------------------
 
-def highlight_cells(ws, bad_cells: List[Tuple[int, int]]) -> None:
-    """Set pink background on invalid cells. bad_cells are (row_idx, col_idx) 0-based."""
-    if not bad_cells:
+Cell = Tuple[int, int]   # (row_idx, col_idx), 0-based, the header row 0
+
+
+def paint_cells(ws, colours: Dict[Cell, Dict[str, float]]) -> None:
+    """Set each cell's background to its colour."""
+    if not colours:
         return
     requests = [
         {
@@ -449,63 +465,102 @@ def highlight_cells(ws, bad_cells: List[Tuple[int, int]]) -> None:
                     "startColumnIndex": c,
                     "endColumnIndex": c + 1,
                 },
-                "rows": [{"values": [{"userEnteredFormat": {"backgroundColor": _PINK}}]}],
+                "rows": [{"values": [{"userEnteredFormat": {"backgroundColor": colour}}]}],
                 "fields": "userEnteredFormat.backgroundColor",
             }
         }
-        for r, c in bad_cells
+        for (r, c), colour in colours.items()
     ]
     # Painted on a dry run too (operations.yaml always_on_writes).
     with drive_door.always_on("highlighting"):
         ws.spreadsheet.batch_update({"requests": requests})
 
 
+def highlight_cells(ws, bad_cells: List[Cell],
+                    drafted: Optional[Dict[Cell, Dict[str, float]]] = None) -> None:
+    """Paint each cell still Claude's draft its confidence colour
+    (``drafted``, from ``draft_answers.draft_marks``), then invalid cells pink
+    over them."""
+    colours = dict(drafted or {})
+    colours.update({cell: _PINK for cell in bad_cells})
+    paint_cells(ws, colours)
+
+
 # A pink cell with a wrong value carries a note saying what is wrong (#318
 # item 6): otherwise an in-progress tab's annotator sees only the colour.
-# Other notes on the same cell (an annotator's own, or restructure-sheets'
-# quote of a split element's old answers) are kept: the check owns only the
-# text from its marker to the end of the note, and rewrites only that.
+# A cell still Claude's draft carries a note giving Claude's confidence and
+# reasons (draft_answers.draft_note). Other notes on the same cell (an
+# annotator's own, or restructure-sheets' quote of a split element's old
+# answers) are kept: the check owns only the end of a note, the draft part
+# (from one of draft_answers.DRAFT_NOTE_MARKERS) and then its own (from
+# CHECK_NOTE_MARKER), and rewrites only those.
 CHECK_NOTE_MARKER = "Automatic check: "
-_NOTE_FIELDS = "sheets(properties(title),data(rowData(values(note))))"
+_GRID_FIELDS = "sheets(properties(title),data(rowData(values(note,formattedValue))))"
 
 
-def read_notes(ss) -> Dict[str, Dict[Tuple[int, int], str]]:
-    """Every cell note in ``ss``: {tab title: {(row_idx, col_idx): note}}. One read."""
-    meta = ss.fetch_sheet_metadata(params={"includeGridData": "true", "fields": _NOTE_FIELDS})
-    out: Dict[str, Dict[Tuple[int, int], str]] = {}
+def read_cells(ss) -> Dict[str, Tuple[Dict[Cell, str], List[List[str]]]]:
+    """Every tab of ``ss``: {tab title: ({cell: note}, its values as shown,
+    header row first)}. One read."""
+    meta = ss.fetch_sheet_metadata(params={"includeGridData": "true", "fields": _GRID_FIELDS})
+    out: Dict[str, Tuple[Dict[Cell, str], List[List[str]]]] = {}
     for sheet in meta.get("sheets", []):
-        notes: Dict[Tuple[int, int], str] = {}
+        notes: Dict[Cell, str] = {}
+        grid: List[List[str]] = []
         for r, row in enumerate((sheet.get("data") or [{}])[0].get("rowData", [])):
+            grid.append([str(cell.get("formattedValue", "")) for cell in row.get("values", [])])
             for c, cell in enumerate(row.get("values", [])):
                 if cell.get("note"):
                     notes[(r, c)] = cell["note"]
-        out[sheet["properties"]["title"]] = notes
+        out[sheet["properties"]["title"]] = (notes, grid)
     return out
+
+
+def read_notes(ss) -> Dict[str, Dict[Cell, str]]:
+    """Every cell note in ``ss``: {tab title: {(row_idx, col_idx): note}}. One read."""
+    return {title: notes for title, (notes, _grid) in read_cells(ss).items()}
+
+
+def _split_note(note: str) -> Tuple[str, str, str]:
+    """(the part nobody here wrote, the draft part, the check's part)."""
+    def cut(text: str, markers: Tuple[str, ...]) -> Tuple[str, str]:
+        if text.startswith(markers):
+            return "", text
+        found = [i for i in (text.find("\n\n" + m) for m in markers) if i >= 0]
+        return (text[:min(found)], text[min(found) + 2:]) if found else (text, "")
+    rest, check = cut(note, (CHECK_NOTE_MARKER,))
+    others, draft = cut(rest, DRAFT_NOTE_MARKERS)
+    return others, draft, check
 
 
 def _others_part(note: str) -> str:
     """The part of a cell's note the check didn't write."""
-    if note.startswith(CHECK_NOTE_MARKER):
-        return ""
-    head, sep, _ours = note.partition("\n\n" + CHECK_NOTE_MARKER)
-    return head if sep else note
+    return _split_note(note)[0]
 
 
-def note_requests(ws, existing: Dict[Tuple[int, int], str],
-                  issues: List[ValidationIssue]) -> List[dict]:
+def note_requests(ws, existing: Dict[Cell, str],
+                  issues: Optional[List[ValidationIssue]],
+                  drafts: Optional[Dict[Cell, str]] = None) -> List[dict]:
     """The writes that make the check's notes on ``ws`` say what ``issues``
     say: a note on each cell with a wrong value, and none left on a cell
-    that no longer has one. Blank cells get no note (they need no telling)."""
-    ours: Dict[Tuple[int, int], List[str]] = {}
-    for issue in issues:
+    that no longer has one. Blank cells get no note (they need no telling).
+    Likewise the draft notes say what ``drafts`` says ({cell: note}, from
+    ``draft_answers.draft_marks``). None for either leaves that part of
+    every note as it is (draft-answers draws only the draft part)."""
+    ours: Dict[Cell, List[str]] = {}
+    for issue in issues or []:
         if issue.cell is not None and issue.kind == INVALID:
             ours.setdefault(issue.cell, []).append(issue.message)
+    split = {k: _split_note(v) for k, v in existing.items()}
+    owned = {k for k, (_o, d, ch) in split.items()
+             if (ch and issues is not None) or (d and drafts is not None)}
     requests = []
-    for cell in sorted(set(ours) | {k for k, v in existing.items() if _others_part(v) != v}):
+    for cell in sorted(set(ours) | set(drafts or {}) | owned):
         old = existing.get(cell, "")
-        others = _others_part(old)
-        mine = CHECK_NOTE_MARKER + "; ".join(ours[cell]) if cell in ours else ""
-        new = "\n\n".join(p for p in (others, mine) if p)
+        others, old_draft, old_check = split.get(cell, ("", "", ""))
+        check = ((CHECK_NOTE_MARKER + "; ".join(ours[cell]) if cell in ours else "")
+                 if issues is not None else old_check)
+        draft = (drafts or {}).get(cell, "") if drafts is not None else old_draft
+        new = "\n\n".join(p for p in (others, draft, check) if p)
         if new == old:
             continue
         r, c = cell
@@ -517,9 +572,10 @@ def note_requests(ws, existing: Dict[Tuple[int, int], str],
     return requests
 
 
-def write_notes(ws, existing: Dict[Tuple[int, int], str],
-                issues: List[ValidationIssue]) -> None:
-    requests = note_requests(ws, existing, issues)
+def write_notes(ws, existing: Dict[Cell, str],
+                issues: Optional[List[ValidationIssue]],
+                drafts: Optional[Dict[Cell, str]] = None) -> None:
+    requests = note_requests(ws, existing, issues, drafts)
     if requests:
         with drive_door.always_on("highlighting"):
             ws.spreadsheet.batch_update({"requests": requests})
@@ -910,13 +966,18 @@ def local_tab_issues(lang_id: str, class_name: str, construction: str,
                                     class_name=class_name, lang_id=lang_id)[1]
 
 
-def _paint(ws, issues: List[ValidationIssue],
-           notes: Dict[Tuple[int, int], str]) -> List[ValidationIssue]:
+def _paint(ws, issues: List[ValidationIssue], notes: Dict[Cell, str],
+           drafted: Optional[Dict[Cell, Tuple[Dict[str, float], str]]] = None,
+           ) -> List[ValidationIssue]:
     """Repaint the Sheet's pink highlights and the check's cell notes from
-    ``issues`` (``notes``: the tab's notes now, from ``read_notes``); return them."""
+    ``issues`` (``notes``: the tab's notes now, from ``read_notes``), and the
+    colour and note of each cell still Claude's draft from ``drafted``
+    (``draft_answers.draft_marks``); return the issues."""
+    drafted = drafted or {}
     clear_highlights(ws)
-    highlight_cells(ws, [issue.cell for issue in issues if issue.cell is not None])
-    write_notes(ws, notes, issues)
+    highlight_cells(ws, [issue.cell for issue in issues if issue.cell is not None],
+                    {k: colour for k, (colour, _) in drafted.items()})
+    write_notes(ws, notes, issues, {k: note for k, (_, note) in drafted.items()})
     return issues
 
 
@@ -1212,6 +1273,7 @@ def revalidate_sheets(
                         print(f"    {issue}")
 
         lang_notices: Optional[list] = []
+        drafts_logged = logged_drafts(lang_id)
         for class_name, sid in sorted(drive_ids.class_sheets(config, lang_id).items()):
             try:
                 ss = doorway.open_spreadsheet(sid)
@@ -1228,17 +1290,18 @@ def revalidate_sheets(
             notice_lines: List[str] = []
             finished: List[str] = []
             system_tabs = set(system_tab_titles())
-            tab_notes = read_notes(ss)
+            tab_cells = read_cells(ss)
             for ws in ss.worksheets():
                 construction = ws.title
                 if construction in system_tabs:
                     continue
                 info = param_map.get(class_name, {}).get(construction, {})
+                notes, grid = tab_cells.get(construction, ({}, []))
                 try:
                     issues = _paint(ws, local_tab_issues(
                         lang_id, class_name, construction, info,
                         pair_row_constructions, keyed_row_constructions),
-                        tab_notes.get(construction, {}))
+                        notes, draft_marks(class_name, construction, grid, drafts_logged))
                     header_issue = _check_header_sync(ws, lang_id, class_name, construction)
                     if header_issue:
                         issues = [header_issue] + issues

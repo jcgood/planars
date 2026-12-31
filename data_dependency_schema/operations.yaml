@@ -646,6 +646,7 @@
   side_effects:
     - "updates highlight_cells/clear_highlights on live tabs to reflect current validation state"
     - "rewrites its own cell notes (from CHECK_NOTE_MARKER on) saying what is wrong with each invalid value, keeping any other note on the cell"
+    - "paints each cell still Claude's draft (records/drafts.tsv against the live values) its confidence colour and rewrites the draft part of its note; takes both away once the annotator replaces the draft"
     - "rewrites the Status tab's problems column (planar.yaml status_tab, role: problems) where it differs"
   idempotent: true
   idempotency_note: >-
@@ -698,6 +699,7 @@
   side_effects:
     - "--out: writes questions.md and answers.tsv into DIR (refused inside either repository)"
     - "--apply: writes answer cells and Source (or, with --mode tests, Example only) of wholly blank rows in one class sheet tab, through the Drive door"
+    - "--apply (answers mode): paints each drafted cell's background by Claude's confidence and writes its confidence and reasons into the cell's note (the draft part only; validate-coding keeps both while the cell is still the draft)"
     - "--apply: appends to coded_data/{lang}/records/drafts.tsv through the local-file door (archived, logged, committed and pushed in planars-data)"
   idempotent: true
   idempotency_note: >-

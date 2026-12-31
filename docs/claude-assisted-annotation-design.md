@@ -233,6 +233,12 @@ How it fits the rest:
   test sentences go into Example, the answers and Source stay blank for
   him, and Claude's expected answer goes only into the log. English only
   (unglossed examples); English `proform/vp_ellipsis` has 115 rows for it.
+- **Confidence shown in the sheet: built** (2026-12-31, Jeff): each cell
+  still Claude's draft carries a note with the confidence and reasons and
+  a colour by confidence, drawn from `records/drafts.tsv` by
+  `draft-answers --apply` and redrawn daily by `validate-coding` until the
+  annotator replaces the draft (`draft_answers.draft_marks`). A tab with
+  a row still a draft is no longer marked ready-for-review by the check.
 - **Next pieces, in order:** (a) on import, compare each drafted cell with
   the annotator's answer and fill the log's `review` column (accepted,
   corrected, unchecked); (b) the questions show the class's other

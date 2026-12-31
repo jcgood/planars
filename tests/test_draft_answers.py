@@ -271,3 +271,105 @@ def test_an_active_keystones_row_is_drafted_and_its_na_criteria_checked(env):
     assert not drafts and any("must be 'na' on the keystone" in p for p in problems)
     drafts, _, problems = da.read_answers(tab, answers("na"))
     assert not problems and [d.row for d in drafts] == [n]
+
+
+# --- what the annotator sees: Claude's confidence as a note and a colour ---
+
+def _apply_one(env, confidence: str = "low"):
+    """Draft the first row at ``confidence``; return (tab, its sheet row, the live tab)."""
+    doorway, run, out = env
+    run(*ARGS, "--out", str(out))
+    tab = da.load_tab(LANG, CLS, TAB)
+    first = tab.to_draft()[0][0]
+    path = _fill(out, 1, answer="n")
+    path.write_text(path.read_text().replace("\tmedium\t", f"\t{confidence}\t"))
+    said = run(*ARGS, "--answers", str(path), "--model", MODEL, "--by", BY, "--apply")
+    assert f"Marked {len(tab.criteria)} drafted cell(s)" in said
+    return tab, first, _live(doorway)
+
+
+def test_a_drafted_cell_shows_its_confidence(env):
+    tab, first, ws = _apply_one(env, "low")
+    header = ws.get_all_values()[0]
+    for c in tab.criteria:
+        cell = ws._cell(first - 1, header.index(c))
+        assert cell.background == da.DRAFT_COLOURS["low"]
+        assert cell.note == f"{CLAUDE_DRAFT_SOURCE_PREFIX}, low confidence: a test reason " \
+                            "(Sources: constructed examples)"
+    # Source and the identifying cells get neither.
+    assert ws._cell(first - 1, header.index(da.SOURCE_COLUMN)).note is None
+
+
+def test_tests_mode_shows_no_confidence(env):
+    doorway, run, out = env
+    run(*TEST_ARGS, "--out", str(out))
+    tab = da.load_tab(LANG, CLS, TAB, da.TESTS)
+    first = tab.to_draft()[0][0]
+    run(*TEST_ARGS, "--answers", str(_fill(out, 1, answer="n", mode=da.TESTS)),
+        "--model", MODEL, "--by", BY, "--apply")
+    ws = _live(doorway)
+    header = ws.get_all_values()[0]
+    assert all(ws._cell(first - 1, header.index(c)).note is None for c in tab.criteria)
+    assert da.logged_drafts(LANG) == {}
+
+
+def test_the_check_takes_the_marks_away_once_the_annotator_replaces_the_draft(env):
+    from coding import validate_coding as vc
+    tab, first, ws = _apply_one(env, "high")
+    header = ws.get_all_values()[0]
+    c = header.index(tab.criteria[0])
+    cell = ws._cell(first - 1, c)
+    cell.note = "the annotator's own\n\n" + cell.note
+
+    def repaint():
+        notes, grid = vc.read_cells(ws.spreadsheet).get(TAB)
+        vc._paint(ws, [], notes, da.draft_marks(CLS, TAB, grid, da.logged_drafts(LANG)))
+
+    def marked() -> bool:
+        if cell.background == da.DRAFT_COLOURS["high"]:
+            assert cell.note.startswith("the annotator's own\n\n" + da.DRAFT_NOTE_MARKERS[0])
+            return True
+        assert cell.background == vc._WHITE and cell.note == "the annotator's own"
+        return False
+
+    repaint()
+    assert marked(), "still Claude's draft: the daily repaint keeps both"
+    ws.update_cell(first, c + 1, "y")
+    repaint()
+    assert not marked(), "the annotator changed the answer: the cell is theirs"
+    ws.update_cell(first, c + 1, "n")
+    repaint()
+    assert marked(), "back to Claude's answer, Source still the draft mark"
+    ws.update_cell(first, header.index(da.SOURCE_COLUMN) + 1, "my fieldwork")
+    repaint()
+    assert not marked(), "the Source mark replaced: checked by the annotator"
+
+
+def test_pink_and_the_checks_note_go_over_a_draft():
+    from coding import validate_coding as vc
+
+    class _Ws:
+        id = 7
+    invalid = vc._invalid("w", 3, "x", "c", "q", "should be 'na'", (2, 3), "unexpected 'q'")
+    draft = f"{CLAUDE_DRAFT_SOURCE_PREFIX}, low confidence: why"
+    (req,) = vc.note_requests(_Ws, {(2, 3): "mine"}, [invalid], {(2, 3): draft})
+    assert req["updateCells"]["rows"][0]["values"][0]["note"] == \
+        f"mine\n\n{draft}\n\n{vc.CHECK_NOTE_MARKER}unexpected 'q'"
+    # Each part is read back as it was written; None leaves a part alone.
+    whole = f"mine\n\n{draft}\n\n{vc.CHECK_NOTE_MARKER}unexpected 'q'"
+    assert vc._split_note(whole) == ("mine", draft, f"{vc.CHECK_NOTE_MARKER}unexpected 'q'")
+    assert vc.note_requests(_Ws, {(2, 3): whole}, None, {(2, 3): draft}) == []
+    (req,) = vc.note_requests(_Ws, {(2, 3): whole}, None, {})
+    assert req["updateCells"]["rows"][0]["values"][0]["note"] == \
+        f"mine\n\n{vc.CHECK_NOTE_MARKER}unexpected 'q'"
+
+
+def test_a_tab_with_claude_drafts_is_not_marked_finished(monkeypatch):
+    """However full, a tab with a row still Claude's draft is not finished:
+    the check must not mark it ready-for-review for the annotator."""
+    from coding import validate_coding as vc
+    rows = [["Element", "Source"], ["x", f"{CLAUDE_DRAFT_SOURCE_PREFIX} (Jeff Good, 2026-12-31)"]]
+    monkeypatch.setattr(vc, "_read_tsv_rows", lambda *a: rows)
+    assert not vc.looks_finished([], vc.STATUS_IN_PROGRESS, LANG, CLS, TAB)
+    rows[1][1] = "my fieldwork"
+    assert vc.looks_finished([], vc.STATUS_IN_PROGRESS, LANG, CLS, TAB)
