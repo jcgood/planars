@@ -338,6 +338,21 @@ def keystone_relation(class_name: str) -> str:
     return value
 
 
+def span_rule_hash(class_name: str) -> str:
+    """The class's stamped ``span_rule_hash`` in
+    diagnostic_classes_status.yaml (sync-span-rule-hashes writes it from the
+    class's span_rule). With the class, it names the exact rule a span was
+    derived by. Raises if the class has no stamped hash: there is no
+    default."""
+    text = _res_files("schemas").joinpath("diagnostic_classes_status.yaml").read_text(encoding="utf-8")
+    entries = {c["name"]: c for c in (yaml.safe_load(text) or {}).get("classes", [])}
+    value = (entries.get(class_name) or {}).get("span_rule_hash")
+    if not value:
+        raise KeyError(f"diagnostic_classes_status.yaml has no span_rule_hash for {class_name!r}; "
+                       "run python -m coding sync-span-rule-hashes --apply")
+    return str(value)
+
+
 PAIR_ROWS = "pair_rows"
 KEYED_ROWS = "keyed_rows"
 ROW_TYPES = (ELEMENT_ROWS, PAIR_ROWS, KEYED_ROWS)

@@ -74,7 +74,7 @@ from planars.layout import class_folders
 from planars.spans import gained_position_counts
 from planars.schema_values import (
     ELEMENT_ROWS, KEYSTONE_AGNOSTIC, KEYSTONE_INHERENT, KEYSTONE_RELATION_NEEDS_REVIEW,
-    TRAILING_COLUMNS, is_keystone, keystone_relation, row_columns, row_type,
+    TRAILING_COLUMNS, is_keystone, keystone_relation, row_columns, row_type, span_rule_hash,
 )
 
 # ---------------------------------------------------------------------------
@@ -413,19 +413,20 @@ def _context_rows(class_name: str, construction: str, result: dict, lang_id: str
     names = result["position_number_to_name"]
     rows = []
 
-    def add(label, key, span):
+    def add(label, key, span, context):
         row = _row(lang_id, class_name, label, key, span)
         row.pop("_Base_Key")
-        row.update(Construction=construction, Position_Basis="partial", Gained_Positions=[])
+        row.update(Construction=construction, Position_Basis="partial", Gained_Positions=[],
+                   Context=context)
         rows.append(row)
 
     for context, spans in context_spans(contexts, evidence).items():
         tied = len(spans["minimal"]) > 1
         for forms, span in spans["minimal"]:
             add(_context_label(prefix, context, min_variant, forms, contexts[context], names, tied),
-                min_key, span)
+                min_key, span, context)
         if spans["maximal"] is not None:
-            add(f"{prefix} {context} {max_variant}", max_key, spans["maximal"])
+            add(f"{prefix} {context} {max_variant}", max_key, spans["maximal"], context)
     return rows
 
 
@@ -470,7 +471,11 @@ def project_spans(repo_root) -> Tuple[pd.DataFrame, dict]:
       DataFrame columns: Language, Test_Labels, Analysis, Span_Key, Left_Edge,
         Right_Edge, Size, Construction, Position_Basis, Gained_Positions
         (see _span_rows; Test_Labels repeat across a class's constructions,
-        so a span is identified by Analysis + Construction + Span_Key)
+        so a span is identified by Analysis + Construction + Span_Key, and
+        a context span also by Context and Test_Labels), then TYPE_COLUMNS:
+        Extent, Gaps, Positions, Context, Keystone_Relation, Span_Rule_Hash
+        (_with_type_columns). These reach the analysis bundles' spans.tsv
+        and the released dataset, not the PDF report or the charts.
       lang_meta: {lang_id: {"keystone_pos": int, "pos_to_name": {int: str}}}
 
     Each language has its own independent planar structure and position numbering.
@@ -517,6 +522,25 @@ def _span_tabs(lang_dir: Path):
                 yield class_name, tsv.stem, tsv
 
 
+TYPE_COLUMNS = ("Extent", "Gaps", "Positions", "Context", "Keystone_Relation", "Span_Rule_Hash")
+
+
+def _with_type_columns(row: dict, class_name: str) -> dict:
+    """The row with the columns that let each typological distinction be
+    recovered from the results (Jeff, 2026-12-30): Extent, Gaps and
+    Positions parsed from its Span_Key (planars/span_keys.py, a strict
+    grammar: an unplaced word is an error); Context (the context of a
+    context span, "" otherwise); Keystone_Relation (the class's, from
+    diagnostic_classes.yaml); Span_Rule_Hash (the class's stamped hash, which
+    with Analysis names the rule; metrical's two paths differ by key)."""
+    from planars.span_keys import parse_span_key
+    row = {**row, **parse_span_key(row["Span_Key"])}
+    row.setdefault("Context", "")
+    row["Keystone_Relation"] = keystone_relation(class_name)
+    row["Span_Rule_Hash"] = span_rule_hash(class_name)
+    return row
+
+
 def _collect_spans(repo_root: Path, lang_id: Optional[str] = None):
     """Internal: collect spans from coded_data/ TSVs.
 
@@ -534,8 +558,9 @@ def _collect_spans(repo_root: Path, lang_id: Optional[str] = None):
         for class_name, construction, tsv in _span_tabs(lang_dir):
             derive_fn = _CLASS_HANDLERS[class_name][0]
             result = derive_fn(tsv, strict=False)
-            rows.extend(_span_rows(class_name, construction, result, lid))
-            rows.extend(_context_rows(class_name, construction, result, lid, contexts))
+            tab_rows = (_span_rows(class_name, construction, result, lid)
+                        + _context_rows(class_name, construction, result, lid, contexts))
+            rows.extend(_with_type_columns(r, class_name) for r in tab_rows)
             if lid not in lang_meta:
                 lang_meta[lid] = {
                     "keystone_pos": result["keystone_position"],

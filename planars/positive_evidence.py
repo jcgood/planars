@@ -99,7 +99,11 @@ def no_evidence(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
 # The trigger-target reading (tonosegmental, and tonal's trigger-target
 # path): the domain is the union of a process's targets and the elements
 # that bring it about, and a context's minimal form must hold one of each.
-TARGET, TRIGGER = "target", "trigger"
+# The rule reads these two by name, as metrical's reads accented; that both
+# are a class's criteria is the schema's (tonosegmental's required_criteria,
+# tonal's trigger-target path), checked when a tab is read.
+TARGET = "target"
+TRIGGER = "trigger"
 
 
 def target_na_not_trigger(df: pd.DataFrame, criteria: List[str]) -> pd.Series:

@@ -225,7 +225,11 @@ the Zenodo record.
 - `coded_data/{lang_id}/changes.tsv`: every change to these files, when, and by which command.
 - `schemas/`: the definitions the annotation is read with; `codebook.md` is them in prose.
 - `derived/`: computed by the code from the files above, never typed:
-  `spans.tsv` (each test's strict and loose, complete and partial spans),
+  `spans.tsv` (each test's strict and loose, complete and partial spans; its
+  `Extent`, `Gaps` and `Positions` columns say which, read from `Span_Key`,
+  `Context` names a context span's context, `Keystone_Relation` whether the
+  class is defined by reference to the verb root, and `Span_Rule_Hash` with
+  `Analysis` the exact span rule it was derived by),
   `completeness.tsv`, and the laminar analysis:
 {analysis}
 - `release.json`: the versions above and every file's sha256.

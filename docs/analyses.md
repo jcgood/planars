@@ -99,6 +99,8 @@ This gives four span variants per analysis:
 
 Some analyses (stress, aspiration) use a **blocked span** instead: expand from the keystone outward, stopping just before the first position where a blocking condition holds. The keystone itself always remains in the domain.
 
+**The distinctions as columns.** So that each typological distinction can be recovered from the results, not only from prose (Jeff, 2026-12-30), every row of the span table (`planars.reports.language_spans`, behind the analysis bundles' domains files and a release's `derived/spans.tsv`) carries `Extent` (minimal / maximal / blank), `Gaps` (strict / loose / blank) and `Positions` (complete / partial / blank), parsed from its `Span_Key` by a strict grammar (`planars/span_keys.py`: a word it cannot place is an error); `Context` (a context span's context); `Keystone_Relation` (the class's); and `Span_Rule_Hash` (the class's stamped hash, which with `Analysis` names the exact rule). The PDF report and the charts show labels only, as before.
+
 ---
 
 ## Analysis modules

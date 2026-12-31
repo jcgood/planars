@@ -69,7 +69,7 @@ from coding import versions
 from laminar.datasets import REPO, repo_relative
 from laminar.planars_groupings import planars_domain_type
 from planars.languages import get_display_name
-from planars.reports import completeness_summary, language_completeness, language_spans
+from planars.reports import TYPE_COLUMNS, completeness_summary, language_completeness, language_spans
 from planars.schema_values import class_domain_types, is_keystone
 
 CODED_DATA = REPO / "coded_data"
@@ -78,11 +78,13 @@ GROUPINGS_BY = {"types": "planars_types", "classes": "planars_classes"}
 SELECTIONS = ("all", "complete", "partial", "distinct")
 
 # The domains file's columns: the five the analysis reads, then the ones it
-# carries for the record.
+# carries for the record, the span table's type columns last
+# (planars.reports.TYPE_COLUMNS: Extent, Gaps, Positions, Context,
+# Keystone_Relation, Span_Rule_Hash).
 DOMAIN_COLUMNS = ["Test_Labels", "Domain_Type", "Left_Edge", "Right_Edge", "Size",
                   "Class", "Construction", "Span_Key", "Position_Basis",
                   "Weight_Mean_Ratio", "Weight_Weakest", "Weight_Element_Share",
-                  "Gained_Positions", "Same_Span_As"]
+                  "Gained_Positions", "Same_Span_As", *TYPE_COLUMNS]
 
 
 def analysis_dir(lang_id: str) -> Path:
