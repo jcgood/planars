@@ -50,8 +50,13 @@ by its shape's identifying columns (``row_columns``: Element, Position_Name
 and Position_Number; or a pair shape's), joined into one ``item``. A row
 is drafted only whole: every criterion blank and Source blank (and, in
 tests mode, Example blank; free-entry criteria aside, which may stay
-blank), and, on an element-row tab, not the keystone's row (a pair naming
-the keystone is drafted). Source is per row, and a row-level mark
+blank). On an element-row tab the keystone's row is drafted only where
+the keystone is active (``keystone_active``, read through
+``make_forms.resolve_keystone_active``; unset or "[NEEDS REVIEW]" counts
+as inactive, as the schema says), and then its ``keystone_na_criteria``
+must be answered ``na``; where it is inactive the row is left for the
+annotator's ``na``. A pair naming the keystone is drafted like any other.
+Source is per row, and a row-level mark
 (``is_claude_draft``) on a row the annotator half-filled would call their
 answers drafts. For the same reason a row in answers.tsv is written only
 if every criterion in it is drafted; a row left wholly blank is skipped.
@@ -149,6 +154,11 @@ class Tab:
     criteria: List[str]              # the criterion columns drafted
     values: Dict[str, List[str]]     # what each allows
     mode: str = ANSWERS
+    # Whether the keystone's row is answered in this tab (keystone_active,
+    # make_forms.resolve_keystone_active), and the criteria that are always
+    # 'na' on it even then (keystone_na_criteria).
+    keystone_active: bool = False
+    keystone_na: Tuple[str, ...] = ()
 
     @property
     def header(self) -> List[str]:
@@ -178,16 +188,22 @@ class Tab:
         # keystone as one of its elements and is drafted like any other.
         return self.kind == ELEMENT_ROWS and is_keystone(self.cell(row, POSITION_NAME))
 
+    def is_skipped_keystone_row(self, row: List[str]) -> bool:
+        """The keystone's row where it is not answered (keystone inactive:
+        the annotator codes it 'na'). Where it is active, it is drafted."""
+        return self.is_keystone_row(row) and not self.keystone_active
+
     def to_draft(self) -> List[Tuple[int, List[str]]]:
         """(sheet row number, row) for every row to draft."""
         return [(n, r) for n, r in enumerate(self.rows[1:], start=2)
-                if not self.is_keystone_row(r) and self.is_blank(r)]
+                if not self.is_skipped_keystone_row(r) and self.is_blank(r)]
 
     def examples(self) -> List[List[str]]:
-        """Rows the annotator has answered: complete, not the keystone's,
-        and not a Claude draft (which shows Claude's judgement, not theirs)."""
+        """Rows the annotator has answered: complete, not an inactive
+        keystone's, and not a Claude draft (which shows Claude's judgement,
+        not theirs)."""
         return [r for r in self.rows[1:]
-                if not self.is_keystone_row(r) and self.is_answered(r)
+                if not self.is_skipped_keystone_row(r) and self.is_answered(r)
                 and not is_claude_draft(self.cell(r, SOURCE_COLUMN))]
 
 
@@ -220,7 +236,13 @@ def load_tab(lang_id: str, class_name: str, construction: str, mode: str = ANSWE
     criteria = [c for c in info["params"] if c in rows[0] and not free_entry_kind(values.get(c))]
     if not criteria:
         raise Refused(f"{class_name}/{construction} has no criterion to draft.")
-    return Tab(lang_id, class_name, construction, kind, ids, rows, criteria, values, mode)
+    from .make_forms import resolve_keystone_active, resolve_keystone_na_criteria
+    # None ("[NEEDS REVIEW]" or unset) is treated as inactive, as the schema
+    # says (diagnostic_classes.yaml, keystone_active_default).
+    active = bool(resolve_keystone_active(lang_id, class_name, construction))
+    keystone_na = tuple(c for c in resolve_keystone_na_criteria(class_name) if c in criteria)
+    return Tab(lang_id, class_name, construction, kind, ids, rows, criteria, values, mode,
+               keystone_active=active, keystone_na=keystone_na)
 
 
 def _positions(lang_id: str) -> List[List[str]]:
@@ -313,6 +335,15 @@ def questions_text(tab: Tab) -> str:
         allowed = ", ".join(tab.values.get(c) or [])
         out.append(f"- **{c}** ({allowed}): "
                    f"{defs.get(c) or '(no definition in schemas/diagnostic_criteria.yaml)'}")
+    if tab.kind == ELEMENT_ROWS:
+        if tab.keystone_active:
+            na = (f" except {', '.join(f'`{c}`' for c in tab.keystone_na)}, which are `na` "
+                  f"there" if tab.keystone_na else "")
+            out += ["", "The keystone's row (the verb stem) is answered in this tab like any "
+                        f"other row{na}."]
+        else:
+            out += ["", "The keystone's row (the verb stem) is not drafted: in this tab it is "
+                        "`na`, for the annotator to enter."]
     out += ["", "## The planar structure: positions and their elements", ""]
     out.append(_table(["position", "name", "elements"], _positions(tab.lang_id)))
     out += ["", f"## Answered rows ({len(answered)})", ""]
@@ -455,6 +486,10 @@ def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]
         cells = {}
         for ln in filled:
             problem, cell = _line_problem(tab, ln["criterion"], ln)
+            if (not problem and tab.is_keystone_row(r) and ln["criterion"] in tab.keystone_na
+                    and cell["answer"] != "na"):
+                problem = (f"must be 'na' on the keystone's row (keystone_na_criteria, "
+                           f"schemas/diagnostic_classes.yaml)")
             if problem:
                 problems.append(f"{label}, {ln['criterion']}: {problem}")
             else:

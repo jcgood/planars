@@ -231,3 +231,43 @@ def test_tests_mode_refuses_a_glossed_language(monkeypatch):
     monkeypatch.setattr(da, "example_style", lambda lang: "glossed")
     with pytest.raises(da.Refused, match="few-shot"):
         da.load_tab(LANG, CLS, TAB, da.TESTS)
+
+
+# --- the keystone's row: drafted only where the keystone is active ---
+
+def _blank_keystone(tab):
+    tab.rows = [list(r) for r in tab.rows]
+    rows = [r for r in tab.rows[1:] if tab.is_keystone_row(r)]
+    assert rows, "the test needs an element-row tab with a keystone row"
+    for c in tab.must_be_blank:
+        rows[0][tab.header.index(c)] = ""
+    return rows[0]
+
+
+def test_an_inactive_keystones_row_is_not_drafted(env):
+    tab = da.load_tab(LANG, CLS, TAB)
+    tab.keystone_active = False
+    row = _blank_keystone(tab)
+    assert row not in [r for _, r in tab.to_draft()]
+    assert "is not drafted" in da.questions_text(tab)
+
+
+def test_an_active_keystones_row_is_drafted_and_its_na_criteria_checked(env):
+    tab = da.load_tab(LANG, CLS, TAB)
+    tab.keystone_active, tab.keystone_na = True, (tab.criteria[0],)
+    row = _blank_keystone(tab)
+    n = next(n for n, r in tab.to_draft() if r is row)
+    assert "answered in this tab like any other row" in da.questions_text(tab)
+    fp = file_door.fingerprint(da.questions_text(tab))
+
+    def answers(first: str) -> str:
+        lines = ["\t".join(da.COLUMNS[da.ANSWERS])]
+        for c in tab.criteria:
+            a = first if c == tab.criteria[0] else "y"
+            lines.append("\t".join([fp, str(n), tab.item(row), c, a, "high", "a reason", "ms."]))
+        return "\n".join(lines) + "\n"
+
+    drafts, _, problems = da.read_answers(tab, answers("y"))
+    assert not drafts and any("must be 'na' on the keystone" in p for p in problems)
+    drafts, _, problems = da.read_answers(tab, answers("na"))
+    assert not problems and [d.row for d in drafts] == [n]

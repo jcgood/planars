@@ -425,12 +425,10 @@ def resolve_keystone_active(
                     return _val
                 # construction not in dict → fall through to class default
 
-    # Level 2: diagnostic_classes.yaml default
-    try:
-        from .schemas import load_diagnostic_classes
-        _schema = load_diagnostic_classes()
-    except Exception:
-        return None
+    # Level 2: diagnostic_classes.yaml default. A schema that fails to load
+    # raises: falling back to "inactive" would hide it.
+    from .schemas import load_diagnostic_classes
+    _schema = load_diagnostic_classes()
     for _cls in _schema.get("classes", []):
         if _cls.get("name") == class_name:
             _default = _cls.get("keystone_active_default")
@@ -452,11 +450,8 @@ def resolve_keystone_na_criteria(
     Reads keystone_na_criteria from diagnostic_classes.yaml. Returns an empty list
     if the field is absent or the class is not found.
     """
-    try:
-        from .schemas import load_diagnostic_classes
-        _schema = load_diagnostic_classes()
-    except Exception:
-        return []
+    from .schemas import load_diagnostic_classes
+    _schema = load_diagnostic_classes()   # raises if it fails to load
     for _cls in _schema.get("classes", []):
         if _cls.get("name") == class_name:
             val = _cls.get("keystone_na_criteria")
