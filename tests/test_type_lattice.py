@@ -59,3 +59,28 @@ def test_leaves_with_the_same_types_are_one_leaf_type():
 
 def test_the_layout_is_the_same_every_time():
     assert tl.hierarchy_layout(tl.leaves()) == tl.hierarchy_layout(tl.leaves())
+
+
+def test_gaps_are_markers_never_types():
+    """A leaf with no type in a dimension gets a bracketed marker, never a
+    value like "none" (Jeff, 2026-12-31), and every procedure has an
+    explicit extent rule."""
+    assert set(tl.EXTENT_RULE) == set(tl.PROCEDURES)
+    for leaf in tl.leaves():
+        for dim in tl.DIMENSIONS:
+            assert leaf[dim] != "none"
+            assert not leaf[dim].startswith("[") or tl.is_marker(leaf[dim])
+
+
+def test_an_unknown_keystone_relation_is_an_error(tmp_path):
+    import shutil
+    import yaml
+    (tmp_path / "schemas").mkdir()
+    for name in ("diagnostic_classes.yaml", "terms.yaml"):
+        shutil.copy(tl.ROOT / "schemas" / name, tmp_path / "schemas" / name)
+    path = tmp_path / "schemas" / "diagnostic_classes.yaml"
+    data = yaml.safe_load(path.read_text())
+    data["classes"][0]["keystone_relation"] = "sometimes"
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError, match="keystone_relation"):
+        tl.leaves(tmp_path)

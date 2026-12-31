@@ -8,29 +8,29 @@ Each class, or each path of a class with more than one, is a leaf; it takes one 
 
 | Leaf | KEYSTONE | DOMAIN | PROCEDURE | EXTENT FROM |
 |---|---|---|---|---|
-| ciscategorial | inherent | morphosyntactic | outward-from-keystone | none |
-| subspanrepetition | inherent | morphosyntactic | outward-from-keystone | none |
-| noninterruption | inherent | morphosyntactic | outward-from-keystone | none |
-| nonpermutability | inherent | morphosyntactic | outward-from-keystone | none |
-| coreference | inherent | morphosyntactic | outward-from-keystone | none |
+| ciscategorial | inherent | morphosyntactic | outward-from-keystone | [NO TYPE YET] |
+| subspanrepetition | inherent | morphosyntactic | outward-from-keystone | [UNPLACED] |
+| noninterruption | inherent | morphosyntactic | outward-from-keystone | [NO TYPE YET] |
+| nonpermutability | inherent | morphosyntactic | outward-from-keystone | [UNPLACED] |
+| coreference | inherent | morphosyntactic | outward-from-keystone | [NO TYPE YET] |
 | free_occurrence | inherent | indeterminate | free-form-edges | edges-vs-dependents |
-| proform | inherent | morphosyntactic | outward-from-keystone | none |
-| idiom | [NEEDS REVIEW] | morphosyntactic | outward-from-keystone | none |
-| biuniqueness_deviations | agnostic | indeterminate | deviation | none |
-| repair | [NEEDS REVIEW] | phonological | outward-from-keystone | none |
+| proform | inherent | morphosyntactic | outward-from-keystone | [NO TYPE YET] |
+| idiom | [NEEDS REVIEW] | morphosyntactic | outward-from-keystone | [NO TYPE YET] |
+| biuniqueness_deviations | agnostic | indeterminate | deviation | [NO TYPE YET] |
+| repair | [NEEDS REVIEW] | phonological | outward-from-keystone | [NO TYPE YET] |
 | metrical (positive-evidence path) | inherent | phonological | positive-evidence | contexts |
 | metrical (blocked-span path) | inherent | phonological | blocked-span | boundaries |
-| phrasal_accent | [NEEDS REVIEW] | phonological | none | none |
+| phrasal_accent | [NEEDS REVIEW] | phonological | [NO SPAN RULE] | [NO SPAN RULE] |
 | segmental | agnostic | phonological | positive-evidence | contexts |
 | tonal | agnostic | phonological | positive-evidence | contexts |
 | tonosegmental | agnostic | phonological | positive-evidence | contexts |
 | intonational | agnostic | phonological | positive-evidence | contexts |
-| pausing | [NEEDS REVIEW] | phonological | outward-from-keystone | none |
-| play_language | [NEEDS REVIEW] | phonological | outward-from-keystone | none |
+| pausing | [NEEDS REVIEW] | phonological | outward-from-keystone | [NO TYPE YET] |
+| play_language | [NEEDS REVIEW] | phonological | outward-from-keystone | [NO TYPE YET] |
 
 ## KEYSTONE × PROCEDURE
 
-| KEYSTONE \ PROCEDURE | positive-evidence | blocked-span | outward-from-keystone | deviation | free-form-edges | none |
+| KEYSTONE \ PROCEDURE | positive-evidence | blocked-span | outward-from-keystone | deviation | free-form-edges | [NO SPAN RULE] |
 |---|---|---|---|---|---|---|
 | inherent | metrical (positive-evidence path) | metrical (blocked-span path) | ciscategorial, subspanrepetition, noninterruption, nonpermutability, coreference, proform | · | free_occurrence | · |
 | agnostic | segmental, tonal, tonosegmental, intonational | · | · | biuniqueness_deviations | · | · |
@@ -38,31 +38,33 @@ Each class, or each path of a class with more than one, is a leaf; it takes one 
 
 ## PROCEDURE × EXTENT FROM
 
-| PROCEDURE \ EXTENT FROM | contexts | boundaries | edges-vs-dependents | none |
-|---|---|---|---|---|
-| positive-evidence | metrical (positive-evidence path), segmental, tonal, tonosegmental, intonational | · | · | · |
-| blocked-span | · | metrical (blocked-span path) | · | · |
-| outward-from-keystone | · | · | · | ciscategorial, subspanrepetition, noninterruption, nonpermutability, coreference, proform, idiom, repair, pausing, play_language |
-| deviation | · | · | · | biuniqueness_deviations |
-| free-form-edges | · | · | free_occurrence | · |
-| none | · | · | · | phrasal_accent |
+| PROCEDURE \ EXTENT FROM | contexts | boundaries | edges-vs-dependents | [UNPLACED] | [NO TYPE YET] | [NO SPAN RULE] |
+|---|---|---|---|---|---|---|
+| positive-evidence | metrical (positive-evidence path), segmental, tonal, tonosegmental, intonational | · | · | · | · | · |
+| blocked-span | · | metrical (blocked-span path) | · | · | · | · |
+| outward-from-keystone | · | · | · | subspanrepetition, nonpermutability | ciscategorial, noninterruption, coreference, proform, idiom, repair, pausing, play_language | · |
+| deviation | · | · | · | · | biuniqueness_deviations | · |
+| free-form-edges | · | · | free_occurrence | · | · | · |
+| [NO SPAN RULE] | · | · | · | · | · | phrasal_accent |
 
 ## The hierarchy
 
 [diagnostics-type-hierarchy.pdf](diagnostics-type-hierarchy.pdf), drawn as HPSG type hierarchies are (Müller et al., langsci 259): the top type, each dimension a partition (boxed, small caps), its types beneath it, and the leaf types at the bottom, each inheriting one type from every partition. Classes whose types are the same in all four dimensions are one leaf type, listed together. Source: [diagnostics-type-hierarchy.tex](diagnostics-type-hierarchy.tex).
 
+## Where work is needed
+
+Bracketed values are markers, not types: each says what the leaf still needs. In the picture they are grey and dashed.
+
+- **[NEEDS REVIEW]** (a value the schema marks for a person to decide): KEYSTONE of idiom, repair, phrasal_accent, pausing, play_language.
+- **[NO SPAN RULE]** (no analysis module yet, so nothing to read a procedure or extent from): PROCEDURE of phrasal_accent; EXTENT FROM of phrasal_accent.
+- **[UNPLACED]** (the class reports a minimal/maximal sense the lattice has no type for): EXTENT FROM of subspanrepetition (maximum_fillable, maximum_widescope_left, maximum_widescope_right, maximum_narrowscope_left, maximum_narrowscope_right), nonpermutability (minimal_flexible_span, maximal_flexible_span).
+- **[NO TYPE YET]** (no minimal/maximal pair; whether that is a type of its own is open): EXTENT FROM of ciscategorial, noninterruption, coreference, proform, idiom, biuniqueness_deviations, repair, pausing, play_language.
+
 ## What it shows
 
-- **Another sense of minimal/maximal:** subspanrepetition reports maximum_fillable, maximum_widescope_left, maximum_widescope_right, maximum_narrowscope_left, maximum_narrowscope_right, but takes its extent from none of contexts, boundaries or edges-vs-dependents.
-- **Another sense of minimal/maximal:** nonpermutability reports minimal_flexible_span, maximal_flexible_span, but takes its extent from none of contexts, boundaries or edges-vs-dependents.
-- **Fits no KEYSTONE cell:** idiom is [NEEDS REVIEW] (no spans derived until decided).
-- **Fits no KEYSTONE cell:** repair is [NEEDS REVIEW] (no spans derived until decided).
-- **Fits no KEYSTONE cell:** phrasal_accent is [NEEDS REVIEW] (no spans derived until decided).
-- **Fits no PROCEDURE cell:** phrasal_accent has no analysis module, so no span rule.
-- **Fits no KEYSTONE cell:** pausing is [NEEDS REVIEW] (no spans derived until decided).
-- **Fits no KEYSTONE cell:** play_language is [NEEDS REVIEW] (no spans derived until decided).
-- **The four dimensions cannot tell these apart:** ciscategorial, subspanrepetition, noninterruption, nonpermutability, coreference, proform (all inherent / morphosyntactic / outward-from-keystone / none).
-- **The four dimensions cannot tell these apart:** repair, pausing, play_language (all [NEEDS REVIEW] / phonological / outward-from-keystone / none).
+- **The four dimensions cannot tell these apart:** ciscategorial, noninterruption, coreference, proform (all inherent / morphosyntactic / outward-from-keystone / [NO TYPE YET]).
+- **The four dimensions cannot tell these apart:** subspanrepetition, nonpermutability (all inherent / morphosyntactic / outward-from-keystone / [UNPLACED]).
+- **The four dimensions cannot tell these apart:** repair, pausing, play_language (all [NEEDS REVIEW] / phonological / outward-from-keystone / [NO TYPE YET]).
 - **The four dimensions cannot tell these apart:** segmental, tonal, tonosegmental, intonational (all agnostic / phonological / positive-evidence / contexts).
-- **EXTENT FROM is not independent of PROCEDURE:** boundaries is the blocked-span procedure's alone and edges-vs-dependents the free-form-edges procedure's (this command reads them so); only contexts crosses procedures in principle, and so far only positive-evidence leaves take it.
+- **EXTENT FROM is not independent of PROCEDURE:** each procedure has one extent source or none (EXTENT_RULE); contexts could cross procedures in principle, but so far only positive-evidence leaves take it.
 - **Defined but not appropriate to its class:** coreference: referential (in diagnostic_criteria.yaml, not in the class's required or optional criteria).

@@ -14,19 +14,29 @@ default.
   itself (planars/reports.py ``_CLASS_HANDLERS`` names it): the shared
   span-building function its code calls (``PROCEDURE_OF``). A module that
   calls two (metrical) gives one leaf per procedure, its paths; one that
-  calls none is an error. A class with no analysis module (no span rule
-  yet) is a leaf with PROCEDURE "none".
-- **EXTENT FROM**: where a leaf's minimal/maximal pair comes from:
-  ``contexts`` (the class is in terms.yaml ``context_analyses`` and the
-  leaf reads positive evidence, the positions contexts are read from),
-  ``boundaries`` (the blocked-span procedure: two blocking conditions),
-  ``edges-vs-dependents`` (the free-form-edges procedure), else ``none``.
+  calls none is an error. A class with no analysis module is a leaf whose
+  PROCEDURE (and EXTENT FROM) is the marker ``[NO SPAN RULE]``.
+- **EXTENT FROM**: where a leaf's minimal/maximal pair comes from, by its
+  procedure (``EXTENT_RULE``, one entry per procedure; an unregistered one
+  is an error): ``contexts`` (positive evidence, for a class in terms.yaml
+  ``context_analyses``; positive evidence outside it is an error),
+  ``boundaries`` (blocked-span: two blocking conditions),
+  ``edges-vs-dependents`` (free-form-edges). Outward-from-keystone and
+  deviation give no pair: the marker ``[UNPLACED]`` when the class's span
+  keys still say minimal/maximal (a sense the lattice has no type for),
+  else ``[NO TYPE YET]``.
+
+**Markers, not types (Jeff, 2026-12-31).** A gap is never drawn as a type
+such as "none": the picture is for seeing the system and where work is
+needed. Each marker (``MARKERS``, with what it asks for) is bracketed and
+drawn grey and dashed: ``[NEEDS REVIEW]`` (the schema's, a person must
+decide), ``[NO SPAN RULE]``, ``[UNPLACED]``, ``[NO TYPE YET]``. The document
+lists the leaves at each under "Where work is needed".
 
 The document also lists what the lattice shows, computed, not written:
-classes that fit no cell, span keys that say minimal/maximal for a leaf
-whose EXTENT FROM is none (another sense of the words), pairs of dimensions
-where one value fixes the other, and criteria defined for a class that the
-class does not declare. The dry run also prints the criteria a class
+where work is needed, leaves the four dimensions cannot tell apart, pairs of
+dimensions where one value fixes the other, and criteria defined for a
+class that the class does not declare. The dry run also prints the criteria a class
 declares that no language codes (read from planars-data, so kept out of the
 document).
 
@@ -75,10 +85,39 @@ PROCEDURE_OF = {
     "classify_form":       "deviation",
     "bound_keystone_span": "free-form-edges",
 }
+# Markers: where a leaf has no type yet, and what that asks for. Never a
+# type: drawn grey and dashed, listed under "Where work is needed".
+NEEDS_REVIEW = "[NEEDS REVIEW]"   # written so in diagnostic_classes.yaml
+NO_SPAN_RULE = "[NO SPAN RULE]"
+UNPLACED = "[UNPLACED]"
+NO_TYPE_YET = "[NO TYPE YET]"
+MARKERS = {
+    NEEDS_REVIEW: "a value the schema marks for a person to decide",
+    NO_SPAN_RULE: "no analysis module yet, so nothing to read a procedure or extent from",
+    UNPLACED: "the class reports a minimal/maximal sense the lattice has no type for",
+    NO_TYPE_YET: "no minimal/maximal pair; whether that is a type of its own is open",
+}
+KEYSTONE_VALUES = ("inherent", "agnostic", NEEDS_REVIEW)
 PROCEDURES = ("positive-evidence", "blocked-span", "outward-from-keystone",
-              "deviation", "free-form-edges", "none")
-EXTENTS = ("contexts", "boundaries", "edges-vs-dependents", "none")
-EXTENT_OF_PROCEDURE = {"blocked-span": "boundaries", "free-form-edges": "edges-vs-dependents"}
+              "deviation", "free-form-edges", NO_SPAN_RULE)
+EXTENTS = ("contexts", "boundaries", "edges-vs-dependents", UNPLACED, NO_TYPE_YET, NO_SPAN_RULE)
+# Where each procedure's minimal/maximal pair comes from. Every procedure
+# has an entry (an unregistered one is an error, never a default); None:
+# it gives no pair, so the leaf gets UNPLACED or NO_TYPE_YET (leaves()).
+EXTENT_RULE = {
+    "positive-evidence":     "contexts",
+    "blocked-span":          "boundaries",
+    "free-form-edges":       "edges-vs-dependents",
+    "outward-from-keystone": None,
+    "deviation":             None,
+    NO_SPAN_RULE:            NO_SPAN_RULE,
+}
+if set(EXTENT_RULE) != set(PROCEDURES):
+    raise RuntimeError(f"EXTENT_RULE must cover exactly PROCEDURES {PROCEDURES}")
+
+
+def is_marker(value: str) -> bool:
+    return value in MARKERS
 DIMENSIONS = ("KEYSTONE", "DOMAIN", "PROCEDURE", "EXTENT FROM")
 _EXTENT_WORDS = ("minimal", "maximal", "maximum", "minimum")
 
@@ -139,13 +178,21 @@ def leaves(root: Path = ROOT) -> List[Dict[str, str]]:
         for field in ("keystone_relation", "domain_type"):
             if field not in cls:
                 raise ValueError(f"diagnostic_classes.yaml: {name} has no {field}")
+        if str(cls["keystone_relation"]) not in KEYSTONE_VALUES:
+            raise ValueError(f"diagnostic_classes.yaml: {name}'s keystone_relation "
+                             f"{cls['keystone_relation']!r} is none of {list(KEYSTONE_VALUES)}")
         procedures = (module_procedures(_CLASS_HANDLERS[name][0])
-                      if name in _CLASS_HANDLERS else ["none"])
+                      if name in _CLASS_HANDLERS else [NO_SPAN_RULE])
+        keys = _span_keys(label_map, name)
         for proc in procedures:
-            if proc == "positive-evidence" and name in context_classes:
-                extent = "contexts"
-            else:
-                extent = EXTENT_OF_PROCEDURE.get(proc, "none")
+            extent = EXTENT_RULE[proc]
+            if extent == "contexts" and name not in context_classes:
+                raise ValueError(f"{name}: reads positive evidence but is not in terms.yaml "
+                                 "span_label_map.context_analyses, so its extent cannot be "
+                                 "placed; add it there, or register its procedure")
+            if extent is None:
+                extent = (UNPLACED if any(w in k for k in keys for w in _EXTENT_WORDS)
+                          else NO_TYPE_YET)
             out.append({
                 "Class": name,
                 "Path": proc if len(procedures) > 1 else "",
@@ -153,7 +200,7 @@ def leaves(root: Path = ROOT) -> List[Dict[str, str]]:
                 "DOMAIN": str(cls["domain_type"]),
                 "PROCEDURE": proc,
                 "EXTENT FROM": extent,
-                "Span_Keys": ", ".join(_span_keys(label_map, name)),
+                "Span_Keys": ", ".join(keys),
             })
     return out
 
@@ -179,26 +226,13 @@ def _criteria_in_use(root: Path) -> Dict[str, set]:
 def findings(leaf_list: List[Dict[str, str]], root: Path = ROOT) -> List[str]:
     """What the lattice shows, as sentences."""
     out = []
-    for leaf in leaf_list:
-        if leaf["KEYSTONE"] not in ("inherent", "agnostic"):
-            out.append(f"**Fits no KEYSTONE cell:** {_leaf_name(leaf)} is "
-                       f"{leaf['KEYSTONE']} (no spans derived until decided).")
-        if leaf["PROCEDURE"] == "none":
-            out.append(f"**Fits no PROCEDURE cell:** {_leaf_name(leaf)} has no analysis "
-                       "module, so no span rule.")
-        named = [k for k in leaf["Span_Keys"].split(", ") if any(w in k for w in _EXTENT_WORDS)]
-        if leaf["EXTENT FROM"] == "none" and named:
-            out.append(f"**Another sense of minimal/maximal:** {_leaf_name(leaf)} reports "
-                       f"{', '.join(named)}, but takes its extent from none of contexts, "
-                       "boundaries or edges-vs-dependents.")
     for s in species(leaf_list):
         if len(s["names"]) > 1:
             out.append(f"**The four dimensions cannot tell these apart:** {', '.join(s['names'])} "
                        f"(all {' / '.join(s['types'][d] for d in DIMENSIONS)}).")
-    out.append("**EXTENT FROM is not independent of PROCEDURE:** boundaries is the "
-               "blocked-span procedure's alone and edges-vs-dependents the free-form-edges "
-               "procedure's (this command reads them so); only contexts crosses procedures "
-               "in principle, and so far only positive-evidence leaves take it.")
+    out.append("**EXTENT FROM is not independent of PROCEDURE:** each procedure has one "
+               "extent source or none (EXTENT_RULE); contexts could cross procedures in "
+               "principle, but so far only positive-evidence leaves take it.")
     for a, b in itertools.permutations(DIMENSIONS, 2):
         if {a, b} == {"PROCEDURE", "EXTENT FROM"}:
             continue  # read partly from each other (above)
@@ -222,6 +256,28 @@ def findings(leaf_list: List[Dict[str, str]], root: Path = ROOT) -> List[str]:
             out.append(f"**Defined but not appropriate to its class:** {analysis['name']}: "
                        f"{', '.join(stray)} (in diagnostic_criteria.yaml, not in the class's "
                        "required or optional criteria).")
+    return out
+
+
+def work_needed(leaf_list: List[Dict[str, str]]) -> List[str]:
+    """One line per marker in use: what it asks for, and in which dimension
+    of which leaves (for UNPLACED, the span keys that say minimal/maximal)."""
+    out = []
+    for marker, meaning in MARKERS.items():
+        parts = []
+        for dim in DIMENSIONS:
+            hit = [leaf for leaf in leaf_list if leaf[dim] == marker]
+            if not hit:
+                continue
+            names = []
+            for leaf in hit:
+                named = [k for k in leaf["Span_Keys"].split(", ")
+                         if any(w in k for w in _EXTENT_WORDS)]
+                names.append(f"{_leaf_name(leaf)} ({', '.join(named)})"
+                             if marker == UNPLACED and named else _leaf_name(leaf))
+            parts.append(f"{dim} of {', '.join(names)}")
+        if parts:
+            out.append(f"**{marker}** ({meaning}): {'; '.join(parts)}.")
     return out
 
 
@@ -377,6 +433,7 @@ def hierarchy_tex(root: Path = ROOT) -> str:
             r"  type/.style={font=\small\itshape, inner sep=2pt},",
             r"  partition/.style={font=\small\scshape, draw, inner sep=3pt},",
             r"  leaf/.style={font=\small\itshape, align=center, inner sep=2pt, anchor=north},",
+            r"  marker/.style={font=\small\upshape, text=black!55, draw=black!40, dashed, inner sep=2pt},",
             r"  inherit/.style={line width=.45pt}]"]
     body.append(f"\\node[type] (top) at ({lay['width'] / 2:.2f},0) {{{TOP_TYPE}}};")
     for i, dim in enumerate(DIMENSIONS):
@@ -387,10 +444,10 @@ def hierarchy_tex(root: Path = ROOT) -> str:
         body.append(f"\\draw[inherit] (top.south) -- ({pid}.north);")
         for j, ((d, v), x) in enumerate(t for t in lay["type_x"].items() if t[0][0] == dim):
             tid = f"t{i}x{j}"
-            ids[(d, v)] = (tid, colour)
-            label = _tex(v) if not v.startswith("[") else r"\textup{" + _tex(v) + "}"
-            body.append(f"\\node[type] ({tid}) at ({x:.2f},-2.6) {{{label}}};")
-            body.append(f"\\draw[inherit, {colour}] ({pid}.south) -- ({tid}.north);")
+            ids[(d, v)] = (tid, "black!40, dashed" if is_marker(v) else colour)
+            style, edge = ("marker", "black!40, dashed") if is_marker(v) else ("type", colour)
+            body.append(f"\\node[{style}] ({tid}) at ({x:.2f},-2.6) {{{_tex(v)}}};")
+            body.append(f"\\draw[inherit, {edge}] ({pid}.south) -- ({tid}.north);")
     for k, s in enumerate(lay["species"]):
         lid = f"l{k}"
         names = r" \\ ".join(_tex(n) for n in s["names"])
@@ -487,6 +544,10 @@ def render(root: Path = ROOT) -> str:
             "bottom, each inheriting one type from every partition. Classes whose types are "
             "the same in all four dimensions are one leaf type, listed together. Source: "
             "[diagnostics-type-hierarchy.tex](diagnostics-type-hierarchy.tex)."]
+    out += ["", "## Where work is needed", "",
+            "Bracketed values are markers, not types: each says what the leaf still needs. "
+            "In the picture they are grey and dashed.", ""]
+    out += [f"- {line}" for line in work_needed(leaf_list)] or ["- Nowhere: every leaf is typed."]
     out += ["", "## What it shows", ""]
     out += [f"- {f}" for f in findings(leaf_list, root)] or ["- Nothing out of place."]
     return "\n".join(out) + "\n"
