@@ -689,9 +689,14 @@ def _with_weekly_bundles(own_english) -> bool:
 
 
 @needs_english
-def test_a_figure_is_drawn_once_and_a_dry_run_never_draws(own_english, drawn, capsys):
+def test_a_figure_is_drawn_once_and_a_dry_run_never_draws(own_english, english, drawn, capsys):
     if not _with_weekly_bundles(own_english):
         pytest.skip("no weekly bundles for English in planars-data")
+    if "stan1293_types_all" not in english.bundles:
+        # The chapter draws only from a bundle made from today's spans; after
+        # a span change it waits for the weekly analysis to catch up.
+        pytest.skip("English's stan1293_types_all bundle is not from today's spans "
+                    "(the weekly analysis is behind)")
     (_vol() / "volume.yaml").parent.mkdir(parents=True, exist_ok=True)
     (_vol() / "volume.yaml").write_text(VOLUME.replace("stan1293]", "stan1293, results]"),
                                         encoding="utf-8")
