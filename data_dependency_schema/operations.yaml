@@ -546,6 +546,27 @@
   cascades_triggered: []
   modes: []
 
+- id: type_lattice
+  cli_command: type-lattice
+  writes_to_drive: false
+  writes_locally: false
+  description: >-
+    Draws the diagnostics' type lattice (KEYSTONE, DOMAIN, PROCEDURE, EXTENT
+    FROM; one leaf per class or path) into docs/type-lattice.md, read from
+    diagnostic_classes.yaml, terms.yaml and the analysis modules, with what
+    it shows (classes that fit no cell, other senses of minimal/maximal,
+    dimensions that fix each other, criteria no language codes). Declares
+    nothing.
+  side_effects:
+    - "with --apply, rewrites docs/type-lattice.md in planars when it differs"
+  idempotent: true
+  idempotency_note: "The document is regenerated from its sources; a second run with nothing changed writes nothing."
+  apply_gate: "--apply"
+  preconditions: []
+  facts_touched: []
+  cascades_triggered: []
+  modes: []
+
 - id: update_sheets
   cli_command: update-sheets
   writes_to_drive: true

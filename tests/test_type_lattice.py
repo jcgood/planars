@@ -1,0 +1,38 @@
+"""The type lattice (coding/type_lattice.py): the committed document is the
+one the command draws today, and every class is placed."""
+from __future__ import annotations
+
+import pytest
+
+from coding import type_lattice as tl
+
+
+def test_the_document_is_up_to_date():
+    assert tl.OUTPUT.read_text(encoding="utf-8") == tl.render(), (
+        "docs/type-lattice.md is out of date: run `python -m coding type-lattice --apply`")
+
+
+def test_every_class_is_a_leaf_with_a_known_value_in_each_dimension():
+    import yaml
+    classes = yaml.safe_load((tl.ROOT / "schemas" / "diagnostic_classes.yaml").read_text())["classes"]
+    leaves = tl.leaves()
+    assert {c["name"] for c in classes} == {leaf["Class"] for leaf in leaves}
+    for leaf in leaves:
+        assert leaf["PROCEDURE"] in tl.PROCEDURES
+        assert leaf["EXTENT FROM"] in tl.EXTENTS
+
+
+def test_metrical_has_one_leaf_per_path():
+    paths = {leaf["Path"] for leaf in tl.leaves() if leaf["Class"] == "metrical"}
+    assert paths == {"positive-evidence", "blocked-span"}
+
+
+def test_a_module_that_calls_no_known_procedure_is_an_error(tmp_path):
+    src = tmp_path / "mystery.py"
+    src.write_text("def derive(x):\n    return x\n")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mystery", src)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with pytest.raises(ValueError, match="calls none of"):
+        tl.module_procedures(mod.derive)

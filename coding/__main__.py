@@ -73,6 +73,7 @@ _COMMANDS = {
     "record-decision":             "coding.decisions",
     "log-change":                  "coding.log_change",
     "registry":                    "coding.registry",
+    "type-lattice":                "coding.type_lattice",
     "issue":                       "coding.issues",
     "daily-refresh":               "coding.daily_refresh",
 }
