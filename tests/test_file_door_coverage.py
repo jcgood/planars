@@ -74,6 +74,8 @@ NOT_THROUGH_THE_DOOR: Dict[Site, str] = {
         "not in planars-data: a temporary copy of the project",
     ("sync_span_rule_hashes.py", "_apply_hashes", "write_text"):
         "not in planars-data: schemas/diagnostic_classes_status.yaml",
+    ("type_lattice.py", "main", "write_text"):
+        "not in planars-data: docs/type-lattice.md, regenerated from the schema and code",
     ("issues.py", "_run", "unlink"): "not in planars-data: a temporary issue-body file",
     ("decisions.py", "record", "open"):
         "not in planars-data: schemas/decisions.tsv, the framework's decision log (git keeps "
