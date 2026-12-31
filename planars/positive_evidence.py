@@ -24,8 +24,10 @@ planars.schema_values; there is no default):
   transparent) is no evidence: a criterion answered na is left out of the
   element's reading, an element with every criterion na is left out of its
   position's k of n, and a position whose every element is so answered is
-  passed over (decisions.tsv, #347). An element answered blank or ? does
-  not count.
+  passed over (decisions.tsv, #347). On the trigger-target reading an
+  element that is target na and not a trigger is transparent (passed over
+  like na) but stays in the k of n, since its trigger n is evidence (Jeff,
+  2026-12-30). An element answered blank or ? does not count.
 - keystone-inherent (metrical's positive-evidence path): the domain is the one the
   keystone is in, so the spans are built outward from it and contain it by
   definition. The keystone answered n contradicts that; validate-coding
@@ -107,10 +109,13 @@ TRIGGER = "trigger"
 
 
 def target_na_not_trigger(df: pd.DataFrame, criteria: List[str]) -> pd.Series:
-    """True for an element answered target na that is not a trigger: no
-    evidence either way, so the strict span passes over it (trigger n says
-    only that the element does not bring the process about, not that the
-    process stops there; trigger has no na)."""
+    """True for an element answered target na that is not a trigger:
+    transparent, so a position of such elements alone is passed over by the
+    strict span (trigger n says only that the element does not bring the
+    process about, not that the process stops there; trigger has no na).
+    The trigger-target reading's ``pass_over_rule``, not its
+    ``no_evidence_rule``: the trigger n is evidence, so the element stays in
+    its position's k of n (Jeff, 2026-12-30)."""
     mask = df[TARGET] == NO_EVIDENCE_VALUE if TARGET in criteria else pd.Series(False, index=df.index)
     if TRIGGER in criteria:
         mask &= ~df[TRIGGER].isin(IN_SPAN_VALUES)
@@ -137,6 +142,7 @@ def derive_positive(
     class_name: str,
     *,
     no_evidence_rule: Optional[Mask],
+    pass_over_rule: Optional[Mask] = None,
     context_requires: Optional[Dict[str, Mask]] = None,
 ) -> Dict[str, object]:
     """Read one filled tab of a positive-evidence class.
@@ -145,8 +151,13 @@ def derive_positive(
     load_filled_tsv); ``mask`` decides from the tab's criterion columns which
     elements count; ``class_name`` names the class whose keystone_relation
     decides how the spans are read; ``no_evidence_rule`` decides which
-    elements give no evidence either way (``no_evidence`` for most; a
-    keystone-agnostic class must give one, a keystone-inherent class None).
+    elements give no evidence either way, and so leave their position's k of
+    n (``no_evidence`` for every class; a keystone-agnostic class must give
+    one, a keystone-inherent class None). ``pass_over_rule`` decides which
+    elements are transparent, so that a position of them alone is passed
+    over by the strict span (default: ``no_evidence_rule``; on the
+    trigger-target reading ``target_na_not_trigger``, since a trigger n is
+    evidence but the element is transparent; Jeff, 2026-12-30).
     ``context_requires`` names what a context's minimal form must hold for
     the process to apply, one element mask each (``trigger_target_requires``);
     the result's ``context_requires`` gives each as the positions where at
@@ -161,6 +172,9 @@ def derive_positive(
         raise ValueError(f"derive_positive: {class_name} is keystone-{relation}; "
                          "a keystone-agnostic class needs a no_evidence_rule, "
                          "and only such a class")
+    if pass_over_rule is not None and no_evidence_rule is None:
+        raise ValueError(f"derive_positive: {class_name}: a pass_over_rule needs a "
+                         "no_evidence_rule (keystone-agnostic classes only)")
     if _data is None:
         _data = load_filled_tsv(tsv_path, set(required), strict=strict)
     data_df, keystone_pos, pos_to_name, criterion_cols, keystone_df = _data
@@ -184,10 +198,12 @@ def derive_positive(
         element_mask = mask(domain_df, criterion_cols)
     else:
         element_mask = pd.Series(False, index=domain_df.index)
-    passed = None
+    passed = transparent = None
     if no_evidence_rule is not None:
-        passed = (no_evidence_rule(domain_df, criterion_cols) if criterion_cols
-                  else pd.Series(False, index=domain_df.index))
+        none = pd.Series(False, index=domain_df.index)
+        passed = no_evidence_rule(domain_df, criterion_cols) if criterion_cols else none
+        if pass_over_rule is not None:
+            transparent = pass_over_rule(domain_df, criterion_cols) if criterion_cols else none
     requires = None
     if context_requires is not None:
         requires = {name: position_sets_from_element_mask(domain_df, m(domain_df, criterion_cols))[0]
@@ -200,7 +216,8 @@ def derive_positive(
         "element_table":           data_df,
         "missing_data":            missing_data,
         "criterion_cols":          criterion_cols,
-        **positive_evidence_spans(domain_df, element_mask, keystone_pos, relation, passed),
+        **positive_evidence_spans(domain_df, element_mask, keystone_pos, relation, passed,
+                                  transparent),
     }
 
 

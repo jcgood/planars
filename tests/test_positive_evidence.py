@@ -80,6 +80,32 @@ def test_tonosegmental_target_na_is_passed_over_unless_a_trigger():
     assert r["strict_partial_span"] == [(8, 10), (19, 19)]
 
 
+def test_a_non_trigger_stays_in_its_positions_count():
+    # Chichewa root-extension high tone (Jeff, 2026-12-30): the high-toned
+    # extensions (reversive -uk 11, stative -ik/-ek 12, intensive 14) trigger
+    # a high tone on the FV; the other extensions are transparent (target na,
+    # trigger n). Passed over where a position holds only those (13, 15-18),
+    # but still in the k of n where a trigger shares the position, so 11 and
+    # 14 are partial and 12 complete. The root takes no part (n).
+    tt = lambda target, trigger: (target, trigger)  # noqa: E731
+    rows = ([(11, e, tt("na", "y" if e == "-uk" else "n")) for e in ("-ul", "-ol", "-uk", "-ok")]
+            + [(12, e, tt("na", "y")) for e in ("-ik", "-ek")]
+            + [(13, "-an", tt("na", "n"))]
+            + [(14, e, tt("na", "n")) for e in ("-its[CAUS]", "-ets[CAUS]")]
+            + [(14, e, tt("na", "y")) for e in ("-its[INT]", "-ets[INT]")]
+            + [(p, e, tt("na", "n")) for p, e in ((15, "-idw"), (16, "-il"), (17, "-an"), (18, "-idw"))]
+            + [(19, e, tt("y", "n")) for e in ("-a", "-e")])
+    r = tonal.derive(_data=_data(rows, ["target", "trigger"], ("n", "n")), strict=False)
+    assert r["path"] == "trigger-target"
+    assert r["partial_positions"] == [11, 12, 14, 19]
+    assert r["complete_positions"] == [12, 19]
+    assert r["position_counts"][11] == (1, 4) and r["position_counts"][14] == (2, 4)
+    assert r["passed_over_positions"] == [13, 15, 16, 17, 18]
+    assert r["loose_partial_span"] == (11, 19)
+    assert r["strict_partial_span"] == [(11, 19)]
+    assert r["strict_complete_span"] == [(12, 12), (19, 19)]  # 14 is a gap for completeness
+
+
 def test_extended_span_is_a_setting_not_a_result():
     assert extend_to_keystone((6, 8), K) == (6, 10)
     assert extend_to_keystone((9, 11), K) == (9, 11)

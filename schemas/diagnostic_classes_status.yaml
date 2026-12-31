@@ -274,13 +274,13 @@ classes:
     collection_required: "n"
 
   - name: tonal
-    span_rule_hash: "558b8cf4"
+    span_rule_hash: "a660e192"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"
 
   - name: tonosegmental
-    span_rule_hash: "97709caf"
+    span_rule_hash: "6d893dd0"
     criterion_set_status: "[AUTO-DERIVED]"
     status: "[AUTO-DERIVED]"
     collection_required: "n"

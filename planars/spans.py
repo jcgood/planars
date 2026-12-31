@@ -175,6 +175,7 @@ def extend_to_keystone(span: Optional[Tuple[int, int]], keystone_pos: int) -> Tu
 def positive_evidence_spans(
     domain_df: pd.DataFrame, element_mask: pd.Series, keystone_pos: int,
     relation: str, no_evidence_mask: Optional[pd.Series] = None,
+    pass_over_mask: Optional[pd.Series] = None,
 ) -> Dict[str, object]:
     """The position sets and spans of a class read by positive evidence.
 
@@ -193,9 +194,15 @@ def positive_evidence_spans(
       (required) says which elements give no evidence either way (every
       criterion na: the element cannot host the process and does not
       interrupt it; decisions.tsv, #347). They are left out of the k of n,
-      so a position is complete when every element with evidence counts;
-      a position all of whose elements give none is passed over by the
-      strict span (``passed_over_positions``), never a gap. Each loose span
+      so a position is complete when every element with evidence counts.
+      ``pass_over_mask`` (default: ``no_evidence_mask``) says which elements
+      are transparent: a position all of whose elements are is passed over
+      by the strict span (``passed_over_positions``), never a gap. The two
+      differ on the trigger-target reading, where an element that is no
+      target and no trigger is transparent but its trigger n is evidence,
+      so it stays in the k of n (Chichewa root-extension high tone: the
+      causative beside the intensive makes v:caus partial; Jeff,
+      2026-12-30). Each loose span
       is a (left, right) pair, or None when no position counts; each strict
       span is a list of pieces (agnostic_strict_pieces), empty when none
       counts.
@@ -207,12 +214,13 @@ def positive_evidence_spans(
         evidence_df = domain_df[~no_evidence_mask]
         partial, complete, counts = position_sets_from_element_mask(
             evidence_df, element_mask[~no_evidence_mask])
-        all_positions = {int(p) for p in domain_df["Position_Number"]}
-        passed_over = all_positions - set(counts)
+        transparent = no_evidence_mask if pass_over_mask is None else pass_over_mask
+        positions = domain_df["Position_Number"].astype(int)
+        passed_over = set(positions) - set(positions[~transparent])
     else:
-        if no_evidence_mask is not None:
-            raise ValueError("positive_evidence_spans: no_evidence_mask applies "
-                             "only to a keystone-agnostic class")
+        if no_evidence_mask is not None or pass_over_mask is not None:
+            raise ValueError("positive_evidence_spans: no_evidence_mask and pass_over_mask "
+                             "apply only to a keystone-agnostic class")
         partial, complete, counts = position_sets_from_element_mask(domain_df, element_mask)
         passed_over = set()
     out = {

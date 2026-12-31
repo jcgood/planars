@@ -72,12 +72,15 @@ def derive_tonal_domains(
     {y, both}; the domain is the union of the process's targets and the
     tones that bring it about, and a context's minimal form must contain
     a trigger. n: the process does not continue past the element (opaque),
-    a gap; na (target na on an element that is not a trigger, on the
-    trigger-target path): the element cannot host the process and does
-    not interrupt it (transparent), no evidence (decisions.tsv, #347).
-    Complete position: every element with evidence (not na) counts.
-    Partial position: at least one element counts. A position whose every
-    element is na is passed over by the strict span.
+    a gap; na: the element cannot host the process and does not interrupt
+    it (transparent; decisions.tsv, #347). On the applies path an element
+    answered na is no evidence and leaves its position's k of n. On the
+    trigger-target path the transparent element is target na and not a
+    trigger, and it still counts in the k of n, as one that does not
+    count: its trigger n is evidence (Jeff, 2026-12-30). Complete
+    position: every element with evidence counts. Partial position: at
+    least one element counts. A position whose every element is
+    transparent is passed over by the strict span.
     Keystone-agnostic: the keystone is an ordinary position whose own answer
     counts. The loose span runs from the leftmost to the rightmost counting
     position; the strict span is its pieces (more than one where a gap, a
@@ -99,7 +102,8 @@ def derive_tonal_domains(
                                  "tonal", no_evidence_rule=no_evidence)
     else:
         result = derive_positive(None, strict, _data, _REQUIRED_CRITERIA, any_criterion_counts,
-                                 "tonal", no_evidence_rule=target_na_not_trigger,
+                                 "tonal", no_evidence_rule=no_evidence,
+                                 pass_over_rule=target_na_not_trigger,
                                  context_requires=trigger_target_requires(list(_data[3])))
     result["path"] = path
     return result

@@ -4,7 +4,8 @@ from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 from planars.positive_evidence import (any_criterion_counts, derive_positive, format_positive,
-                                       target_na_not_trigger, trigger_target_requires)
+                                       no_evidence, target_na_not_trigger,
+                                       trigger_target_requires)
 from planars.schema_values import required_criteria
 
 _REQUIRED_CRITERIA = required_criteria("tonosegmental")
@@ -49,11 +50,12 @@ def derive_tonosegmental_domains(
     {y, both}: the domain is the union of the melody's targets and its
     trigger. n: the process does not continue past the element (opaque), a
     gap; target na on an element that is not a trigger: the element cannot
-    host the melody and does not interrupt it (transparent), no evidence
-    (decisions.tsv, #347).
-    Complete position: every element with evidence counts. Partial
-    position: at least one element counts. A position whose every element
-    gives no evidence is passed over by the strict span.
+    host the melody and does not interrupt it (transparent; decisions.tsv,
+    #347). A position whose every element is transparent is passed over by
+    the strict span. A transparent element still counts in its position's
+    k of n, as one that does not count: its trigger n is evidence (Jeff,
+    2026-12-30). Complete position: every element counts. Partial position:
+    at least one element counts.
     Keystone-agnostic: the keystone is an ordinary position whose own
     answers count. The loose span runs from the leftmost to the rightmost
     counting position; the strict span is its pieces (more than one where a
@@ -61,15 +63,17 @@ def derive_tonosegmental_domains(
     inside). Each over complete and partial positions. No span when no
     position counts. (A gap often lies between a trigger and its targets.)
 
-    No evidence here is target na with the element not a trigger (trigger n
+    Transparent here is target na with the element not a trigger (trigger n
     says only that the element does not bring the melody about, not that
-    the melody stops there; trigger has no na). The reading is
+    the melody stops there; trigger has no na, so no element leaves the k
+    of n). The reading is
     positive_evidence's trigger-target one, shared with tonal's
     trigger-target path: a context's minimal form must hold a trigger and a
     target (planars/contexts.py).
     """
     return derive_positive(tsv_path, strict, _data, _REQUIRED_CRITERIA, any_criterion_counts,
-                           "tonosegmental", no_evidence_rule=target_na_not_trigger,
+                           "tonosegmental", no_evidence_rule=no_evidence,
+                           pass_over_rule=target_na_not_trigger,
                            context_requires=trigger_target_requires(_REQUIRED_CRITERIA))
 
 
