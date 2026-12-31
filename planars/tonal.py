@@ -57,10 +57,12 @@ def derive_tonal_domains(
               applies to this element. both = sometimes inside the domain.
     target  : y/n/both/na — trigger-target path, for a process that needs
               a tone to act on (Chichewa tone doubling, the enclitic tone
-              shift): does the process reach this element?
+              shift, root-extension high tone): does the process reach
+              this element?
     trigger : y/n/both — trigger-target path: does this element bring the
-              process about (carry the high tone that doubles, or the
-              enclitic's high tone that shifts)?
+              process about (carry the high tone that doubles, the
+              enclitic's high tone that shifts, or the extension's high
+              tone forced rightward onto the FV)?
 
     Span rule (mirrors diagnostic_classes.yaml)
     -------------------------------------------
