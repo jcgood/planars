@@ -901,6 +901,13 @@ reads what changed since the last audit.
    reaches and typed copies of schema values (`tests/test_no_hidden_facts.py`,
    `tests/test_no_leftovers.py`), so this step is about described behaviour.
 
+6. **Glossary examples against the span rules.** Some `schemas/terms.yaml`
+   entries restate span rules in prose as examples (above all "minimal and
+   maximal span"). Read each example against the class's `span_rule` in
+   `schemas/diagnostic_classes.yaml`, the one place the procedure is defined;
+   fix an example that has drifted (it is a schema edit, logged with
+   `log-change`).
+
 #### Running the checks
 
 ```bash

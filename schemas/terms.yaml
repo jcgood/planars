@@ -110,6 +110,24 @@ terms:
       did. In a keystone-inherent class it is the loose span by definition.
       Called the "anchored span" until 2026-12-29.
 
+  - term: minimal and maximal span
+    definition: >
+      The smallest and the largest extent a domain takes in a language (the
+      book's fracture, Tallman et al. 2024: a minimal and a maximal domain for
+      one diagnostic). One term for one intent; how a class finds the two is its
+      own discovery procedure, stated in that class's span_rule in
+      diagnostic_classes.yaml, which is the one place it is defined. A few
+      examples, not a full list: metrical's blocked-span path takes the
+      boundaries that may fall (minimal) and those that must fall (maximal);
+      free occurrence takes the root and what it cannot occur without
+      (minimal) and the edges of the largest free form (maximal); a context
+      takes the smallest form of it in which the process applies (minimal)
+      and its possible positions that count (maximal). Intent and procedure
+      are kept apart in the results too, so that each typological
+      distinction can be recovered from them, not only from prose. Toolkit
+      extension: the book's fracture names the intent; the per-class
+      procedures and contexts are the toolkit's (Jeff, 2026-12-30).
+
   - term: context
     definition: >
       A kind of clause whose form fixes which planar positions can be filled
