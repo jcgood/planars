@@ -3,17 +3,19 @@ positive evidence.
 
 A *context* is a kind of clause a language's verbs occur in whose form
 fixes which planar positions can be filled and which must be (Chichewa: the
-imperative can fill only the object marker, the root, the extensions, the
-final vowel and the 2pl -ni; the root and the final vowel must be filled).
-Contexts are declared once per language, at the top of its diagnostics
-file (Jeff, 2026-12-29; generalising English phrasal_accent's
-``obligatory_positions``)::
+affirmative imperative can fill the object marker, the root, the
+extensions, the final vowel and the 2pl -ni, and beyond the verb the
+enclitics, objects and the zones before the subject and after the objects,
+but not the subject marker, tense-aspect or the subject; the root and the
+final vowel must be filled). Contexts are declared once per language, at
+the top of its diagnostics file (Jeff, 2026-12-29; generalising English
+phrasal_accent's ``obligatory_positions``)::
 
     contexts:
-      imperative:
-        possible: [v:om, v:verbstem, v:unprodext, ..., v:fv, v:2pl]
-        obligatory: [v:verbstem, v:fv]
-      declarative:
+      aff_imperative_2pl:
+        possible: [v:presubj, v:om, v:verbstem, ..., v:fv, v:2pl, v:enc, ...]
+        obligatory: [v:verbstem, v:fv, v:2pl]
+      nonimperative:
         possible: all
         obligatory: [v:sm, v:verbstem, v:fv]
 
