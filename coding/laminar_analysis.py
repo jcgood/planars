@@ -5,6 +5,7 @@ Run from the repo root:
     python -m coding laminar-analysis --plan --apply --github-output FILE
     python -m coding laminar-analysis --lang stan1293 --dataset stan1293_types_all --apply
     python -m coding laminar-analysis --report '<planned JSON>' --apply
+    python -m coding laminar-analysis --check [--lang L | --dataset D] [--draw] [--show-reasons]
 
 docs/laminar-analysis-plan.md decision 6, Phase 4d. The contributor charts
 (laminar-charts, daily) leave the permutation tests out, since they take
@@ -36,6 +37,18 @@ it in three steps, one job each:
    one the plan saw, carried in the list as ``was``) failed, as did each
    language whose spans could not be read. Files (or rewrites) one
    ``laminar-analysis-error`` issue naming them, or closes it when none did.
+
+**The quick check** (``--check``; Jeff, 2026-12-31): the same analysis as
+step 2 (``contributor_charts.export_dataset``; with ``--draw``, the drawing
+too, ``draw_dataset``), for every dataset of every language (or ``--lang``'s,
+or one ``--dataset``), with ``CHECK_PERMUTATIONS`` draws per test, in a
+temporary folder: nothing uploaded, committed or filed, behind its data or
+not. A broken run fails in seconds there, not after the weekly run's hours
+(Chichewa's blank tabs, 2026-12-31). The analysis takes seconds a dataset,
+the drawing about three minutes, so charts are opt-in. Run it before
+pushing a change to ``planars/``, ``laminar/`` or ``schemas/`` (with
+``--draw`` for one to the chart code). ``--show-reasons`` prints what
+failed and why, for a local run only (it can quote the annotation).
 
 **Behind its data** means the dataset's fingerprint (its domains file, the
 planar file, the chart code's git version -- only the code the charts
@@ -81,6 +94,7 @@ from .drive_doorway import get_doorway
 ROOT = Path(__file__).resolve().parent.parent
 ISSUE_LABEL = "laminar-analysis-error"
 PERMUTATIONS = 5000          # draws per test; laminar/charts.py's default
+CHECK_PERMUTATIONS = 20      # draws per test in --check: enough to run every code path
 RUN_RECORD = "run.json"      # in each committed bundle, written last
 MOVE_LABEL = "design"
 MOVE_TITLE = "Weekly analysis bundles: move them out of planars-data (#333)"
@@ -395,6 +409,79 @@ def issue_body(failed: list[Pair], unreadable: list[str], date: str, run_url: st
         "dataset up to date.\n")
 
 
+# ── The quick check ─────────────────────────────────────────────────────────
+
+def _check_why(dataset: str) -> str:
+    return (f"python -m coding laminar-analysis --check --dataset {dataset} --show-reasons "
+            f"(or: python -m laminar charts {dataset} --apply --permutations {CHECK_PERMUTATIONS})")
+
+
+def check(only: str | None, dataset: str | None = None, show_reasons: bool = False,
+          draw: bool = False, permutations: int = CHECK_PERMUTATIONS) -> list[tuple[str, str]]:
+    """The weekly run's analysis (with ``draw``, its drawing too), every
+    dataset (or one), with ``permutations`` draws per test instead of
+    ``PERMUTATIONS``, in a temporary folder: nothing is uploaded, committed
+    or filed, and every dataset runs, behind its data or not. Returns
+    (dataset, stage) for each failure. What the code prints is held back
+    unless ``show_reasons`` (for a local run; never in a workflow, whose log
+    is public)."""
+    import time
+    from contextlib import nullcontext
+    from laminar import contributor_charts as cc
+    from laminar.charts import preflight
+    from laminar.planars_language import NoSpansYet, dataset_names, span_table
+    from planars.languages import get_display_name
+
+    quiet = nullcontext if show_reasons else _private
+    stage = "analysing and drawing" if draw else "analysing"
+    print(f"Quick check of the weekly analysis ({stage}{'' if draw else ', no charts'}): "
+          f"{permutations} draws per test (the weekly run uses {PERMUTATIONS}); nothing is written")
+    if draw:
+        try:
+            preflight(None, apply=True)
+        except SystemExit as exc:
+            print(f"  {exc}")
+            return [("every dataset", "setting up R")]
+    langs = [dataset.split("_")[0]] if dataset else _languages(only)
+    failed: list[tuple[str, str]] = []
+    for lang_id in langs:
+        try:
+            with quiet():
+                table = span_table(lang_id)
+        except NoSpansYet:
+            print(f"  {get_display_name(lang_id)}: no spans yet, nothing to analyse")
+            continue
+        except Exception:
+            print(f"  {get_display_name(lang_id)}: reading its spans FAILED. To see why: "
+                  f"{_see_why_lang(lang_id)}")
+            failed.append((lang_id, "reading its spans"))
+            continue
+        names = dataset_names(lang_id)
+        if dataset:
+            if dataset not in names:
+                sys.exit(f"{dataset}: not a dataset of {lang_id} ({', '.join(names)})")
+            names = [dataset]
+        for name in names:
+            start = time.monotonic()
+            with tempfile.TemporaryDirectory() as work:
+                try:
+                    with quiet():
+                        if draw:
+                            cc.draw_dataset(lang_id, name, Path(work), "check", table,
+                                            permutations=permutations)
+                        else:
+                            cc.export_dataset(lang_id, name, Path(work), table, permutations)
+                    print(f"  {name}: ok ({time.monotonic() - start:.0f} s)")
+                except Exception as exc:
+                    print(f"  {name}: {stage} FAILED "
+                          f"({time.monotonic() - start:.0f} s)"
+                          + (f": {type(exc).__name__}: {exc}" if show_reasons else
+                             f". To see why: {_check_why(name)}"))
+                    failed.append((name, stage))
+    print(f"\n{'Every dataset passed.' if not failed else f'{len(failed)} failed.'}")
+    return failed
+
+
 # ── Command line ────────────────────────────────────────────────────────────
 
 def build_parser() -> argparse.ArgumentParser:
@@ -413,6 +500,17 @@ def build_parser() -> argparse.ArgumentParser:
                       help="after the jobs: the planned pairs ({\"include\": [{\"lang\", "
                            "\"dataset\", \"was\"}, ...]}, --plan's list) whose bundle was not "
                            "replaced failed")
+    ap.add_argument("--check", action="store_true",
+                      help=f"the quick check: analyse and draw every dataset (with --lang, one "
+                           f"language's; with --dataset, one) at {CHECK_PERMUTATIONS} draws per "
+                           "test, writing nothing; run it before pushing a change to planars/, "
+                           "laminar/ or schemas/")
+    ap.add_argument("--draw", action="store_true",
+                    help="with --check: draw the charts too (about 3 minutes a dataset; for a "
+                         "change to the chart code)")
+    ap.add_argument("--show-reasons", action="store_true",
+                    help="with --check: show what failed and why (it can quote the annotation: "
+                         "local use only, never in a workflow)")
     ap.add_argument("--lang", metavar="LANG_ID", help="only this language")
     ap.add_argument("--apply", action="store_true",
                     help="write: Drive, planars-data, issues (default: dry run)")
@@ -428,7 +526,15 @@ def main(args: argparse.Namespace | None = None) -> None:
     """Entry point for `python -m coding laminar-analysis`."""
     if args is None:
         args = build_parser().parse_args()
-    if args.dataset:
+    if (args.show_reasons or args.draw) and not args.check:
+        sys.exit("--show-reasons and --draw go with --check.")
+    if args.check:
+        if args.apply or args.report is not None or args.plan or args.force:
+            sys.exit("--check writes nothing: it takes only --lang, --dataset, --draw and "
+                     "--show-reasons.")
+        if check(args.lang, args.dataset, args.show_reasons, args.draw):
+            sys.exit(1)
+    elif args.dataset:
         if not args.lang:
             sys.exit("--dataset needs --lang.")
         pair = Pair(args.lang, args.dataset)

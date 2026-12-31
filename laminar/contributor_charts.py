@@ -249,6 +249,19 @@ def draw(lang_id: str, work: Path, date: str, table=None) -> list[Drawn]:
             for dataset in contributor_datasets(lang_id).values()]
 
 
+def export_dataset(lang_id: str, dataset: str, work: Path, table, permutations: int = 0) -> Path:
+    """The analysis half of ``draw_dataset``: write the dataset's domains
+    file in ``work / "domains"`` (returned) and export its bundle into
+    ``work / "chart_data"``, without drawing. ``laminar-analysis --check``
+    runs this alone, since drawing takes most of the time."""
+    domains = work / "domains"
+    write_inputs(lang_id, apply=True, out_dir=domains, datasets=[dataset], table=table)
+    _run(export_command(dataset, dataset_settings(dataset), permutations,
+                        domains=domains / f"domains_{dataset}.tsv", output_dir=work / "chart_data"),
+         f"Exporting {dataset}")
+    return domains
+
+
 def draw_dataset(lang_id: str, dataset: str, work: Path, date: str, table,
                  permutations: int = 0) -> Drawn:
     """Export and draw one dataset in `work` and return its PDF. With
@@ -257,12 +270,8 @@ def draw_dataset(lang_id: str, dataset: str, work: Path, date: str, table,
     bundle is left in ``work / "chart_data" / dataset``
     (coding/laminar_analysis.py commits it)."""
     _lang, grouping, selection = parse_dataset(dataset)
-    domains = work / "domains"
-    write_inputs(lang_id, apply=True, out_dir=domains, datasets=[dataset], table=table)
+    domains = export_dataset(lang_id, dataset, work, table, permutations)
     bundles, charts = work / "chart_data", work / "charts"
-    _run(export_command(dataset, dataset_settings(dataset), permutations,
-                        domains=domains / f"domains_{dataset}.tsv", output_dir=bundles),
-         f"Exporting {dataset}")
     _run(render_command(dataset, None, None, bundle_dir=bundles, output_dir=charts),
          f"Drawing {dataset}")
     source = (domains / f"source_{dataset}.json").read_text(encoding="utf-8")

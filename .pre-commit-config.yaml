@@ -56,6 +56,19 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      # The weekly analysis's quick check: every dataset of every language
+      # analysed at 20 draws per test, nothing written (about 2 minutes).
+      # The weekly run takes hours, so a change that breaks it would
+      # otherwise be found days later (Chichewa's blank tabs, 2026-12-31).
+      # Only when span, analysis or schema code is pushed.
+      - id: laminar-quick-check
+        name: Quick check of the weekly analysis
+        entry: .venv/bin/python -m coding laminar-analysis --check
+        language: system
+        pass_filenames: false
+        files: ^(planars|laminar|schemas)/
+        stages: [pre-push]
+
       # The hidden-facts detectors, including the check that every
       # `python -m coding ...` written in a doc or message names a real
       # command and flags. A docs-only push is the case most likely to skip

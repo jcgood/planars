@@ -355,6 +355,14 @@ sets the time, estimated at about two hours for `types_all`; the workflow's
 limit is 5 h 30 min per job). To see why one failed:
 `python -m laminar charts <dataset> --apply` (writes locally only).
 
+**The quick check** runs the same analysis on every dataset with 20 draws
+per test instead of 5000, writing nothing: `python -m coding laminar-analysis --check`
+(about 2 minutes for every language; `--lang` or `--dataset` for fewer,
+`--draw` to draw the charts too, about 3 minutes a dataset, and
+`--show-reasons` to see why one failed). A push that changes `planars/`,
+`laminar/` or `schemas/` runs it first (a pre-push hook), so a change that
+would break the weekly run is found before it is pushed, not days later.
+
 For working on the analysis yourself, one local command does all of it:
 
 ```bash

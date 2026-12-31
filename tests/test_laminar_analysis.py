@@ -242,3 +242,66 @@ def test_the_move_issue_is_filed_once_at_three_languages(env, monkeypatch, githu
         run(["--plan", "--apply"], monkeypatch)
     moves = [i for i in github.issues if i["title"] == laminar_analysis.MOVE_TITLE]
     assert len(moves) == 1 and "design" in moves[0]["labels"] and "#333" in moves[0]["body"]
+
+
+# ── The quick check (--check) ──────────────────────────────────────────────
+
+def _exports(monkeypatch, fail: str | None = None) -> list[tuple[str, int]]:
+    """Stub the analysis half; record (dataset, draws); `fail` raises,
+    printing the annotation first."""
+    seen: list[tuple[str, int]] = []
+
+    def export_dataset(lang_id, dataset, work, table, permutations=0):
+        seen.append((dataset, permutations))
+        if dataset == fail:
+            print(f"the exporter says: {SECRET}")
+            raise RuntimeError(f"export failed on {SECRET}")
+        return work / "domains"
+
+    monkeypatch.setattr(cc, "export_dataset", export_dataset)
+    return seen
+
+
+def test_the_check_analyses_every_dataset_quickly_and_writes_nothing(env, monkeypatch, github):
+    doorway, _prints, drawn = env
+    seen = _exports(monkeypatch)
+    out = run(["--check"], monkeypatch)
+    expected = [d for lang in LANGS for d in planars_language.dataset_names(lang)]
+    assert [d for d, _n in seen] == expected          # every dataset, the made-up language left out
+    assert {n for _d, n in seen} == {laminar_analysis.CHECK_PERMUTATIONS}
+    assert not drawn and "Every dataset passed." in out
+    assert all(file_door.bundle_files(lang, d) == [] for lang in LANGS
+               for d in planars_language.dataset_names(lang))
+    assert not github.issues
+
+
+def test_the_check_holds_back_the_reason_unless_asked(env, monkeypatch):
+    _exports(monkeypatch, fail="stan1293_types_all")
+    out = run(["--check", "--lang", "stan1293"], monkeypatch, fails=True)
+    assert "stan1293_types_all: analysing FAILED" in out and SECRET not in out
+    assert "--show-reasons" in out
+    out = run(["--check", "--dataset", "stan1293_types_all", "--show-reasons"], monkeypatch,
+              fails=True)
+    assert SECRET in out
+
+
+def test_the_check_draws_only_when_asked(env, monkeypatch):
+    drew: list[int] = []
+
+    def draw_dataset(lang_id, dataset, work, date, table, permutations=0):
+        drew.append(permutations)
+        return cc.Drawn(dataset.split("_")[1], dataset, b"%PDF", 1)
+
+    monkeypatch.setattr(cc, "draw_dataset", draw_dataset)
+    run(["--check", "--dataset", "stan1293_types_all", "--draw"], monkeypatch)
+    assert drew == [laminar_analysis.CHECK_PERMUTATIONS]
+
+
+@pytest.mark.parametrize("extra", [["--apply"], ["--force"], ["--plan"]])
+def test_the_check_refuses_anything_that_writes(env, monkeypatch, extra):
+    out = run(["--check", *extra], monkeypatch, fails=True)
+    assert "--check writes nothing" not in out   # the message goes to sys.exit, not stdout
+
+
+def test_show_reasons_needs_the_check(env, monkeypatch):
+    run(["--show-reasons"], monkeypatch, fails=True)

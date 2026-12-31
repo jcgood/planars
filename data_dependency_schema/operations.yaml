@@ -275,7 +275,10 @@
     left out), the bundle with every permutation test, committed to
     planars-data's .bundles/, and its charts as one PDF in the language's
     Drive analysis folder. --plan lists the datasets, --dataset runs one,
-    --report files or closes the issue.
+    --report files or closes the issue. --check runs the analysis of every
+    dataset (or --lang's, or one --dataset) at 20 draws per test in a
+    temporary folder, writing nothing (--draw draws the charts too; a
+    pre-push hook runs it for changes to planars/, laminar/ or schemas/).
   side_effects:
     - >-
       --plan --apply: makes each listed language's analysis folder inside its
