@@ -38,8 +38,9 @@ annotators waits on Jeff (#338).
 Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
 private, in planars-data). Onboarded 2026-12-31 (sheets on Drive,
 blank). Claude drafts the answers from the ms. (draft-answers, #338);
-next: draft segmental, report against the ms., Drive write on Jeff's yes;
-then keyed rows for biuniqueness; contexts as annotation (unit 4) as a
+segmental drafted and reported; next: build the trigger-target /
+environment-target rule kinds, then redraft segmental and write to Drive
+on Jeff's yes; then keyed rows for biuniqueness; contexts as annotation (unit 4) as a
 session of its own.
 
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
