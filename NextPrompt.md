@@ -36,10 +36,10 @@ annotators waits on Jeff (#338).
 
 **Chichewa [nyan1308], span coding to element coding** (2026-12-29).
 Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
-private, in planars-data). Units 1–3 and 5–9 built and pushed
-2026-12-31; next: Jeff goes through the parked questions, the weekly
-analysis is rerun for English, then onboarding (after Jeff's review);
-contexts as annotation (unit 4) is a session of its own.
+private, in planars-data). Onboarded 2026-12-31 (sheets on Drive,
+blank); audit #351 after. Next: how the answers get in (Jeff's call),
+confirm the weekly analysis run, then contexts as annotation (unit 4) as
+a session of its own.
 
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume

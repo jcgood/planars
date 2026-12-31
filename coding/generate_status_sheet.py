@@ -399,14 +399,19 @@ def _write_status_sheet(
     # rows of a construction the language no longer has.
     ws.resize(rows=len(all_rows), cols=n_cols)
     ws.resize(rows=max(len(all_rows) + 2, 10))
+    # Unmerge before writing: when the banner gets shorter (a run without the
+    # chart links after laminar-charts added them), an earlier run's merged
+    # banner row can be where the header now goes, and a value written into
+    # a merged cell other than its first is dropped. Chichewa's header lost
+    # Construction and Status that way (audit #351).
+    ss.batch_update({"requests": [{"unmergeCells": {"range": {"sheetId": ws.id}}}]})
     ws.update(all_rows, "A1", raw=False)
 
     requests = [
         # Start from no formatting: the rows below are set by position, and
         # when the banner changes length (the chart links, 2026-10-25) an
-        # earlier run's bold header, merges and status colours would
-        # otherwise stay on whatever row now sits there.
-        {"unmergeCells": {"range": {"sheetId": ws.id}}},
+        # earlier run's bold header and status colours would otherwise stay
+        # on whatever row now sits there.
         # backgroundColor is named in `fields` but given no value: the API
         # then clears it.
         {"repeatCell": {

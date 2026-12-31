@@ -1,9 +1,9 @@
 """Tests for the pure-logic pieces of coding/generate_status_sheet.py.
 
-Covers the completeness-to-color/text mapping and the row-skeleton builder.
-No live Drive/Sheets API calls are made or mocked here — see
-coding/generate_status_sheet.py's module docstring for why those pieces
-(_gather_status_rows, _write_status_sheet, locking) are left untested.
+Covers the completeness-to-color/text mapping, the row-skeleton builder, and
+the order of _write_status_sheet's writes (against a stand-in that records
+them). The whole command runs against the offline Drive in
+tests/test_generate_status_sheet_snapshot.py.
 """
 from __future__ import annotations
 
@@ -17,7 +17,45 @@ from coding.generate_status_sheet import (
     _row_status,
     _status_color,
     _status_text,
+    _write_status_sheet,
 )
+
+
+class _Recording:
+    """A spreadsheet and its one tab that note every call, in order."""
+
+    def __init__(self):
+        self.calls = []
+        self.title, self.id = "Status", 0
+
+    @property
+    def sheet1(self):
+        return self
+
+    def resize(self, **kw):
+        self.calls.append("resize")
+
+    def update(self, rows, at, raw):
+        self.calls.append(("update", rows))
+
+    def batch_update(self, body):
+        self.calls.append(("batch", [next(iter(r)) for r in body["requests"]]))
+
+
+def test_merges_are_undone_before_the_values_are_written():
+    # A shorter banner than the last run's puts the header on a row an
+    # earlier run merged; a value written into a merged cell other than its
+    # first is dropped (Chichewa's header lost Construction and Status, #351).
+    ss = _Recording()
+    rows = [{"class_name": "tonal", "construction": "plateauing", "link": "",
+             "status_text": "0/76 filled (0%)", "color": _GRAY}]
+    _write_status_sheet(ss, "stan1293", "", rows)
+    kinds = [c if isinstance(c, str) else c[0] for c in ss.calls]
+    first_update = kinds.index("update")
+    unmerge_at = next(i for i, c in enumerate(ss.calls)
+                      if c[0] == "batch" and "unmergeCells" in c[1])
+    assert unmerge_at < first_update
+    assert not any("unmergeCells" in c[1] for c in ss.calls[first_update:] if c[0] == "batch")
 
 
 # ---------------------------------------------------------------------------
