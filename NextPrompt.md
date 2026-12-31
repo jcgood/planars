@@ -38,11 +38,11 @@ annotators waits on Jeff (#338).
 Clear-prompt: `coded_data/.drafts/nyan1308/NextPrompt.md` (read it FIRST;
 private, in planars-data). Onboarded 2026-12-31 (sheets on Drive,
 blank). Claude drafts the answers from the ms. (draft-answers, #338);
-segmental drafted and reported; the trigger-target /
-environment-target rule kinds built and live (2026-12-31, tabs on Drive
-on their new columns). Next: confidence notes and colour in draft-answers,
-then redraft segmental and write to Drive on Jeff's yes; then keyed rows
-for biuniqueness; contexts as annotation (unit 4) as a session of its own.
+the trigger-target / environment-target rule kinds built and live;
+confidence shown in the sheet (note and colour); segmental's seven tabs
+drafted and written to Drive (2026-12-31). Next: keyed rows for
+biuniqueness in draft-answers; then the other classes; contexts as
+annotation (unit 4) as a session of its own.
 
 **Also: the Zenodo progress report** (done: all published) (`docs/zenodo-report-plan.md`).
 Everything under "What has to be built" is built, and the report volume
