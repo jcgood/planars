@@ -8,6 +8,12 @@
 # Project metadata (meta block) is hand-edited by coordinators.
 # New entries are scaffolded automatically by lookup-lang.
 #
+# meta.language is the name every person-facing place shows (sheets, issues,
+# notebooks, charts, chapters; planars.languages.name_of_entry). lookup-lang
+# fills it with Glottolog's name; change it when the author uses another
+# (Chichewa for Glottolog's Nyanja). Glottolog's name stays in the glottolog
+# block, and a release's keywords carry both.
+#
 # annotation_status values: planned | in-progress | complete
 # examples values: glossed | unglossed (schemas/planar.yaml example_styles)
 #

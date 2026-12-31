@@ -85,7 +85,7 @@ import pandas as pd
 from chapters.data import DERIVED, RELEASE_RECORD   # named there: the rebuild check reads them too
 from coding import file_door, source_log, versions
 from coding.check_comments import COMMENTS
-from planars.languages import get_display_name, get_entry
+from planars.languages import get_display_name, get_entry, name_of_entry
 from planars.schema_values import CLAUDE_DRAFT_SOURCE_PREFIX, class_domain_types
 
 ROOT = file_door.ROOT
@@ -286,6 +286,16 @@ def dataset_authors(lang_id: str, repo_cff: Path | None = None,
     return [by_name[n] for n in names], software
 
 
+def _language_keywords(lang_id: str) -> list:
+    """Glottolog's name for the language and, where it differs, the name it
+    is shown by (planars.languages.name_of_entry); the glottocode when it
+    has neither."""
+    entry = get_entry(lang_id) or {}
+    names = [((entry.get("glottolog") or {}).get("name")), name_of_entry(entry)]
+    unique = [n for i, n in enumerate(names) if n and n not in names[:i]]
+    return unique or [lang_id]
+
+
 def citation(lang_id: str, record: dict, licence: str, repo_cff: Path | None = None,
              names: list | None = None) -> str:
     """The dataset's CITATION.cff text (authors: `dataset_authors`)."""
@@ -308,9 +318,10 @@ def citation(lang_id: str, record: dict, licence: str, repo_cff: Path | None = N
         "abstract": (f"The annotation of {name} for the planars project: which positions of its "
                      f"planar structure each constituency diagnostic picks out, with the schemas "
                      f"it is read with and the spans derived from it."),
-        # The software's, read from the repository's file, and the language.
-        "keywords": list(keywords) + [((get_entry(lang_id) or {}).get("glottolog") or {}).get("name")
-                                      or lang_id],
+        # The software's, read from the repository's file, and the language:
+        # Glottolog's name and, where it differs, the name the author uses
+        # (planars.languages.name_of_entry), so a search for either finds it.
+        "keywords": list(keywords) + _language_keywords(lang_id),
         "references": [{
             "type": "software",
             "title": "planars",

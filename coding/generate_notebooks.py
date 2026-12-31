@@ -61,6 +61,7 @@ from .drive import _load_drive_config, _save_drive_config, create_or_update_shar
 from .drive_doorway import get_doorway
 from . import drive_door
 from .sheet_spec import file_spec
+from planars.languages import display_name_of_entry
 
 
 # ---------------------------------------------------------------------------
@@ -105,10 +106,7 @@ def _lang_display(lang_id: str) -> str:
     if _lang_yaml.exists():
         with open(_lang_yaml, encoding="utf-8") as _f:
             _langs = _yaml.safe_load(_f) or {}
-        entry = _langs.get(lang_id, {})
-        name = entry.get("glottolog", {}).get("name")
-        if name:
-            return f"{name} [{lang_id}]"
+        return display_name_of_entry(lang_id, _langs.get(lang_id))
     return lang_id
 
 

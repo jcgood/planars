@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from planars.languages import get_display_name, get_entry, load_languages
+from planars.languages import (display_name_of_entry, get_display_name, get_entry, language_name,
+                               load_languages, name_of_entry)
 
 # Languages that must be registered in schemas/languages.yaml
 _KNOWN = ["stan1293", "arao1248"]
@@ -63,10 +64,20 @@ class TestGetDisplayName:
         assert result == "unkn0000"
 
     def test_stan1293_display_name(self):
-        # Sanity check: Swahili (Kiswahili) should appear in the name
-        result = get_display_name("stan1293")
-        assert isinstance(result, str)
-        assert "stan1293" in result
+        assert get_display_name("stan1293") == "English [stan1293]"
+
+    def test_the_authors_name_is_shown_not_glottologs(self):
+        # nyan1308 is Nyanja in Glottolog; its author calls it Chichewa
+        # (meta.language), and every person-facing name follows that.
+        assert get_entry("nyan1308")["glottolog"]["name"] == "Nyanja"
+        assert get_display_name("nyan1308") == "Chichewa [nyan1308]"
+        assert language_name("nyan1308") == "Chichewa"
+
+    def test_glottologs_name_when_meta_has_none(self):
+        entry = {"glottolog": {"name": "Nyanja"}, "meta": {"language": ""}}
+        assert name_of_entry(entry) == "Nyanja"
+        assert display_name_of_entry("nyan1308", entry) == "Nyanja [nyan1308]"
+        assert display_name_of_entry("unkn0000", None) == "unkn0000"
 
     def test_arao1248_display_name(self):
         result = get_display_name("arao1248")

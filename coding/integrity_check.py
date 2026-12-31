@@ -87,6 +87,7 @@ from .check_codebook import (
     needs_review_entries,
 )
 from planars import drive_labels
+from planars.languages import display_name_of_entry
 from planars.schema_values import (
     ELEMENT_ROW_COLUMNS, PAIR_ROW_SHAPES, STATUS_READY, TRAILING_COLUMNS,
 )
@@ -148,8 +149,7 @@ def _lang_label(lang_id: str) -> str:
     global _LANGUAGES
     if not _LANGUAGES:
         _LANGUAGES = _load_languages_yaml()
-    name = _LANGUAGES.get(lang_id, {}).get("glottolog", {}).get("name")
-    return f"{name} [{lang_id}]" if name else lang_id
+    return display_name_of_entry(lang_id, _LANGUAGES.get(lang_id))
 
 
 def _print_issues(issues: List[ValidationIssue], label: str) -> Tuple[int, int]:

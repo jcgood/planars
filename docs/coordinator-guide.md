@@ -148,6 +148,7 @@ pushes it ([Editing a source by hand](#editing-a-source-by-hand)).
    Open `schemas/languages.yaml` and fill in the `meta` block for the new language:
    ```yaml
    meta:
+     language: Chichewa           # the name shown everywhere; lookup-lang fills in Glottolog's
      source: "Author, Title (year)"
      author: "Author Name"
      annotator: "Annotator Name"
@@ -155,6 +156,7 @@ pushes it ([Editing a source by hand](#editing-a-source-by-hand)).
      examples: glossed            # glossed | unglossed
      notes: ""
    ```
+   `language` is the name every sheet, issue, notebook, chart and chapter shows (`Name [glottocode]`). `lookup-lang` fills it with Glottolog's name; change it when the author uses another one (Chichewa for Glottolog's Nyanja, nyan1308). The Glottocode and Glottolog's name stay in the `glottolog` block, and a release's keywords carry both names. Change it before `generate-sheets`, which puts it in the sheet titles.
    `examples` decides which example columns the language's sheets get (Example, then Gloss and Translation when glossed) and how its chapter prints them. It is `glossed` for every language except one whose examples need no gloss because it is the language the chapters are written in (English, `unglossed`). The sheets can't be made until it is set.
    If the annotator is new, add them to `coded_data/people.yaml` (private planars-data), keyed by the name exactly as `languages.yaml` writes it: their `email` (the sheets are shared with it), and their `github` username if they have one. Commit and push it in `coded_data/`.
    ```yaml

@@ -105,7 +105,7 @@ import yaml
 from coding import file_door, source_log, state_files, versions
 from laminar import planars_language as _pl
 from laminar.datasets import bundle_root
-from planars.languages import get_display_name, get_entry
+from planars.languages import get_display_name, get_entry, name_of_entry
 from planars.reports import completeness_summary, language_completeness, language_spans
 from planars.schema_values import (EXAMPLE_SEPARATOR, SLOT, ZONE, class_domain_types,
                                    example_style, is_claude_draft, is_keystone, row_columns,
@@ -208,7 +208,7 @@ def _language_values(lang_id: str) -> dict:
         raise ChapterDataError(f"{lang_id} has no entry in schemas/languages.yaml.")
     glottolog, meta = entry.get("glottolog") or {}, entry.get("meta") or {}
     return {
-        "name": meta.get("language") or glottolog.get("name", ""),
+        "name": name_of_entry(entry) or "",
         "glottocode": lang_id,
         "iso639_3": glottolog.get("iso639_3", ""),
         "family": glottolog.get("family", ""),

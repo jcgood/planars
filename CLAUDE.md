@@ -243,7 +243,10 @@ should make sense to someone who has never written a test.
 
 - **Language IDs are Glottocodes.** In anything a person reads, show
   `Name [glottocode]` (e.g. `Araona [arao1248]`) via
-  `planars.languages.get_display_name`. Onboarding a language starts with
+  `planars.languages.get_display_name`; the name is the language's
+  `meta.language` in `schemas/languages.yaml` (the author's name, e.g.
+  Chichewa for Glottolog's Nyanja), else Glottolog's, and never read
+  any other way. Onboarding a language starts with
   `python -m coding lookup-lang <glottocode>`. IDs starting with `synth` are
   reserved for synthetic test languages (`synth0001`, built by
   `tests/make_synthetic_lang.py`) and skip Glottocode checks.

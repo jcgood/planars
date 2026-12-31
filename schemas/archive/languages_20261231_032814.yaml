@@ -1,0 +1,78 @@
+# schemas/languages.yaml
+#
+# Source of truth for per-language metadata in the planars project.
+#
+# Glottolog fields are written/refreshed by:
+#   python -m coding lookup-lang <glottocode>
+#
+# Project metadata (meta block) is hand-edited by coordinators.
+# New entries are scaffolded automatically by lookup-lang.
+#
+# annotation_status values: planned | in-progress | complete
+# examples values: glossed | unglossed (schemas/planar.yaml example_styles)
+#
+# Email addresses are NOT kept here: this repo is public. They live in the
+# private planars-data repo, coded_data/people.yaml, keyed by the annotator's
+# name as written below; coding/people.py is the only reader.
+#
+# lookup-lang edits this file in place (ruamel.yaml round-trip, since
+# 2026-12-29), so these comments and the layout survive it.
+# Essential documentation lives in schemas/__init__.py.
+
+# Machine-readable list of meta fields integrity-check warns about when blank.
+required_meta_fields: [source, author, examples]
+
+arao1248:
+  glottolog:
+    name: Araona
+    iso639_3: aro
+    family: Pano-Tacanan
+    latitude: -12.4242
+    longitude: -67.7293
+  meta:
+    language: Araona
+    glottocode: arao1248
+    source: "Adam Tallman, 'Graded constituency in the Araona (Takana) verb complex,'
+      ch. 13 in Constituency and convergence in the Americas (langsci/291)"
+    author: Adam Tallman
+    annotator: Adam Tallman
+    dataset_authors: [Adam J. R. Tallman]
+    annotation_status: in-progress
+    examples: glossed
+    notes: ""
+
+nyan1308:
+  glottolog:
+    name: Nyanja
+    iso639_3: nya
+    family: Atlantic-Congo
+    latitude: -14.8047
+    longitude: 32.8108
+  meta:
+    language: Chichewa
+    glottocode: nyan1308
+    source: "Jeff Good, 'Domains of linearization, constituency, and wordhood in Chichewa' (draft ms.)"
+    author: Jeff Good
+    annotator: Jeff Good
+    dataset_authors: [Jeff Good]
+    annotation_status: planned
+    examples: glossed
+    notes: "Planar and answers first drafted by Claude from the draft ms.'s span coding (2026-12-29)"
+
+stan1293:
+  glottolog:
+    name: English
+    iso639_3: eng
+    family: Indo-European
+    latitude: 53.0
+    longitude: -1.0
+  meta:
+    language: English
+    glottocode: stan1293
+    source: ""
+    author: Adam Tallman
+    annotator: Adam Tallman
+    dataset_authors: [Adam J. R. Tallman, Jeff Good]
+    annotation_status: in-progress
+    examples: unglossed
+    notes: ""
