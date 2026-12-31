@@ -104,10 +104,14 @@ def module_procedures(derive_fn) -> List[str]:
 
 
 def _span_keys(label_map: dict, class_name: str) -> List[str]:
-    """The result keys terms.yaml's span_label_map names for the class (a
-    nested entry, such as subspanrepetition's categories, by its inner keys)."""
+    """The result keys terms.yaml's span_label_map names for the class: its
+    own entry and one per declared path ({class}_{path}, hyphens as
+    underscores); a nested entry, such as subspanrepetition's categories, by
+    its inner keys."""
+    from planars.schema_values import class_paths
     keys = []
-    for entry_name in (class_name, f"{class_name}_counting"):
+    entries = [class_name] + [f"{class_name}_{p.replace('-', '_')}" for p in class_paths(class_name)]
+    for entry_name in entries:
         for k, v in (label_map.get(entry_name) or {}).items():
             keys.extend(v if isinstance(v, dict) else [k])
     return keys

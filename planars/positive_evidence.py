@@ -1,7 +1,7 @@
 """The shared span reading for classes read by positive evidence.
 
 Used by segmental, tonal, tonosegmental and intonational, and by metrical's
-counting path (planars/metrical.py): each annotator answer says whether an
+positive-evidence path (planars/metrical.py): each annotator answer says whether an
 element is inside the domain, and the spans are read from the elements that
 count. Each module keeps its own span rule (which answers count) in its
 docstring and passes it here as an element mask; this module does the rest,
@@ -26,7 +26,7 @@ planars.schema_values; there is no default):
   position's k of n, and a position whose every element is so answered is
   passed over (decisions.tsv, #347). An element answered blank or ? does
   not count.
-- keystone-inherent (metrical's counting path): the domain is the one the
+- keystone-inherent (metrical's positive-evidence path): the domain is the one the
   keystone is in, so the spans are built outward from it and contain it by
   definition. The keystone answered n contradicts that; validate-coding
   reports it, and the spans are built as if it were inside.

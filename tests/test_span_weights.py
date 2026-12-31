@@ -32,7 +32,7 @@ def test_partial_spans_carry_their_gained_positions():
 
 
 def test_metrical_weighs_its_wider_complete_span():
-    result = {"path": "blocked",
+    result = {"path": "blocked-span",
               "minimal_partial_span": (4, 5), "minimal_complete_span": (3, 5),
               "maximal_partial_span": (4, 5), "maximal_complete_span": (4, 5),
               "minimal_position_counts": {3: (2, 3), 4: (1, 1)},
@@ -43,9 +43,9 @@ def test_metrical_weighs_its_wider_complete_span():
     assert rows["minimal_partial_span"]["Position_Basis"] == "complete"
 
 
-def test_metrical_counting_path_weighs_its_partial_spans():
+def test_metrical_positive_evidence_path_weighs_its_partial_spans():
     # penultimate_lengthening: the subject (3) both, across a gap at 4.
-    result = {"path": "counting",
+    result = {"path": "positive-evidence",
               "strict_complete_span": (5, 7), "loose_complete_span": (5, 7),
               "strict_partial_span": (5, 7), "loose_partial_span": (3, 7),
               "position_counts": {3: (1, 1), 4: (0, 1), 5: (1, 1)}}

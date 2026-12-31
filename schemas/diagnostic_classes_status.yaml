@@ -225,7 +225,7 @@ classes:
   # ---------------------------------------------------------------------------
 
   - name: metrical
-    span_rule_hash: "11862eab"
+    span_rule_hash: "542e4a5b"
     criterion_set_status: "[PROVISIONAL]"  # left-interaction and right-interaction are
       # [NEEDS REVIEW] — their role in the blocked-span rule is unresolved
       # (issue #17). May be removed, renamed, or replaced depending on resolution of

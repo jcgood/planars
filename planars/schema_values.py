@@ -273,6 +273,47 @@ def required_criteria(class_name: str) -> frozenset:
     return frozenset(cls["required_criteria"] or [])
 
 
+def class_paths(class_name: str) -> dict:
+    """The class's ``paths`` in diagnostic_classes.yaml: ``{path: (required,
+    optional)}``, each a frozenset of criterion names, or {} for a class with
+    one path (it declares none). Raises on a malformed entry."""
+    raw = _class_entry(class_name).get("paths")
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError(f"diagnostic_classes.yaml {class_name}: paths must map each path to its criteria")
+    out = {}
+    for path, spec in raw.items():
+        if not isinstance(spec, dict) or set(spec) != {"required", "optional"}:
+            raise ValueError(f"diagnostic_classes.yaml {class_name} paths.{path}: needs exactly "
+                             f"'required' and 'optional', got {spec!r}")
+        out[path] = (frozenset(spec["required"] or []), frozenset(spec["optional"] or []))
+    return out
+
+
+def class_path_of(class_name: str, criteria) -> str:
+    """Which of the class's paths a tab with these criterion columns takes:
+    the one whose required criteria it has all of and whose required and
+    optional criteria cover all of its own. Raises ValueError, saying what
+    to fix, when the class declares no paths, the tab has no criteria, or it
+    fits no path or more than one: never a default."""
+    paths = class_paths(class_name)
+    if not paths:
+        raise ValueError(f"{class_name} declares no paths in diagnostic_classes.yaml")
+    have = frozenset(criteria)
+    if not have:
+        raise ValueError(f"{class_name} tab has no criterion columns, so it fits no path; "
+                         f"check construction_criteria in diagnostics_{{lang_id}}.yaml")
+    fits = [p for p, (req, opt) in paths.items() if req <= have and have <= req | opt]
+    if len(fits) != 1:
+        described = "; ".join(f"{p}: {sorted(req)} required, {sorted(opt)} optional"
+                              for p, (req, opt) in paths.items())
+        raise ValueError(f"{class_name} tab with criteria {sorted(have)} fits "
+                         f"{'no path' if not fits else 'more than one path: ' + ', '.join(fits)} "
+                         f"({described})")
+    return fits[0]
+
+
 # A class's keystone_relation (schemas/terms.yaml, "keystone-inherent test",
 # "keystone-agnostic test"). NEEDS_REVIEW: not yet decided; no spans are
 # derived from such a class's answers until it is.

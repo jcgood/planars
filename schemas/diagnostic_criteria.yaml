@@ -120,9 +120,10 @@ analyses:
   - name: metrical
     description: >
       Tests which positions fall within a metrical or prosodic domain of the verbal
-      planar structure. Two paths, chosen by a tab's criteria: blocked-span
-      constructions (e.g., stress_domain) use accented/obligatory/independence to
-      derive domain boundaries; counting constructions (penultimate_lengthening,
+      planar structure. Two paths, chosen by a tab's criteria (the class's
+      `paths` in diagnostic_classes.yaml): blocked-span constructions (e.g.,
+      stress_domain) use accented/obligatory/independence to derive domain
+      boundaries; positive-evidence constructions (penultimate_lengthening,
       disyllabic_minimality) use one criterion of their own (applies,
       counts_toward_minimum). One construction per TSV.
 

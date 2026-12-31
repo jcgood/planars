@@ -238,7 +238,7 @@ chart_labels:
     note: >
       Blocked-span path (stress_domain): four labels (minimal/maximal ×
       partial/complete); the keystone can trigger a blocking condition but is not
-      itself a span endpoint. Counting path (penultimate_lengthening,
+      itself a span endpoint. Positive-evidence path (penultimate_lengthening,
       disyllabic_minimality): four strict/loose × complete/partial labels.
     labels:
       - label: "metr minimal partial"
@@ -261,7 +261,7 @@ chart_labels:
           the first position where ALL elements have obligatory = y AND independence = y.
       - label: "metr strict complete"
         meaning: >
-          Counting path (penultimate_lengthening, disyllabic_minimality): strict span over
+          Positive-evidence path (penultimate_lengthening, disyllabic_minimality): strict span over
           positions where every element counts (its criterion y or both). "metr loose
           complete", "metr strict partial" and "metr loose partial" follow segmental's
           pattern.
@@ -423,8 +423,8 @@ span_label_map:
   strict_piece_suffix: piece
 
   # Classes whose tabs also get a minimal and a maximal span per context the
-  # language declares (planars/contexts.py; metrical on its counting path
-  # only). Labelled "{prefix} {context} minimal|maximal".
+  # language declares (planars/contexts.py; metrical on its positive-evidence
+  # path only). Labelled "{prefix} {context} minimal|maximal".
   context_variants:
     context_minimal_span: minimal
     context_maximal_span: maximal
@@ -483,9 +483,10 @@ span_label_map:
     maximal_partial_span:  "metr maximal partial"
     maximal_complete_span: "metr maximal complete"
 
-  # Metrical's counting path (penultimate_lengthening, disyllabic_minimality):
-  # the strict/loose spans of planars/positive_evidence.py.
-  metrical_counting:
+  # Metrical's positive-evidence path (penultimate_lengthening,
+  # disyllabic_minimality): the strict/loose spans of
+  # planars/positive_evidence.py. The entry above is the blocked-span path's.
+  metrical_positive_evidence:
     strict_complete_span: "metr strict complete"
     loose_complete_span:  "metr loose complete"
     strict_partial_span:  "metr strict partial"

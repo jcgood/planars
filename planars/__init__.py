@@ -21,7 +21,7 @@ keys), its own docstring says how.
 
 Shared pieces: ``io`` (loading a filled tab), ``spans`` (span arithmetic),
 ``positive_evidence`` (the reading segmental, tonal, tonosegmental,
-intonational and metrical's counting path share, keystone-inherent or
+intonational and metrical's positive-evidence path share, keystone-inherent or
 keystone-agnostic by the class's keystone_relation), ``elements`` (reading a planar's Elements cell), ``position_cells`` (answers
 that name positions, by number or name, and their renumbering), ``schema_values`` (values the
 schemas own), ``contracts`` (DataFrame checks), ``reports`` (collecting spans

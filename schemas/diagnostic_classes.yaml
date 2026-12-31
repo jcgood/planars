@@ -652,7 +652,8 @@ classes:
     display_name: "Metrical"
     keystone_relation: inherent  # both paths report the metrical domain the keystone
       # is in (Jeff, 2026-12-30). Limit: a partition test (hypothesis 3) would need
-      # the other metrical domains, which the counting path's answers do not give.
+      # the other metrical domains, which the positive-evidence path's answers do
+      # not give.
     domain_type: phonological
     domain_subtype: prosodic
     applicability: conditional
@@ -667,14 +668,30 @@ classes:
     specificity: construction_specific
     known_constructions:
       - stress_domain          # boundary-defined stress domain; e.g., English, stan1293
-      - penultimate_lengthening  # counting path, criterion applies; a kind of phrasal accent; e.g., Chichewa
-      - disyllabic_minimality    # counting path, criterion counts_toward_minimum (a minimal word is one binary foot); e.g., Chichewa
+      - penultimate_lengthening  # positive-evidence path, criterion applies; a kind of phrasal accent; e.g., Chichewa
+      - disyllabic_minimality    # positive-evidence path, criterion counts_toward_minimum (a minimal word is one binary foot); e.g., Chichewa
     # Empty since 2026-12-29: each path has its own criteria, declared per
     # construction in diagnostics_{lang_id}.yaml (as segmental's are), and
     # check-codebook checks required_criteria on every construction's rows.
     required_criteria: []
     optional_criteria: [accented, obligatory, independence, left-interaction, right-interaction,
                         applies, counts_toward_minimum]
+    # The class's paths and the criteria each reads (planars/metrical.py reads
+    # them through planars.schema_values.class_path_of). A tab takes the one
+    # path whose required criteria it has and whose required and optional
+    # criteria cover all of its own; a tab with no criteria, one that fits no
+    # path, or one that fits two is an error, never a default. Path names are
+    # the type lattice's PROCEDURE values (docs/type-lattice.md).
+    # left-interaction / right-interaction: meant to parse unstressed elements
+    # into sub-domains of the stress domain (#17, open); coded by English, read
+    # by no span rule yet.
+    paths:
+      blocked-span:
+        required: [accented, obligatory, independence]
+        optional: [left-interaction, right-interaction]
+      positive-evidence:
+        required: []
+        optional: [applies, counts_toward_minimum]
     span_rule: >
       Blocked-span path (accented/obligatory/independence criteria):
         Expand from keystone in each direction, stopping just before the first
@@ -691,9 +708,9 @@ classes:
         participate in blocking checks but it is never excluded from the span.
         Returns minimal/maximal × partial/complete = 4 blocked spans.
 
-      Counting path (a tab without the blocked-span criteria, e.g.
+      Positive-evidence path (applies or counts_toward_minimum, e.g.
       penultimate_lengthening with applies, disyllabic_minimality with
-      counts_toward_minimum):
+      counts_toward_minimum; called the counting path until 2026-12-31):
         An element counts toward the span when ALL of its tab's criteria are
         in {y, both}. Complete: ALL elements in the position count. Partial:
         at least one does. Keystone-inherent, like the blocked-span path: the

@@ -86,40 +86,52 @@ from planars.schema_values import (
 
 def _load_span_label_map() -> dict:
     text = _res_files("schemas").joinpath("terms.yaml").read_text(encoding="utf-8")
-    return (yaml.safe_load(text) or {}).get("span_label_map", {})
+    return (yaml.safe_load(text) or {})["span_label_map"]
 
 _span_map = _load_span_label_map()
 
-_CISC_SPANS           = list(_span_map.get("ciscategorial", {}).items())
-_NONINT_SPANS         = list(_span_map.get("noninterruption", {}).items())
-_METRICAL_BLOCKED_SPANS = list(_span_map.get("metrical", {}).items())
-_METRICAL_COUNTING_SPANS = list(_span_map.get("metrical_counting", {}).items())
-_NONPERM_SPANS        = list(_span_map.get("nonpermutability", {}).items())
-_COREFERENCE_SPANS         = list(_span_map.get("coreference", {}).items())
-_FREEOC_SPANS         = list(_span_map.get("free_occurrence", {}).items())
+def _section(*keys):
+    """A section of terms.yaml's span_label_map. A missing one is an error:
+    it would otherwise give a class no span rows without a word."""
+    value = _span_map
+    for key in keys:
+        if not isinstance(value, dict) or key not in value:
+            raise KeyError(f"schemas/terms.yaml span_label_map has no {'.'.join(keys)}")
+        value = value[key]
+    return value
+
+
+_CISC_SPANS           = list(_section("ciscategorial").items())
+_NONINT_SPANS         = list(_section("noninterruption").items())
+# Metrical's two paths (planars/metrical.py; the class's paths in
+# diagnostic_classes.yaml): "metrical" is the blocked-span path's labels.
+_METRICAL_BLOCKED_SPANS = list(_section("metrical").items())
+_METRICAL_POSITIVE_SPANS = list(_section("metrical_positive_evidence").items())
+_NONPERM_SPANS        = list(_section("nonpermutability").items())
+_COREFERENCE_SPANS         = list(_section("coreference").items())
+_FREEOC_SPANS         = list(_section("free_occurrence").items())
 
 # Standard 4-span pattern shared by most simple modules.
-_SIMPLE_SPANS         = list(_span_map.get("simple_variants", {}).items())
+_SIMPLE_SPANS         = list(_section("simple_variants").items())
 
 # A keystone-agnostic strict span with a gap inside gives one row per piece,
 # labelled "... {suffix} N" with key "{key}_{suffix}N" (terms.yaml). Which
 # classes are agnostic is keystone_relation in diagnostic_classes.yaml.
-_STRICT_PIECE_SUFFIX  = _span_map["strict_piece_suffix"]
+_STRICT_PIECE_SUFFIX  = _section("strict_piece_suffix")
 
 # The per-context spans (planars/contexts.py) and the classes that get them.
-_CONTEXT_SPANS        = list(_span_map.get("context_variants", {}).items())
-_CONTEXT_ANALYSES     = frozenset(_span_map.get("context_analyses", []))
+_CONTEXT_SPANS        = list(_section("context_variants").items())
+_CONTEXT_ANALYSES     = frozenset(_section("context_analyses"))
 
-_subspan_map    = _span_map.get("subspanrepetition", {})
-_SUBSPAN_CATS   = _subspan_map.get("categories", {})
-_SUBSPAN_VARIANTS = list(_subspan_map.get("variants", {}).items())
+_SUBSPAN_CATS   = _section("subspanrepetition", "categories")
+_SUBSPAN_VARIANTS = list(_section("subspanrepetition", "variants").items())
 
-# Short prefix overrides for simple analyses (e.g. "seg" instead of "segmental").
-_SIMPLE_PREFIXES = _span_map.get("simple_prefix_overrides", {})
+# Short prefix overrides for simple analyses (e.g. "seg" instead of "segmental");
+# a class not listed uses its full name.
+_SIMPLE_PREFIXES = _section("simple_prefix_overrides")
 
-_BIUNIQ_MAP      = _span_map.get("biuniqueness_deviations", {})
-_BIUNIQ_PREFIX   = _BIUNIQ_MAP.get("prefix", "biuniq")
-_BIUNIQ_VARIANTS = list(_BIUNIQ_MAP.get("variants", {}).items())
+_BIUNIQ_PREFIX   = _section("biuniqueness_deviations", "prefix")
+_BIUNIQ_VARIANTS = list(_section("biuniqueness_deviations", "variants").items())
 
 
 # ---------------------------------------------------------------------------
@@ -161,8 +173,8 @@ def _rows_from_nonint(result, lang_id):
 def _rows_from_metrical(result, lang_id):
     """Rows for whichever path the tab took (planars/metrical.py). Both are
     keystone-inherent, so every span exists."""
-    spans = {"blocked": _METRICAL_BLOCKED_SPANS,
-             "counting": _METRICAL_COUNTING_SPANS}[result["path"]]
+    spans = {_metrical.BLOCKED_PATH: _METRICAL_BLOCKED_SPANS,
+             _metrical.POSITIVE_PATH: _METRICAL_POSITIVE_SPANS}[result["path"]]
     return [_span_row(lang_id, "metrical", label, key, result) for key, label in spans]
 
 
@@ -293,7 +305,7 @@ _WEIGHTED_SPANS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "metrical": {
         "minimal_complete_span": ("minimal_partial_span", "minimal_position_counts"),
         "maximal_complete_span": ("maximal_partial_span", "maximal_position_counts"),
-        **_STANDARD_WEIGHTS,   # the counting path's spans
+        **_STANDARD_WEIGHTS,   # the positive-evidence path's spans
     },
     "nonpermutability":        {},
     "coreference":             {},
@@ -353,7 +365,7 @@ def _context_counting(class_name: str, result: dict) -> Optional[set]:
     agnostic tab takes them only when its keystone counts."""
     if class_name not in _CONTEXT_ANALYSES:
         return None
-    if class_name == "metrical" and result.get("path") == "blocked":
+    if class_name == "metrical" and result["path"] == _metrical.BLOCKED_PATH:
         return None
     if "partial_positions" not in result or "keystone_relation" not in result:
         raise KeyError(f"{class_name}: listed in terms.yaml context_analyses but its "
@@ -399,7 +411,9 @@ def span_constructions(class_name: str) -> Optional[frozenset]:
     """
     text = _res_files("schemas").joinpath("diagnostic_classes.yaml").read_text(encoding="utf-8")
     classes = {c["name"]: c for c in (yaml.safe_load(text) or {}).get("classes", [])}
-    constructions = [c for c in (classes.get(class_name, {}).get("constructions") or [])
+    if class_name not in classes:
+        raise KeyError(f"diagnostic_classes.yaml has no class {class_name!r}")
+    constructions = [c for c in (classes[class_name].get("constructions") or [])
                      if isinstance(c, dict)]
     if not any(c.get("produces_spans") is False for c in constructions):
         return None

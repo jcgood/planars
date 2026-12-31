@@ -17,6 +17,11 @@ Checks:
   7e. Every reads_from names a real class, tab and criteria
   7f. Every prefill_by_label names the tab's criterion, a value it allows, and
       labels planar.yaml registers
+  7g. Every class declares keystone_relation; no language codes a class whose
+      relation is "[NEEDS REVIEW]"; a keystone-agnostic class's span tabs have
+      the keystone active
+  7h. Every tab of a class that declares paths (metrical) takes exactly one,
+      by its criteria
 
 Informational reports (not errors): entries marked [NEEDS REVIEW] and the like;
   8. keystone_active_default "[NEEDS REVIEW]" for active (lang, class) pairs with no override
@@ -295,7 +300,7 @@ def _check_chart_keys() -> List[str]:
     from planars.reports import (
         _BIUNIQ_VARIANTS, _CISC_SPANS, _NONINT_SPANS, _METRICAL_BLOCKED_SPANS,
         _SUBSPAN_CATS, _SUBSPAN_VARIANTS, _SIMPLE_SPANS, _NONPERM_SPANS, _FREEOC_SPANS,
-        _METRICAL_COUNTING_SPANS,
+        _METRICAL_POSITIVE_SPANS,
     )
     from planars.io import load_filled_tsv
 
@@ -328,15 +333,16 @@ def _check_chart_keys() -> List[str]:
            _make_minimal_tsv(sorted(noninterruption._REQUIRED_CRITERIA)),
            noninterruption._REQUIRED_CRITERIA)
 
-    # metrical: each path on a tab of its own criteria (blocked-span:
-    # accented/obligatory/independence; counting: disyllabic_minimality's)
-    metr_keys = [k for k, _ in _METRICAL_BLOCKED_SPANS]
-    _check("metrical", metrical.derive_metrical_domains, metr_keys,
-           _make_minimal_tsv(sorted(metrical.BLOCKED_CRITERIA)),
-           metrical.BLOCKED_CRITERIA)
-    _check("metrical counting", metrical.derive_metrical_domains,
-           [k for k, _ in _METRICAL_COUNTING_SPANS],
-           _make_minimal_tsv(["counts_toward_minimum"]), {"counts_toward_minimum"})
+    # metrical: each path on a tab of its own required criteria, or (a path
+    # with none required) one of its optional ones; the class's paths in
+    # diagnostic_classes.yaml
+    from planars.schema_values import class_paths
+    for path, path_keys in ((metrical.BLOCKED_PATH, _METRICAL_BLOCKED_SPANS),
+                            (metrical.POSITIVE_PATH, _METRICAL_POSITIVE_SPANS)):
+        req, opt = class_paths("metrical")[path]
+        crits = sorted(req) or sorted(opt)[:1]
+        _check(f"metrical {path}", metrical.derive_metrical_domains,
+               [k for k, _ in path_keys], _make_minimal_tsv(crits), set(crits))
 
     # subspanrepetition
     subspan_keys = [
@@ -698,6 +704,38 @@ def _check_keystone_relations(diag_classes: dict, root: Path = ROOT) -> List[str
     return errors
 
 
+def _check_class_paths(diag_classes: dict, root: Path = ROOT) -> List[str]:
+    """7h. For a class that declares paths (diagnostic_classes.yaml
+    ``paths``; today metrical), every construction a language codes takes
+    exactly one, read from that construction's criteria in the language's
+    diagnostics file (planars.schema_values.class_path_of). A tab that fits
+    none would otherwise be read by whichever path a module guessed."""
+    from planars.schema_values import class_path_of, class_paths
+    errors: List[str] = []
+    for yaml_path in sorted((root / "coded_data").glob("*/lang_setup/diagnostics_*.yaml")):
+        lang_id = yaml_path.parent.parent.name
+        data = _yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
+        for class_name, entry in (data.get("classes") or {}).items():
+            if class_name not in diag_classes:
+                continue
+            try:
+                if not class_paths(class_name):
+                    continue
+            except ValueError as e:
+                errors.append(f"[{class_name}] {e}")
+                continue
+            entry = entry or {}
+            per_con = entry.get("construction_criteria") or {}
+            for construction in entry.get("constructions") or ["general"]:
+                criteria = per_con.get(construction, entry.get("criteria")) or {}
+                try:
+                    class_path_of(class_name, criteria)
+                except ValueError as e:
+                    errors.append(f"[{lang_id}/{class_name}/{construction}] {e}; fix its "
+                                  f"criteria in diagnostics_{lang_id}.yaml")
+    return errors
+
+
 def _report_keystone_active_unresolved(
     diag_classes: dict,
     coverage: dict[str, list[str]],
@@ -946,6 +984,7 @@ def main(args: argparse.Namespace | None = None) -> None:
     7g. Every class declares keystone_relation; no language codes a class whose
         relation is "[NEEDS REVIEW]"; a keystone-agnostic class's span tabs
         have the keystone active.
+    7h. Every tab of a class that declares paths takes exactly one.
     8. keystone_active_default "[NEEDS REVIEW]" for active classes with no language override;
        8b, the classes with no active instance yet whose default is unresolved.
     9. Schema stubs: classes with no language coverage (ready-to-paste YAML entries).
@@ -995,6 +1034,9 @@ def main(args: argparse.Namespace | None = None) -> None:
 
     print("7g. Checking every class's keystone_relation, and the languages against it ...")
     all_errors.extend(_check_keystone_relations(diag_classes))
+
+    print("7h. Checking every tab of a class with paths takes exactly one ...")
+    all_errors.extend(_check_class_paths(diag_classes))
 
     coverage = _collect_coverage()
     lang_ids = sorted({l for langs in coverage.values() for l in langs})

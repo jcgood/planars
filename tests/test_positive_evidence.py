@@ -1,7 +1,8 @@
 """The shared reading of classes read by positive evidence
 (planars/positive_evidence.py): keystone-agnostic spans (loose, and strict
 in pieces around a gap), `both`, the keystone's own answers, tonosegmental's
-target + trigger union, and metrical's keystone-inherent counting path.
+target + trigger union, and metrical's keystone-inherent positive-evidence
+path (and the class's paths: a tab that fits none is an error).
 
 Positions follow the Chichewa draft planar: subject 3, post-subject adverb 4,
 neg 5, subject marker 6, tense-aspect 8, root (keystone) 10, final vowel 19.
@@ -166,23 +167,37 @@ def test_tonosegmental_union_of_target_and_trigger():
     assert r["strict_partial_span"] == [(8, 8), (10, 10), (19, 19)]
 
 
-def test_metrical_counting_path_is_keystone_inherent():
+def test_metrical_positive_evidence_path_is_keystone_inherent():
     # Penultimate lengthening: subject both across the adverb at 4.
     from planars import metrical
     rows = [(3, "NP", ("both",)), (4, "AD-S", ("n",)), (5, "si-", ("y",)),
             (6, "a-", ("y",)), (7, "sa-", ("y",)), (8, "na-", ("y",)), (9, "mu-", ("y",))]
     r = metrical.derive(_data=_data(rows, ["applies"], ("y",)), strict=False)
-    assert r["path"] == "counting"
+    assert r["path"] == "positive-evidence"
     assert r["keystone_relation"] == "inherent"
     assert r["strict_partial_span"] == (5, K)
     assert r["loose_partial_span"] == (3, K)
 
 
-def test_metrical_needs_all_three_blocked_criteria():
+@pytest.mark.parametrize("criteria", [
+    ["accented", "obligatory"],                 # some of the blocked-span criteria
+    [],                                         # no criteria
+    ["left-interaction"],                       # an optional criterion alone
+    ["applies", "accented", "obligatory", "independence"],  # both paths' criteria
+    ["mystery"],                                # a criterion no path reads
+])
+def test_a_metrical_tab_that_fits_no_path_is_an_error(criteria):
     from planars import metrical
-    rows = [(9, "mu-", ("y", "n"))]
-    with pytest.raises(ValueError, match="needs all three"):
-        metrical.derive(_data=_data(rows, ["accented", "obligatory"], ("y", "y")), strict=False)
+    rows = [(9, "mu-", tuple("y" for _ in criteria))]
+    with pytest.raises(ValueError, match="fits no path|no criterion columns"):
+        metrical.derive(_data=_data(rows, criteria, tuple("y" for _ in criteria)), strict=False)
+
+
+def test_metrical_blocked_span_path_takes_the_interaction_criteria():
+    from planars.schema_values import class_path_of
+    assert class_path_of("metrical", ["accented", "obligatory", "independence",
+                                      "left-interaction", "right-interaction"]) == "blocked-span"
+    assert class_path_of("metrical", ["counts_toward_minimum"]) == "positive-evidence"
 
 
 def test_loose_partial_with_no_complete_counterpart():

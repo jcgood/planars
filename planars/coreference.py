@@ -50,10 +50,13 @@ def _construction_criterion_map() -> Dict[str, str]:
         classes = {c["name"]: c for c in (yaml.safe_load(text) or {}).get("classes", [])}
         _CONSTRUCTION_CRITERION = {
             con["name"]: con["criterion"]
-            for con in (classes.get("coreference", {}).get("constructions") or [])
+            for con in (classes["coreference"].get("constructions") or [])
             if isinstance(con, dict) and "criterion" in con
             and con.get("row_type") == "pair_rows"
         }
+        if not _CONSTRUCTION_CRITERION:
+            raise KeyError("diagnostic_classes.yaml: coreference declares no pair-row "
+                           "construction with a criterion")
     return _CONSTRUCTION_CRITERION
 
 

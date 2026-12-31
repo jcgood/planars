@@ -9,14 +9,22 @@ from planars.io import load_filled_tsv
 from planars.positive_evidence import all_criteria_count, derive_positive, format_positive
 from planars.spans import blocked_span, fmt_span, position_sets_from_element_mask
 
-from planars.schema_values import required_criteria
+from planars.schema_values import class_path_of, class_paths, required_criteria
 
 # Empty: metrical's criteria are construction-specific, one set per path.
 _REQUIRED_CRITERIA = required_criteria("metrical")
 
-# The criteria the blocked-span path's rule reads (span rule below); a tab
-# with all three takes that path. Part of the rule, not a copy of a list.
-BLOCKED_CRITERIA = frozenset({"accented", "obligatory", "independence"})
+# The two paths, by their names in diagnostic_classes.yaml's metrical
+# `paths` (the type lattice's PROCEDURE values). Which criteria each reads is
+# declared there, not here; the module fails at import if the schema names
+# other paths, so a path added there cannot go unread.
+BLOCKED_PATH = "blocked-span"
+POSITIVE_PATH = "positive-evidence"
+if set(class_paths("metrical")) != {BLOCKED_PATH, POSITIVE_PATH}:
+    raise RuntimeError(f"planars/metrical.py reads the paths {BLOCKED_PATH!r} and "
+                       f"{POSITIVE_PATH!r}; diagnostic_classes.yaml declares "
+                       f"{sorted(class_paths('metrical'))}")
+BLOCKED_CRITERIA = class_paths("metrical")[BLOCKED_PATH][0]
 
 
 def derive_metrical_domains(
@@ -27,13 +35,18 @@ def derive_metrical_domains(
 ) -> Dict[str, object]:
     """Derive metrical phonological domains from a filled metrical TSV.
 
-    Two paths, chosen by the tab's own criterion columns:
+    Two paths, chosen by the tab's own criterion columns against the
+    class's ``paths`` in diagnostic_classes.yaml (planars.schema_values.
+    class_path_of): a tab with no criteria, or whose criteria fit no path
+    or both, is an error.
 
-    - **Blocked-span path** (accented, obligatory, independence): the domain
-      expands from the keystone until an independently or obligatorily
-      accented position creates a boundary. Construction: stress_domain
-      (English, stan1293).
-    - **Counting path** (any other criteria, each answered y/n/both): an
+    - **Blocked-span path** (accented, obligatory, independence; optionally
+      left-interaction and right-interaction, which no rule reads yet, #17):
+      the domain expands from the keystone until an independently or
+      obligatorily accented position creates a boundary. Construction:
+      stress_domain (English, stan1293).
+    - **Positive-evidence path** (applies or counts_toward_minimum, each
+      answered y/n/both; called the counting path until 2026-12-31): an
       element counts toward the span when its criteria are y or both, read
       as segmental reads them (planars/positive_evidence.py). Constructions:
       penultimate_lengthening (criterion applies: is the element inside the
@@ -46,10 +59,7 @@ def derive_metrical_domains(
     is in, so its spans contain the keystone by definition (Jeff,
     2026-12-30). Other metrical domains are not reported; a test of whether
     they partition the whole (hypothesis 3) would need them, and the
-    counting path's answers mark only one stretch.
-
-    A tab with some but not all of the blocked-span criteria is an error: it
-    is neither path.
+    positive-evidence path's answers mark only one stretch.
 
     Diagnostic criteria (blocked-span path)
     ---------------------------------------
@@ -75,9 +85,9 @@ def derive_metrical_domains(
       participate in blocking checks but it is never excluded from the span.
       Returns minimal/maximal × partial/complete = 4 blocked spans.
 
-    Counting path (a tab without the blocked-span criteria, e.g.
+    Positive-evidence path (applies or counts_toward_minimum, e.g.
     penultimate_lengthening with applies, disyllabic_minimality with
-    counts_toward_minimum):
+    counts_toward_minimum; called the counting path until 2026-12-31):
       An element counts toward the span when ALL of its tab's criteria are
       in {y, both}. Complete: ALL elements in the position count. Partial:
       at least one does. Keystone-inherent, like the blocked-span path: the
@@ -91,26 +101,21 @@ def derive_metrical_domains(
       reports it as an error.
 
     Returns a dict with keystone_position, position_number_to_name,
-    element_table, missing_data and path ("blocked" or "counting"). The
-    blocked path adds the blocked position sets, each domain's position
-    counts (each position's k of n elements that do not block) and four span
-    keys (minimal/maximal × partial/complete); the counting path adds
-    complete/partial positions, position_counts and the four strict/loose
-    span keys.
+    element_table, missing_data and path ("blocked-span" or
+    "positive-evidence"). The blocked-span path adds the blocked position
+    sets, each domain's position counts (each position's k of n elements
+    that do not block) and four span keys (minimal/maximal ×
+    partial/complete); the positive-evidence path adds complete/partial
+    positions, position_counts and the four strict/loose span keys.
     """
     if _data is None:
         _data = load_filled_tsv(tsv_path, _REQUIRED_CRITERIA, strict=strict)
-    criterion_cols = set(_data[3])
-    blocked_here = criterion_cols & BLOCKED_CRITERIA
-    if not blocked_here:
+    path = class_path_of("metrical", _data[3])
+    if path == POSITIVE_PATH:
         result = derive_positive(None, strict, _data, _REQUIRED_CRITERIA, all_criteria_count,
                                  "metrical", no_evidence_rule=None)
-        result["path"] = "counting"
+        result["path"] = POSITIVE_PATH
         return result
-    if blocked_here != BLOCKED_CRITERIA:
-        raise ValueError(
-            f"metrical tab has {sorted(blocked_here)} but not "
-            f"{sorted(BLOCKED_CRITERIA - blocked_here)}: the blocked-span path needs all three")
     data_df, keystone_pos, pos_to_name, _, keystone_df = _data
 
     missing_data = {}
@@ -157,7 +162,7 @@ def derive_metrical_domains(
         "position_number_to_name":            pos_to_name,
         "element_table":                      data_df,
         "missing_data":                       missing_data,
-        "path":                               "blocked",
+        "path":                               BLOCKED_PATH,
         "minimal_partial_blocked_positions":  sorted(minimal_partial_blocked),
         "minimal_complete_blocked_positions": sorted(minimal_complete_blocked),
         "maximal_partial_blocked_positions":  sorted(maximal_partial_blocked),
@@ -173,7 +178,7 @@ def derive_metrical_domains(
 
 def format_result(result: Dict[str, object]) -> str:
     """Format a derive_metrical_domains result dict as a human-readable string."""
-    if result.get("path") == "counting":
+    if result["path"] == POSITIVE_PATH:
         return format_positive(result, "metrical")
     p = result["position_number_to_name"]
     fmt = lambda span: fmt_span(span, p)
