@@ -344,10 +344,12 @@ def _prefill_free_occurrence_rows(
     ni_path = CODED_DATA / lang_id / src["class"] / f"{src['construction']}.tsv"
 
     free_map: Dict[str, str] = {}
+    listed: set = set()  # elements on the noninterruption tab, answered or not
     if ni_path.exists():
         try:
             ni_df = pd.read_csv(ni_path, sep="\t", dtype=str, keep_default_na=False)
             if crit in ni_df.columns and "Element" in ni_df.columns:
+                listed = set(ni_df["Element"])
                 free_map = {
                     row["Element"]: row[crit]
                     for _, row in ni_df.iterrows()
@@ -416,9 +418,16 @@ def _prefill_free_occurrence_rows(
 
         updated.append(row)
 
-    if missing:
-        print(f"    [WARNING] Elements not found in noninterruption TSV: {missing}")
-        print("              free column left blank for those elements.")
+    absent = [e for e in missing if e not in listed]
+    unanswered = [e for e in missing if e in listed]
+    if absent:
+        print(f"    [WARNING] Elements not on {ni_label}: {absent}")
+        print(f"              {crit} column left blank for those elements.")
+    if unanswered:
+        print(f"    [WARNING] {len(unanswered)} element(s) with {crit} not yet answered in {ni_label}: "
+              f"{unanswered}")
+        print(f"              {crit} column left blank for those elements; "
+              f"regenerate this tab once {src['class']} is answered.")
 
     return updated
 

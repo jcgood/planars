@@ -34,8 +34,8 @@ Notes doc:   https://docs.google.com/document/d/fake_file_0001
     URL: https://docs.google.com/spreadsheets/d/fake_ss_0011
 
   Creating: free_occurrence_arao1248
-    [WARNING] Elements not found in noninterruption TSV: ['ADVERBIALS', 'INTERROGATIVES', 'NP{NP,PP,S}', 'dipa', 'pa', 'po', 'pojo', 'sha', 'tokwe', 'tso', 'ADVERBIALS', 'NP{NP,PP,S}', '[e-]', '[ja-]', '[ke-]', '[noma-]', '[pa-]', '[pi-]', '[sho-]', '[shoma-]', '[tsi-]', 'haha', 'sha', 'shoa', 'watsi', '[-jaena]', '[-jajo]', '[-niapona]', '[-pasi]', '[-pe]', '[-sa]', '[-shana]', '[-shao]', '[-shawiya]', '[-sisa]', '[-titi]', '[-tseiye]', '[-wena]', '[-weya]', '[-wiki]', '[-yoa]', '[-limi]', '[-shodi]', '[-sawa]', '[-ti]', '[-eme]', '[-pe]', '[-me]', '[-ta]', '[-iba]', '[-ibo]', '[-ani]', '[-asha]', '[-bade]', '[-iki]', '[-isa]', '[-ja]', '[-ke]', '[-ma]', '[-neti]', '[-odi]', '[-tame]', '[-toa]', '[-tso]', '[-yoa]', '[-isha]', '[-we]', 'e-a', 'e-po', 'po', 'tsio', 'NP{NP,PP,Adv}']
-              free column left blank for those elements.
+    [WARNING] 72 element(s) with free not yet answered in noninterruption/general.tsv: ['ADVERBIALS', 'INTERROGATIVES', 'NP{NP,PP,S}', 'dipa', 'pa', 'po', 'pojo', 'sha', 'tokwe', 'tso', 'ADVERBIALS', 'NP{NP,PP,S}', '[e-]', '[ja-]', '[ke-]', '[noma-]', '[pa-]', '[pi-]', '[sho-]', '[shoma-]', '[tsi-]', 'haha', 'sha', 'shoa', 'watsi', '[-jaena]', '[-jajo]', '[-niapona]', '[-pasi]', '[-pe]', '[-sa]', '[-shana]', '[-shao]', '[-shawiya]', '[-sisa]', '[-titi]', '[-tseiye]', '[-wena]', '[-weya]', '[-wiki]', '[-yoa]', '[-limi]', '[-shodi]', '[-sawa]', '[-ti]', '[-eme]', '[-pe]', '[-me]', '[-ta]', '[-iba]', '[-ibo]', '[-ani]', '[-asha]', '[-bade]', '[-iki]', '[-isa]', '[-ja]', '[-ke]', '[-ma]', '[-neti]', '[-odi]', '[-tame]', '[-toa]', '[-tso]', '[-yoa]', '[-isha]', '[-we]', 'e-a', 'e-po', 'po', 'tsio', 'NP{NP,PP,Adv}']
+              free column left blank for those elements; regenerate this tab once noninterruption is answered.
     Tab: general (73 rows, 5 params)
     Locked tab Instructions: create
     Locked tab Instructions: protect

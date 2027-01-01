@@ -146,9 +146,12 @@ _KNOWN_SITES: Dict[Site, str] = {
         "same function/reasoning as the 'free column is blank' warning",
     ("generate_sheets.py", 'print(f"    [WARNING] {ni_label} not found.")', 1):
         "same function/reasoning as the 'free column is blank' warning",
-    ("generate_sheets.py", 'print(f"    [WARNING] Elements not found in noninterruption TSV: {missing}")', 1):
+    ("generate_sheets.py", 'print(f"    [WARNING] Elements not on {ni_label}: {absent}")', 1):
         "same reasoning as the 'free column is blank' warning (same "
         "sheet-creation path)",
+    ("generate_sheets.py", 'print(f"    [WARNING] {len(unanswered)} element(s) with {crit} not yet answered in {ni_label}: "', 1):
+        "same reasoning as the 'free column is blank' warning (same "
+        "sheet-creation path); elements on the tab whose answer is still blank",
     ("generate_sheets.py", 'print(f"    [WARNING] No {_keystone} position found for {lang_id}; "', 1):
         "inside _build_phrasal_accent_pairs, called by _regen_construction -- "
         "possibly reachable via --regen-dependents if a phrasal_accent "
