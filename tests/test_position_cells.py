@@ -43,6 +43,14 @@ def test_renumber_moves_numbers_by_name_and_leaves_names_alone():
     assert renumber("na", NAMES, new) == ("na", [])
 
 
+def test_renumber_moves_the_position_of_each_co_exponent_piece_only():
+    """After @ is a position; a digit inside a form or label is not (#362)."""
+    new = {"v:frontedauxiliary": 4, "v:perfect": 13, "v:verbinflection": 32, "v:neg1": 35}
+    assert renumber("-ing@31; -ed@ 31", NAMES, new) == ("-ing@32; -ed@ 32", [])
+    assert renumber("i-[4/9]@3, a-[3]@v:perfect", NAMES, new) == (
+        "i-[4/9]@4, a-[3]@v:perfect", [])
+
+
 def test_renumber_leaves_a_number_whose_position_is_gone_and_says_so():
     new = {"v:frontedauxiliary": 3}
     assert renumber("3, 31", NAMES, new) == ("3, 31", [31])
@@ -66,12 +74,12 @@ def test_co_exponent_labels_use_names_for_typed_numbers():
         "Position_Name": ["v:frontedauxiliary", "v:perfect", "v:verbinflection"],
         "Elements": ["be", "ha", "-ed"], "Class_Type": ["list"] * 3})
     elements = pd.DataFrame({
-        "Element": ["[-ed]", "be"], "Position_Name": ["v:verbinflection", "v:frontedauxiliary"],
+        "Element": ["ha", "be"], "Position_Name": ["v:perfect", "v:frontedauxiliary"],
         "has_allomorphs": ["n", "n"], "members": ["", ""],
-        "co_exponents": ["3, 12", "v:verbinflection"]})
+        "co_exponents": ["-ed@31", "-ed@v:verbinflection"]})
     labels = [r["Morpheme"] for r in morpheme_rows(elements, planar, "x")]
-    assert labels == ["be + v:verbinflection",
-                      "[-ed] + v:frontedauxiliary, v:perfect"]
+    assert labels == ["be@v:frontedauxiliary + [-ed]@v:verbinflection",
+                      "ha@v:perfect + [-ed]@v:verbinflection"]
 
 
 # ---------------------------------------------------------------------------
@@ -153,8 +161,9 @@ def _insert_position_at_2(coded) -> None:
 
 
 def _seed_answers(doorway) -> None:
-    _set(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1, "3, 31")
-    _set(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 2, "v:verbinflection")
+    _set(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1, "be@3, -ed@31")
+    _set(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 2,
+         "-ed@v:verbinflection")
     _set(doorway.spreadsheet(FREE_OCC).worksheet("general"), "dependent-on-left", 1, "30")
     doorway.clear_mutations()
 
@@ -168,20 +177,20 @@ def test_insertion_renumbers_typed_numbers_in_every_class_sheet(env, monkeypatch
 
     assert code == 0, out
     elements = doorway.spreadsheet(BIUNIQ).worksheet("elements")
-    assert _cell_at(elements, "co_exponents", 1) == "4, 32"
-    assert _cell_at(elements, "co_exponents", 2) == "v:verbinflection"
+    assert _cell_at(elements, "co_exponents", 1) == "be@4, -ed@32"
+    assert _cell_at(elements, "co_exponents", 2) == "-ed@v:verbinflection"
     assert _cell_at(doorway.spreadsheet(FREE_OCC).worksheet("general"),
                     "dependent-on-left", 1) == "31"
     assert doorway.spreadsheet(PLANAR_ID).sheet1.get_all_values() == _planar_rows(coded)
     cells = json.loads(changes_path.read_text())[LANG]["position_cells"]
-    assert any("3, 31 → 4, 32" in line for line in cells["changed"])
+    assert any("be@3, -ed@31 → be@4, -ed@32" in line for line in cells["changed"])
     assert not file_door.renumbering().path.exists()
 
     # Nothing left to do: a second run changes nothing.
     doorway.clear_mutations()
     code, out = _run(monkeypatch, ["sync-planar", "--apply"])
     assert code == 0 and "up to date" in out
-    assert _cell_at(elements, "co_exponents", 1) == "4, 32"
+    assert _cell_at(elements, "co_exponents", 1) == "be@4, -ed@32"
 
 
 def test_dry_run_reports_but_writes_nothing(env, monkeypatch):
@@ -191,7 +200,8 @@ def test_dry_run_reports_but_writes_nothing(env, monkeypatch):
     code, out = _run(monkeypatch, ["sync-planar"])
     assert code == 0
     assert "would renumber: biuniqueness_deviations / elements" in out
-    assert _cell_at(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1) == "3, 31"
+    assert _cell_at(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1) == \
+        "be@3, -ed@31"
     assert not doorway.mutations_of("values_batch_update")
 
 
@@ -209,13 +219,14 @@ def test_a_run_stopped_partway_never_renumbers_a_sheet_twice(env, monkeypatch):
     assert code != 0
     assert planar_sheet.get_all_values() == before, "planar Sheet must wait for the sheets"
     elements = doorway.spreadsheet(BIUNIQ).worksheet("elements")
-    assert _cell_at(elements, "co_exponents", 1) == "4, 32"
+    assert _cell_at(elements, "co_exponents", 1) == "be@4, -ed@32"
     assert "pending" in json.loads(file_door.renumbering().path.read_text())[LANG][BIUNIQ]
 
     doorway.clear_faults()
     code, out = _run(monkeypatch, ["sync-planar", "--apply"])
     assert code == 0, out
-    assert _cell_at(elements, "co_exponents", 1) == "4, 32"   # not 5, 33
+    assert _cell_at(elements, "co_exponents", 1) == "be@4, -ed@32"   # not 5, 33
+    assert _cell_at(elements, "co_exponents", 2) == "-ed@v:verbinflection"
     assert _cell_at(doorway.spreadsheet(FREE_OCC).worksheet("general"),
                     "dependent-on-left", 1) == "31"
     assert not file_door.renumbering().path.exists()
@@ -223,13 +234,13 @@ def test_a_run_stopped_partway_never_renumbers_a_sheet_twice(env, monkeypatch):
 
 def test_a_number_whose_position_is_gone_is_left_and_listed(env, monkeypatch):
     doorway, coded, changes_path = env
-    _set(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1, "38")
+    _set(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1, "-ed@38")
     doorway.clear_mutations()
     _write_planar(coded, _planar_rows(coded)[:-1])   # the last position (38, v:rightedge) removed
 
     code, out = _run(monkeypatch, ["sync-planar", "--apply"])
     assert code == 0, out
-    assert _cell_at(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1) == "38"
+    assert _cell_at(doorway.spreadsheet(BIUNIQ).worksheet("elements"), "co_exponents", 1) == "-ed@38"
     unresolved = json.loads(changes_path.read_text())[LANG]["position_cells"]["unresolved"]
     assert any("38 — position 38 (v:rightedge) is not in the new planar" in u for u in unresolved)
 

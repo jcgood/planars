@@ -1,13 +1,19 @@
 Chichewa Biuniqueness Deviations Morphs
 =======================================
 
+NOTE: Some form rows could not be placed and were skipped:
+  [-an] + v:recp / [-an] at v:recp1: conditioned_by names 'v:recp', which is not in the planar
+  [-an] + v:recp / [-an] at v:recp: position 'v:recp' is not in the planar
+  [-an] + v:recp1 / [-an] at v:recp: position 'v:recp' is not in the planar
+  [-an] + v:recp1 / [-an] at v:recp1: conditioned_by names 'v:recp', which is not in the planar
+
 Keystone position: 10 (v:verbstem)
 
 == extended_exponence ==
 [-an] + v:recp at (all its pieces):
-  deviation span: positions 13–17  (v:recp1 → v:recp)
+  deviation span: positions 13–13  (v:recp1 → v:recp1)
 [-an] + v:recp1 at (all its pieces):
-  deviation span: positions 13–17  (v:recp1 → v:recp)
+  deviation span: positions 13–13  (v:recp1 → v:recp1)
 [-e] + v:neg1, v:neg2, v:tamp at (all its pieces):
   deviation span: positions 5–19  (v:neg1 → v:fv)
 [-ni] + v:om at (all its pieces):

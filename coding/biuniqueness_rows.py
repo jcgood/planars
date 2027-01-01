@@ -13,11 +13,14 @@ never typed, so renaming a tab is a schema edit only:
                 (known members of the category), not a y/n.
   morphemes     keyed rows, one per morpheme found in the elements tab:
                 a filled element marked has_allomorphs=y, a listed member of
-                an open category, or an element with co_exponents (a label
-                "{element} + {positions}" whose forms co-occur; positions
-                by name even where the annotator typed numbers).
+                an open category, or a co-exponent set entered in
+                co_exponents (planars/co_exponent_sets.py: labelled by its
+                pieces, "[be]@v:progressive + [-ing]@v:verbinflection",
+                positions by name even where the annotator typed numbers;
+                one set is one row, #362).
   morphs        keyed rows, one per (morpheme, position, form): every planar
-                position the morpheme sits at, crossed with its forms.
+                position the morpheme sits at, crossed with its forms; for a
+                co-exponent set, exactly its pieces.
 
 Keyed rows carry an Origin column saying where each row came from
 (filled / open_category / co_exponent), written by the generator. A row with
@@ -43,10 +46,10 @@ with pair or keyed tabs), generate-status-sheet, integrity-check
 (``_keyed_staleness``), sync-params, and ``tests/make_synthetic_lang.py``.
 
 Criteria whose allowed values are only placeholders (``<free_text>``,
-``<position_names>``) are free entry: no dropdown
+``<position_names>``, ``<co_exponent_sets>``) are free entry: no dropdown
 (``coding.schemas.dropdown_values``), kept exactly as typed (never
-lowercased), may be blank; ``<position_names>`` values are checked against
-the planar. Positions there may be typed as numbers or names; ``co_positions``
+lowercased), may be blank; position and co-exponent values are checked
+against the planar. Positions may be typed as numbers or names; ``co_sets``
 turns them into names, so a co-exponent label (a morphemes row's key) never
 depends on numbering.
 """
@@ -60,7 +63,7 @@ from planars.biuniqueness_deviations import CLASS_NAME  # noqa: F401  (re-export
 from planars.biuniqueness_deviations import ELEMENTS_TAB as ELEMENTS
 from planars.biuniqueness_deviations import MORPHEMES_TAB as MORPHEMES
 from planars.biuniqueness_deviations import MORPHS_TAB as MORPHS
-from planars.position_cells import as_names
+from planars import co_exponent_sets
 from planars.schema_values import row_columns, row_key
 
 from .make_forms import wrap_element as wrap  # bracket a hyphenated element, as every sheet does
@@ -151,14 +154,15 @@ def position_order(planar_df: pd.DataFrame, lang_id: str) -> Dict[str, int]:
     return {str(r["Position_Name"]).strip(): int(r["Position"]) for _, r in df.iterrows()}
 
 
-def co_positions(cell, planar_df: pd.DataFrame, lang_id: str) -> List[str]:
-    """A co_exponents answer as position names: annotators may write numbers
-    (planars.position_cells), but a morpheme label and the morphs rows name
-    positions, so no renumbering changes a row's key. An item that is no
-    position is kept as typed; validate-coding reports it."""
-    by_number = {n: name for name, n in position_order(planar_df, lang_id).items()}
-    names, unknown = as_names(cell, by_number)
-    return names + unknown
+def co_sets(row, planar_df: pd.DataFrame, lang_id: str) -> List[Tuple[Tuple[str, str], ...]]:
+    """The co-exponent sets an elements-tab row's co_exponents answer gives
+    (planars.co_exponent_sets), each with the row's own piece, in planar
+    order. A set with a problem is left out; validate-coding reports it."""
+    sets, _ = co_exponent_sets.read_cell(
+        row.get("co_exponents", ""), str(row["Element"]).strip(),
+        str(row["Position_Name"]).strip(), elements_at(planar_df, lang_id),
+        position_order(planar_df, lang_id))
+    return sets
 
 
 # ---------------------------------------------------------------------------
@@ -182,19 +186,15 @@ def element_rows(planar_df: pd.DataFrame, lang_id: str,
 # Tab 2: morphemes
 # ---------------------------------------------------------------------------
 
-def _co_label(element: str, co_positions: Sequence[str]) -> str:
-    return f"{element} + {', '.join(co_positions)}"
-
-
 def morpheme_rows(elements: pd.DataFrame, planar_df: pd.DataFrame,
                   lang_id: str) -> List[Dict[str, str]]:
     """One row per morpheme found in the elements tab's answers.
 
     A filled element marked has_allomorphs=y is a morpheme; so is each member
-    listed on an open-category row; so is each element with co_exponents
-    (labelled "{element} + {positions}", forms_relation pre-set to co-occur).
-    The same morpheme found at several positions is one row; Found_At lists
-    them in planar order.
+    listed on an open-category row; so is each co-exponent set (labelled by
+    its pieces, "[be]@v:progressive + [-ing]@v:verbinflection", forms_relation
+    pre-set to co-occur; Found_At its pieces' positions). The same morpheme
+    found at several positions is one row; Found_At lists them in planar order.
     """
     order = position_order(planar_df, lang_id)
     found: Dict[str, Dict] = {}
@@ -214,9 +214,10 @@ def morpheme_rows(elements: pd.DataFrame, planar_df: pd.DataFrame,
         elif has == "na":
             for member in _split_list(r.get("members", "")):
                 add(wrap(member), OPEN_CATEGORY, pos)
-        co = co_positions(r.get("co_exponents", ""), planar_df, lang_id)
-        if co:
-            add(_co_label(element, co), CO_EXPONENT, pos, {"forms_relation": "co-occur"})
+        for pieces in co_sets(r, planar_df, lang_id):
+            for piece_pos, _ in pieces:
+                add(co_exponent_sets.label(pieces), CO_EXPONENT, piece_pos,
+                    {"forms_relation": "co-occur"})
 
     rows = []
     for morpheme, e in found.items():
@@ -241,22 +242,19 @@ def morph_rows(morphemes: pd.DataFrame, elements: pd.DataFrame,
     its forms (the element plus the variant forms its elements-tab rows
     listed in members). open_category members: the positions where they were
     listed, with the member itself as the one form (other forms are added by
-    hand). co_exponent morphemes: the element at its own position plus every
-    element listed at each co-exponent position, each to be marked
+    hand). co_exponent morphemes: exactly the set's pieces, each to be marked
     occurs_here y/n.
     """
     pos_of = positions_of(planar_df, lang_id)
-    at = elements_at(planar_df, lang_id)
 
     variants: Dict[str, List[str]] = {}
-    co_source: Dict[str, Tuple[str, str, List[str]]] = {}
+    co_source: Dict[str, Tuple[Tuple[str, str], ...]] = {}
     for _, r in elements.iterrows():
-        element, pos = str(r["Element"]).strip(), str(r["Position_Name"]).strip()
+        element = str(r["Element"]).strip()
         if str(r.get("has_allomorphs", "")).strip().lower() == "y":
             variants.setdefault(element, []).extend(wrap(m) for m in _split_list(r.get("members", "")))
-        co = co_positions(r.get("co_exponents", ""), planar_df, lang_id)
-        if co:
-            co_source[_co_label(element, co)] = (element, pos, co)
+        for pieces in co_sets(r, planar_df, lang_id):
+            co_source[co_exponent_sets.label(pieces)] = pieces
 
     rows: List[Dict[str, str]] = []
     for _, m in morphemes.iterrows():
@@ -271,12 +269,8 @@ def morph_rows(morphemes: pd.DataFrame, elements: pd.DataFrame,
                 rows.append({"Morpheme": morpheme, "Position_Name": pos, "Form": morpheme,
                              "Origin": OPEN_CATEGORY})
         elif origin == CO_EXPONENT and morpheme in co_source:
-            element, pos, co = co_source[morpheme]
-            rows.append({"Morpheme": morpheme, "Position_Name": pos, "Form": element,
-                         "Origin": CO_EXPONENT})
-            for c in co:
-                rows += [{"Morpheme": morpheme, "Position_Name": c, "Form": e,
-                          "Origin": CO_EXPONENT} for e in at.get(c, [])]
+            rows += [{"Morpheme": morpheme, "Position_Name": pos, "Form": element,
+                      "Origin": CO_EXPONENT} for pos, element in co_source[morpheme]]
         # hand-added morphemes: their forms are added by hand on this tab too.
 
     seen = set()

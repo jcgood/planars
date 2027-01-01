@@ -532,8 +532,10 @@ classes:
     #     from Elements by coding.make_forms.classify_biuniqueness_scope).
     #     has_allomorphs, members
     #     (variant forms of a filled element, or known members of an open
-    #     category) and co_exponents (other positions expressing the same
-    #     meaning at the same time); syncretism (the meanings one form
+    #     category) and co_exponents (the other forms expressing the same
+    #     meaning together, entered once on the leftmost form's row as
+    #     form@position; each set is one morpheme, #362, planars/
+    #     co_exponent_sets.py); syncretism (the meanings one form
     #     expresses, when several; 2026-12-29).
     #   morphemes: one row per morpheme found in elements; the annotator
     #     fills morpheme_class and forms_relation.

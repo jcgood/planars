@@ -2,10 +2,13 @@
 
 Some criteria take positions as their answer:
 
-- co_exponents and conditioned_by (biuniqueness_deviations,
-  ``<position_names>``): each position written by its number (``31``) or its
-  name (``v:verbinflection``), several separated by commas; numbers are what
-  annotators see in the planar and are quicker to type (Jeff, 2026-10-22).
+- conditioned_by (biuniqueness_deviations, ``<position_names>``): each
+  position written by its number (``31``) or its name (``v:verbinflection``),
+  several separated by commas; numbers are what annotators see in the planar
+  and are quicker to type (Jeff, 2026-10-22).
+- co_exponents (``<co_exponent_sets>``): pieces ``form@position``, the
+  position again by number or name; read by planars/co_exponent_sets.py,
+  renumbered here.
 - dependent-on-left/right (free_occurrence, ``<position_number>``): position
   numbers only, several separated by commas meaning "any one of these is
   enough" (``8, 12, 30``). ``&`` is kept for "all of these" and refused until
@@ -26,15 +29,17 @@ things live here, used by everything that reads or rewrites such a cell:
   numbers shift, so a typed ``31`` becomes ``32`` when a position is inserted
   before it. A number whose position is gone is left as typed and reported.
 
-A number is a run of digits standing alone: the ``1`` in ``v:neg1`` is part
-of a name, never a number.
+A number is a whole item of the cell (between commas or semicolons) or the
+position after ``@`` in a co-exponent piece (``-ing@31``,
+planars/co_exponent_sets.py). The ``1`` in ``v:neg1`` is part of a name, and
+a digit inside a form or morpheme label (``i-[4/9]@v:sm``) is never a number.
 """
 from __future__ import annotations
 
 import re
 from typing import List, Mapping, Tuple
 
-_NUMBER = re.compile(r"(?<![\w:])(\d+)(?![\w:])")
+_NUMBER = re.compile(r"(?:^|(?<=[,;@]))(\s*)(\d+)(?=\s*(?:$|[,;]))")
 
 
 def split_positions(cell) -> List[str]:
@@ -109,11 +114,11 @@ def renumber(cell, old_number_to_name: Mapping[int, str],
     unresolved: List[int] = []
 
     def swap(m: "re.Match") -> str:
-        n = int(m.group(1))
+        n = int(m.group(2))
         name = old_number_to_name.get(n)
         if name is None or name not in new_name_to_number:
             unresolved.append(n)
-            return m.group(1)
-        return str(new_name_to_number[name])
+            return m.group(0)
+        return m.group(1) + str(new_name_to_number[name])
 
     return _NUMBER.sub(swap, str(cell or "")), unresolved

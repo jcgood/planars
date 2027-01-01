@@ -56,8 +56,11 @@ ANSWERS = {
     ("will", "v:frontedauxiliary"): {"has_allomorphs": "y"},
     ("can", "v:modal1"): {"has_allomorphs": "n"},
     ("AD-S", "v:ad-S1"): {"members": "probably"},
-    ("be", "v:progressive"): {"has_allomorphs": "n", "co_exponents": "v:verbinflection"},
+    ("be", "v:progressive"): {"has_allomorphs": "n", "co_exponents": "-ing@v:verbinflection"},
 }
+
+# The co-exponent set be ... -ing, labelled by its pieces (planars.co_exponent_sets).
+BE_ING = "be@v:progressive + [-ing]@v:verbinflection"
 
 
 def as_df(rows, columns):
@@ -131,9 +134,48 @@ def test_morphemes_come_from_yes_rows_open_category_members_and_co_exponents():
     assert m["be"]["Origin"] == "filled"
     assert m["will"]["Found_At"] == "v:frontedauxiliary, v:modal1"   # one row, both positions
     assert m["probably"]["Origin"] == "open_category"
-    co = m["be + v:verbinflection"]
+    co = m[BE_ING]
     assert co["Origin"] == "co_exponent" and co["forms_relation"] == "co-occur"
+    assert co["Found_At"] == "v:progressive, v:verbinflection"
     assert "can" not in m                                            # has_allomorphs=n
+
+
+def test_a_co_exponent_set_is_one_morpheme_however_many_sets_share_a_form():
+    """Chichewa: si- na- -e, sa- -e and nga- -e are three sets sharing -e; the
+    doubled -an is one set of one form at two positions (#362)."""
+    planar = pd.DataFrame([
+        (5, "v:neg1", "si-[NEG]"), (7, "v:neg2", "sa-[NEG.SBRD]"),
+        (8, "v:tamp", "na-[PST], ku-[PROG], nga-[PERM]"), (10, "v:verbstem", "KEYSTONE"),
+        (13, "v:recp1", "-an"), (17, "v:recp2", "-an"), (19, "v:fv", "-a, -e"),
+    ], columns=["Position", "Position_Name", "Elements"]).assign(Language_ID=LANG)
+    rows = pd.DataFrame(br.element_rows(planar, LANG, ELEMENT_PARAMS),
+                        columns=["Element", "Position_Name", "Position_Number"] + ELEMENT_PARAMS)
+    typed = {("[si-][NEG]", "v:neg1"): "na-@v:tamp, -e@19",
+             ("[sa-][NEG.SBRD]", "v:neg2"): "-e@v:fv",
+             ("[nga-][PERM]", "v:tamp"): "-e@v:fv",
+             ("[-an]", "v:recp1"): "-an@v:recp2"}
+    for (el, pos), v in typed.items():
+        rows.loc[(rows["Element"] == el) & (rows["Position_Name"] == pos), "co_exponents"] = v
+    labels = [r["Morpheme"] for r in br.morpheme_rows(rows, planar, LANG)]
+    assert labels == [
+        "[si-][NEG]@v:neg1 + [na-][PST]@v:tamp + [-e]@v:fv",
+        "[sa-][NEG.SBRD]@v:neg2 + [-e]@v:fv",
+        "[nga-][PERM]@v:tamp + [-e]@v:fv",
+        "[-an]@v:recp1 + [-an]@v:recp2",
+    ]
+    morphemes = as_df(br.morpheme_rows(rows, planar, LANG), br.MORPHEMES_STRUCT)
+    morphs = br.morph_rows(morphemes, rows, planar, LANG)
+    assert [(r["Position_Name"], r["Form"]) for r in morphs
+            if r["Morpheme"] == labels[0]] == [
+        ("v:neg1", "[si-][NEG]"), ("v:tamp", "[na-][PST]"), ("v:fv", "[-e]")]
+
+
+def test_a_set_typed_on_a_row_that_is_not_its_leftmost_makes_no_morpheme():
+    """Entered once, on the leftmost piece's row; -ing's row is refused
+    (validate-coding says where it belongs) rather than making a second copy."""
+    answers = {("[-ing]", "v:verbinflection"): {"co_exponents": "be@v:progressive"}}
+    m = [r["Morpheme"] for r in br.morpheme_rows(elements_tab(answers), PLANAR, LANG)]
+    assert m == []
 
 
 # ---------------------------------------------------------------------------
@@ -157,11 +199,11 @@ def test_an_open_category_member_appears_where_it_was_listed():
     assert [(r["Position_Name"], r["Form"]) for r in probably] == [("v:ad-S1", "probably")]
 
 
-def test_a_co_exponent_lists_every_element_at_the_partner_position():
-    co = [(r["Position_Name"], r["Form"]) for r in morphs_for()
-          if r["Morpheme"] == "be + v:verbinflection"]
-    assert co == [("v:progressive", "be"), ("v:verbinflection", "[-ed]"),
-                  ("v:verbinflection", "[-s]"), ("v:verbinflection", "[-ing]")]
+def test_a_co_exponent_sets_morphs_are_exactly_its_pieces():
+    """Not every element at the partner's position (-ed, -s, -ing), as when
+    co_exponents named only positions."""
+    co = [(r["Position_Name"], r["Form"]) for r in morphs_for() if r["Morpheme"] == BE_ING]
+    assert co == [("v:progressive", "be"), ("v:verbinflection", "[-ing]")]
 
 
 # ---------------------------------------------------------------------------
@@ -200,11 +242,11 @@ def test_forward_an_existing_answer_beats_a_generated_prefill():
     gen = br.morpheme_rows(ps, PLANAR, LANG)
     existing = [dict(r) for r in gen]
     for r in existing:
-        if r["Morpheme"] == "be + v:verbinflection":
+        if r["Morpheme"] == BE_ING:
             r["forms_relation"] = "alternate"
     rows, _ = br.carry_over(gen, tab(existing, br.MORPHEMES_STRUCT + MORPHEME_ANSWERS),
                             br.MORPHEMES_KEY, MORPHEME_ANSWERS)
-    co = next(r for r in rows if r["Morpheme"] == "be + v:verbinflection")
+    co = next(r for r in rows if r["Morpheme"] == BE_ING)
     assert co["forms_relation"] == "alternate"
 
 
@@ -258,16 +300,17 @@ def test_restructure_renames_positions_and_elements_in_keyed_rows():
     header = br.MORPHS_STRUCT + ["occurs_here", "conditioned_by", "Source", "Comments"]
     rows = [
         ["do", "v:frontedauxiliary", "does", "filled", "y", "v:npsubj1", "", ""],
-        ["be + v:verbinflection", "v:verbinflection", "[-ing]", "co_exponent", "y", "", "", ""],
+        [BE_ING, "v:verbinflection", "[-ing]", "co_exponent", "y", "", "", ""],
     ]
     out, changed, flagged, _ = _transform_keyed_rows(
-        header, rows, {"conditioned_by"},
+        header, rows, {"conditioned_by": "position_names"},
         rename_map={"v:npsubj1": "v:subj", "v:verbinflection": "v:infl"},
-        element_rename_map={"do": "doo"}, split_element_map={})
+        element_rename_map={"do": "doo", "[-ing]": "[-ing][PROG]"}, split_element_map={})
     assert out[0][:3] == ["doo", "v:frontedauxiliary", "does"]
     assert out[0][5] == "v:subj"                                   # conditioned_by
-    assert out[1][:2] == ["be + v:infl", "v:infl"]                 # label and position
-    assert changed == 4 and flagged == 0
+    assert out[1][:3] == ["be@v:progressive + [-ing][PROG]@v:infl", "v:infl",
+                          "[-ing][PROG]"]                          # label piece by piece
+    assert changed == 5 and flagged == 0
 
 
 def test_restructure_flags_rows_on_a_split_element_rather_than_guessing():
@@ -275,7 +318,7 @@ def test_restructure_flags_rows_on_a_split_element_rather_than_guessing():
     header = br.MORPHS_STRUCT + ["occurs_here", "Source", "Comments"]
     rows = [["will", "v:modal1", "'ll", "filled", "y", "", "seen in corpus"]]
     out, changed, flagged, notes = _transform_keyed_rows(
-        header, rows, set(), {}, {}, {"will": ["will.FUT", "will.VOL"]})
+        header, rows, {}, {}, {}, {"will": ["will.FUT", "will.VOL"]})
     assert flagged == 1 and changed == 0
     assert out[0][:3] == ["will", "v:modal1", "'ll"]               # unchanged
     assert out[0][-1] == "seen in corpus"                          # Comments is the annotator's
@@ -294,13 +337,15 @@ def test_restructure_rebuilds_elements_from_in_scope_elements_only(tmp_path):
     assert rows == br.element_rows(PLANAR, LANG, ELEMENT_PARAMS)
 
 
-def test_restructure_renames_positions_inside_co_exponent_answers():
+def test_restructure_renames_positions_and_elements_inside_co_exponent_answers():
     from coding.restructure_sheets import _rename_positions_in_annotations
-    existing = {("be", "22"): {"has_allomorphs": "n", "co_exponents": "v:verbinflection"}}
+    existing = {("be", "22"): {"has_allomorphs": "n",
+                               "co_exponents": "-ing@v:verbinflection; -ed@31"}}
     out = _rename_positions_in_annotations(
-        existing, {"has_allomorphs": ["y", "n"], "co_exponents": ["<position_names>"]},
-        {"v:verbinflection": "v:infl"})
-    assert out[("be", "22")] == {"has_allomorphs": "n", "co_exponents": "v:infl"}
+        existing, {"has_allomorphs": ["y", "n"], "co_exponents": ["<co_exponent_sets>"]},
+        {"v:verbinflection": "v:infl"}, {"[-ed]": "[-en]"})
+    assert out[("be", "22")] == {"has_allomorphs": "n",
+                                 "co_exponents": "-ing@v:infl; [-en]@31"}
 
 
 # ---------------------------------------------------------------------------

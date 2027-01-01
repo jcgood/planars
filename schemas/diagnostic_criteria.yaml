@@ -351,12 +351,17 @@ analyses:
           members already known or suspected to have variant forms; blank means
           "none known", not "none exist".
       - name: co_exponents
-        values: ["<position_names>"]
+        values: ["<co_exponent_sets>"]
         description: >
-          Prescreening: other position(s) whose element expresses the same meaning
-          at the same time as this one (be at v:progressive with -ing at
-          v:verbinflection). Comma-separated position numbers or names
-          (31 or v:verbinflection); blank if none.
+          Prescreening: the other forms that express one meaning together with
+          this one (be at v:progressive with -ing at v:verbinflection). Enter each
+          such set once, on the row of its leftmost form, naming the other forms
+          as form@position (-ing@v:verbinflection or -ing@31); leave the other
+          forms' rows blank. Commas separate forms, semicolons sets, when this
+          form is the leftmost of more than one (English be at 3: -ing@31;
+          -ed@31). Add the morpheme label when several forms at a position look
+          alike (ku-[PROG]@8). Blank if none. Each set is one morpheme on the
+          morphemes tab, whichever order its forms are typed in (#362).
       - name: syncretism
         values: ["<free_text>"]
         description: >
@@ -805,6 +810,15 @@ value_placeholders:
     free_entry: true
     meaning: >-
       comma-separated positions, each written as its number or its name,
+      checked against the planar
+  # Read, checked and rewritten only by planars/co_exponent_sets.py;
+  # sync-planar renumbers the position after each @.
+  co_exponent_sets:
+    value: "<co_exponent_sets>"
+    free_entry: true
+    meaning: >-
+      co-exponent sets entered on their leftmost form's row: the other forms
+      as form@position, commas between forms, semicolons between sets,
       checked against the planar
 
 shared_values:

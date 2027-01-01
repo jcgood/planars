@@ -23,7 +23,7 @@ ELEMENTS = br.ELEMENTS
 
 CRITERIA = {
     ELEMENTS: {"has_allomorphs": ["y", "n"], "members": ["<free_text>"],
-                     "co_exponents": ["<position_names>"]},
+                     "co_exponents": ["<co_exponent_sets>"]},
     "morphemes": {"morpheme_class": ["<free_text>"], "forms_relation": ["alternate", "co-occur"]},
     "morphs": {"occurs_here": ["y", "n"],
                "conditioning_type": ["phonological", "morphosyntactic",
@@ -64,7 +64,7 @@ def answer_elements(df):
             df.loc[mask, k] = v
     put("do", "v:frontedauxiliary", has_allomorphs="y", members="do, does")
     put("will", "v:modal1", has_allomorphs="y", members="'ll, won't")
-    put("be", "v:progressive", has_allomorphs="n", co_exponents="v:verbinflection")
+    put("be", "v:progressive", has_allomorphs="n", co_exponents="-ing@v:verbinflection")
     return df
 
 
@@ -110,8 +110,9 @@ def test_the_chain_elements_to_morphemes_to_morphs(created):
     out = regen(env, "morphemes")
     assert "[SystemExit:" not in out, out
     morphemes = tab_df(env, "morphemes")
-    assert {"do", "will", "be + v:verbinflection"} <= set(morphemes["Morpheme"])
-    co = morphemes[morphemes["Morpheme"] == "be + v:verbinflection"].iloc[0]
+    be_ing = "be@v:progressive + [-ing]@v:verbinflection"
+    assert {"do", "will", be_ing} <= set(morphemes["Morpheme"])
+    co = morphemes[morphemes["Morpheme"] == be_ing].iloc[0]
     assert co["forms_relation"] == "co-occur"
 
     import_tab(env, "morphemes")

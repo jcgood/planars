@@ -760,7 +760,11 @@ def _line_problem(tab: Tab, c: str, ln: dict) -> Tuple[Optional[str], Dict[str, 
         val = ln[answer_col].strip()
         if "\n" in val:
             return f"{answer_col} may not contain a line break", {}
-        problem = _check_free_entry(free_entry_kind(tab.values.get(c)), val, tab.lang_id)
+        # The row itself, for a cell read against its row (co_exponents).
+        n = int(ln.get("row") or 0) if str(ln.get("row", "")).isdigit() else 0
+        record = dict(zip(tab.rows[0], tab.rows[n - 1])) if 1 < n <= len(tab.rows) else None
+        problem = _check_free_entry(free_entry_kind(tab.values.get(c)), val, tab.lang_id,
+                                    record)
         if problem:
             return f"{answer_col} '{val}' — {problem}", {}
     else:

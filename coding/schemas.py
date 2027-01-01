@@ -207,7 +207,7 @@ def free_entry_kind(values) -> "str | None":
     return kind if _value_placeholders()[kind].get("free_entry") else None
 
 
-POSITION_PLACEHOLDER_KINDS = ("position_number", "position_names")
+POSITION_PLACEHOLDER_KINDS = ("position_number", "position_names", "co_exponent_sets")
 
 
 def position_criteria() -> set:

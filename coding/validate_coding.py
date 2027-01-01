@@ -171,9 +171,39 @@ def _planar_position_names(lang_id: Optional[str]) -> Optional[Dict[str, str]]:
     return _POSITION_NAME_CACHE[lang_id]
 
 
-def _check_free_entry(kind: str, value: str, lang_id: Optional[str]) -> Optional[str]:
+_PLANAR_CACHE: Dict[str, pd.DataFrame] = {}
+
+
+def _check_co_exponent_sets(value: str, lang_id: Optional[str],
+                            record: Optional[Dict[str, str]]) -> Optional[str]:
+    """What is wrong with a co_exponents cell (planars.co_exponent_sets):
+    a piece not form@position, a form not listed at its position, a set not
+    entered on its leftmost piece's row, a set entered twice. None if it is
+    fine, or if the planar or the row is unknown."""
+    if not lang_id or not record or not record.get("Element"):
+        return None
+    if lang_id not in _PLANAR_CACHE:
+        path = CODED_DATA / lang_id / "lang_setup" / f"planar_{lang_id}.tsv"
+        if not path.exists():
+            return None
+        _PLANAR_CACHE[lang_id] = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+    from . import biuniqueness_rows as br
+    from planars import co_exponent_sets
+    planar_df = _PLANAR_CACHE[lang_id]
+    _, problems = co_exponent_sets.read_cell(
+        value, record["Element"].strip(), record.get("Position_Name", "").strip(),
+        br.elements_at(planar_df, lang_id), br.position_order(planar_df, lang_id))
+    return "; ".join(problems) or None
+
+
+def _check_free_entry(kind: str, value: str, lang_id: Optional[str],
+                      record: Optional[Dict[str, str]] = None) -> Optional[str]:
     """None if a free-entry value is acceptable, else what is wrong with it.
-    Positions may be written as numbers or names (planars.position_cells)."""
+    Positions may be written as numbers or names (planars.position_cells).
+    A co-exponent cell is read against its row (``record``: Element,
+    Position_Name)."""
+    if kind == "co_exponent_sets" and value:
+        return _check_co_exponent_sets(value, lang_id, record)
     if kind != "position_names" or not value:
         return None
     by_number = _planar_position_names(lang_id)
@@ -710,7 +740,7 @@ def validate_annotation_rows(
                 # Free entry: kept as typed, may be blank; position names checked.
                 raw = record.get(param, "").strip()
                 record[param] = raw
-                problem = _check_free_entry(free_kind, raw, lang_id)
+                problem = _check_free_entry(free_kind, raw, lang_id, record)
                 if problem:
                     issues.append(_invalid(
                         where, row_num, label, param, raw, problem, cell,

@@ -240,7 +240,7 @@ One class for four of Tallman & Auderset's (2023) ways form and meaning can fail
 
 Three-stage annotation, each tab generated from the one before:
 
-1. **elements** (element rows): `has_allomorphs`, `members` (the variant forms, or known members of an open category), `co_exponents` (positions expressing the same meaning at once, by number or name; the morphemes tab names them).
+1. **elements** (element rows): `has_allomorphs`, `members` (the variant forms, or known members of an open category), `co_exponents` (the other forms expressing the same meaning together, as `form@position`, entered once on the row of the set's leftmost form; each set becomes one morpheme, labelled by its pieces, so it gives one extended-exponence domain however it was entered, #362).
 2. **morphemes** (one row per morpheme): `morpheme_class`, `forms_relation` (`alternate` | `co-occur`).
 3. **morphs** (one row per form at a position, pre-filled): `occurs_here`, `conditioning_type`, `conditioning_features`, `conditioned_by` (positions, by number or name), `trigger_filled`.
 

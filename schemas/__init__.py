@@ -56,8 +56,9 @@ diagnostic_criteria.yaml
         criterion with no values. ``untestable`` is accepted only where a
         language's diagnostics file lists it.
       value_placeholders: allowed values that stand for an entry rather than
-        a choice (``<free_text>``, ``<position_names>`` free entry: may be
-        blank, kept as typed; ``<position_number>``). A criterion with one
+        a choice (``<free_text>``, ``<position_names>``,
+        ``<co_exponent_sets>`` free entry: may be blank, kept as typed;
+        ``<position_number>``). A criterion with one
         gets no dropdown (``coding/schemas.py``, ``dropdown_values``).
 
 classifications.yaml

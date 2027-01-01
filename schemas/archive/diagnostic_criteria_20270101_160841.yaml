@@ -1,0 +1,864 @@
+# Diagnostic Criteria
+#
+# THIS FILE IS THE SOURCE OF TRUTH FOR:
+#   - Diagnostic criteria (annotation columns): their names, allowed values, and
+#     linguistic definitions (what each y/n value means in the field)
+#   - Shared criterion values (y, n, NA, ?)
+#
+# THIS FILE IS NOT THE SOURCE OF TRUTH FOR:
+#   - Which analysis classes exist, when they apply, or what constructions they cover
+#     → see schemas/diagnostic_classes.yaml
+#   - Which diagnostic criteria are required or optional for each class
+#     → see schemas/diagnostic_classes.yaml (required_criteria / optional_criteria)
+#   - Span rules (how spans are computed from criterion values)
+#     → see schemas/diagnostic_classes.yaml (span_rule field)
+#   - Definitions of span types and analytical terms (strict, loose, partial, complete)
+#     → see schemas/terms.yaml
+#   - Planar structure ontology (positions, elements, structural columns)
+#     → see schemas/planar.yaml
+#   - Per-language instances of these classes
+#     → see coded_data/{lang_id}/lang_setup/diagnostics_{lang_id}.yaml
+#
+# Definitions draw on the theoretical framework in:
+# Tallman, Auderset & Uchihara (eds.) (2024), "Constituency and convergence in the Americas",
+# Topics in Phonological Diversity 1, Language Science Press. doi:10.5281/zenodo.10559861
+# but this toolkit reflects ongoing research that extends beyond that work.
+# Edit definitions directly here; render_codebook.py produces human-readable output.
+
+# ---------------------------------------------------------------------------
+# DIAGNOSTIC CRITERIA BY ANALYSIS
+# ---------------------------------------------------------------------------
+
+analyses:
+
+  - name: ciscategorial
+    description: >
+      Tests which elements in the planar structure combine with only one part-of-speech
+      category (ciscategorial selection). A ciscategorial domain is a contiguous subspan
+      of positions whose elements can semantically combine with only one category class
+      (V, N, or A). Elements that combine with multiple categories are transcategorial.
+    diagnostic_criteria:
+
+      - name: V-combines
+        values: [y, n]
+        description: >
+          Whether the element can semantically combine with a verbal head (verb root).
+          An element that combines only with V (V-combines=y, N-combines=n, A-combines=n)
+          is v-ciscategorial.
+
+      - name: N-combines
+        values: [y, n]
+        description: >
+          Whether the element can semantically combine with a nominal head (noun root).
+
+      - name: A-combines
+        values: [y, n]
+        description: >
+          Whether the element can semantically combine with an adjectival head.
+
+      - name: PRED-combines
+        values: [y, n]
+        description: >
+          Whether the element can semantically combine with a predicative head of any
+          category (verbal, nominal, or adjectival). Used in predicate-flexible languages
+          where non-verbal predicates take the same TAME markers as verbal predicates
+          (e.g. Araona). An element with PRED-combines=y is transcategorial and therefore
+          not v-ciscategorial. Optional: omit for languages where no such category exists.
+
+  - name: subspanrepetition
+    description: >
+      Tests which positions participate in subspan repetition — a construction in which
+      a contiguous subspan of the planar structure occurs more than once (e.g. coordination,
+      complementation, serial verb constructions). Fractured by scope (widescope vs.
+      narrowscope) and fillability.
+    diagnostic_criteria:
+
+      - name: widescope_left
+        values: [y, n]
+        description: >
+          Whether the element takes wide scope to the left in a subspan repetition
+          construction — i.e., it appears in one conjunct but has semantic scope over
+          multiple conjoined spans to its left. Elements with wide scope are outside
+          the minimal (narrowscope) subspan repetition domain.
+
+      - name: widescope_right
+        values: [y, n]
+        description: >
+          Whether the element takes wide scope to the right in a subspan repetition
+          construction. See widescope_left.
+
+      - name: fillable_botheither_conjunct
+        values: [y, n]
+        description: >
+          [PLACEHOLDER] Whether the element is fillable in both conjuncts, either
+          conjunct, or a single conjunct of the subspan repetition construction.
+
+  - name: noninterruption
+    description: >
+      Tests morphosyntactic non-interruption: a span that cannot be interrupted by
+      free or multiply-occurring free elements. Two domain types are derived based
+      on what counts as an interruptor.
+    diagnostic_criteria:
+
+      - name: free
+        values: [y, n]
+        description: >
+          Whether the element is morphosyntactically free — i.e., it can occur as a
+          standalone utterance independently of the verbal head. Bound elements (free=n)
+          cannot occur independently.
+
+      - name: multiple
+        values: [y, n]
+        description: >
+          Whether the element can occur more than once within the domain (multiply-occurring).
+          Only meaningful when free=y. A singly-occurring free element (free=y, multiple=n)
+          does not interrupt the single-free domain.
+
+  # stress is retired as of issue #100 — now handled by metrical
+  # (construction stress_domain). Criteria moved to metrical section below.
+
+  - name: metrical
+    description: >
+      Tests which positions fall within a metrical or prosodic domain of the verbal
+      planar structure. Two paths, chosen by a tab's criteria (the class's
+      `paths` in diagnostic_classes.yaml): blocked-span constructions (e.g.,
+      stress_domain) use accented/obligatory/independence to derive domain
+      boundaries; positive-evidence constructions (penultimate_lengthening,
+      disyllabic_minimality) use one criterion of their own (applies,
+      counts_toward_minimum). One construction per TSV.
+
+      Blocked-span criteria derive two domain types based on different notions of
+      metrical boundary (see issues #16, #17 for meso and interaction domains).
+    diagnostic_criteria:
+
+      - name: applies
+        values: [y, n, both]
+        description: >
+          Counting-path constructions (e.g. penultimate_lengthening): is this
+          element inside the metrical domain? For penultimate lengthening: is
+          it inside the stretch that ends in one lengthened penult (Chichewa:
+          the verb and what follows it up to the phrase edge)? y = always;
+          both = sometimes (the Chichewa subject, phrased with the verb in
+          some sentences); n = never.
+
+      - name: counts_toward_minimum
+        values: [y, n, both]
+        description: >
+          disyllabic_minimality construction: does this element count toward
+          the two-syllable minimum a verb must reach (Chichewa monosyllabic
+          roots: the imperative *lum-a* 'bite!' needs a prop, other forms do
+          not)? y = its syllables always count; both = in some forms only;
+          n = never (it is outside the minimal-word domain, e.g. a following
+          enclitic).
+
+      - name: accented
+        values: [y, n, both]
+        description: >
+          Whether the element can carry primary stress (or the analogous metrical
+          prominence). y = always accented; n = never accented; both = variably
+          accented depending on context. Used by blocked-span constructions
+          (e.g., stress_domain).
+
+      - name: obligatory
+        values: [y, n]
+        description: >
+          Whether stress is obligatory on this element (i.e., the element must
+          bear stress when present). Designed to handle situations where an
+          intervening element may require stress (e.g., a full NP argument)
+          which would block prosodic integration with the keystone's domain
+          (e.g., a verbal particle). Contrastive example: "[picked up] the ball"
+          versus "[pick] the ball [up]".
+
+      - name: independence
+        values: [y, n, na]
+        description: >
+          Whether the element's stress is independent of the keystone. Can be
+          operationalized as: can this element be accented when the keystone is
+          also accented?
+
+      - name: left-interaction
+        values: [y, n]
+        description: >
+          [NEEDS REVIEW — see issue #17] Whether the element's stress interacts
+          with elements in the planar position directly to its left.
+
+      - name: right-interaction
+        values: [y, n]
+        description: >
+          [NEEDS REVIEW — see issue #17] Whether the element's stress interacts
+          with elements directly to its right.
+
+  - name: phrasal_accent
+    description: >
+      [NEEDS REVIEW] Tests whether phrasal pitch accent groups linearly adjacent
+      accent-eligible elements under a single accent, or requires each to retain
+      an independent accent. Prescreening reuses metrical's `accented` criterion
+      to restrict the candidate set to accent-eligible elements; combination
+      behavior is then tested pairwise via `joint_accent`. Domain/span derivation
+      is deliberately deferred pending real annotation data. See issue #237.
+    diagnostic_criteria:
+
+      - name: accented
+        values: [y, n, both]
+        description: >
+          Whether the element can carry primary stress (or the analogous metrical
+          prominence) and therefore independently host a phrasal pitch accent.
+          y = always accented; n = never accented (excluded from pairing in the
+          general construction); both = variably accented depending on context.
+          Reused as-is from the metrical class's identically-named criterion.
+
+      - name: joint_accent
+        values: [always, sometimes, never]
+        description: >
+          [NEEDS REVIEW] For two linearly adjacent accent-eligible elements,
+          whether a single phrasal pitch accent can cover both (one member
+          subordinates/deaccents) or whether both require separate accents.
+          always = one member obligatorily deaccents next to the other;
+          never = both always retain independent accents when adjacent;
+          sometimes = depends on focus/givenness/speech register. Excludes
+          tokens elicited or observed under a corrective-accent context
+          (e.g. "HE did it, not SHE") — see issue #237 for the literature
+          distinguishing corrective from contrastive/ordinary accent.
+
+  - name: nonpermutability
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Span rule redesigned Apr 2026 (issue #116)
+      to use a pair-row annotation model. The old per-element permutable/scopal
+      column model has been replaced. Verify before use.
+
+      Tests which positions fall within the non-permutability domain of the verbal
+      planar structure. The annotation sheet lists PAIRS of elements that can be
+      variably ordered (Option C enumeration from the planar structure). Annotators
+      assess scopal for each pair. Strict non-permutability is derived from the planar
+      structure, not annotated. Three span types result (strict, minimal flexible,
+      maximal flexible). See schemas/diagnostic_classes.yaml for the full span
+      rule and schemas/terms.yaml for span label definitions.
+    diagnostic_criteria:
+
+      - name: scopal
+        values: [y, n, both]
+        description: >
+          Used in two annotation stages (issue #116, Apr 2026):
+
+          element_prescreening sheet (element-level, values y/n/both):
+            y    = element's variable orderings are always scopally conditioned.
+            n    = element has no meaningful variable ordering; filtered from the pair sheet.
+            both = element has mixed orderings (some scopal, some freely variable);
+                   included on the pair sheet.
+
+          general/pairs sheet (pair-level, values y/n only):
+            Pair-level criterion: whether the variable ordering of (Element_A, Element_B)
+            carries an obligatory difference in semantic scope.
+            y = scopal permutation (the two orders have different scope readings).
+            n = free permutation (the two orders are semantically equivalent; the pair
+                is freely permutable and excluded from flexible domains).
+            An element appearing in one scopal=y pair and one scopal=n pair is treated
+            as partially non-permutable.
+
+  - name: free_occurrence
+    description: >
+      Tests which positions are free-occurrence-internal — i.e., which positions can
+      be part of a span containing exactly one free form. A position is
+      free-occurrence-internal if (a) it is to the left of the keystone and
+      left-edge-of-free-form=y, (b) to the right of the keystone and
+      right-edge-of-free-form=y, or (c) dependent on the keystone via dependent-on-left
+      or dependent-on-right. The maximal span runs from the leftmost to rightmost such
+      position. The minimal span is the keystone alone (if free) or the positions the
+      keystone depends on (if bound). Classified as indeterminate (Tallman et al. 2024)
+      because free occurrence straddles morphosyntactic and phonological criteria.
+    diagnostic_criteria:
+
+      - name: free
+        values: [y, n]
+        description: >
+          Whether the element is morphosyntactically free — i.e., it can occur as a
+          standalone utterance independently of the verbal head, passing the minimal
+          free form test. Bound elements (free=n) cannot occur independently.
+          Pre-filled from noninterruption/general.tsv at sheet generation time.
+          Annotate noninterruption before generating the free_occurrence sheet.
+          integrity-check warns if the two sheets later drift (e.g. after a
+          noninterruption edit). See issue #99.
+
+      - name: left-edge-of-free-form
+        values: [y, n, na]
+        description: >
+          Whether this element can be the first element in an utterance that is a
+          single free form (i.e., the minimal free occurrence domain can begin here).
+          Only asked for elements to the left of the keystone. Bound elements
+          (free=n) that cannot serve as the left edge of any free-form utterance
+          receive n; free elements that can begin a standalone utterance receive y.
+
+      - name: right-edge-of-free-form
+        values: [y, n, na]
+        description: >
+          Whether this element can be the last element in an utterance that is a
+          single free form (i.e., the minimal free occurrence domain can end here).
+          Only asked for elements to the right of the keystone. Bound elements
+          (free=n) that cannot serve as the right edge of any free-form utterance
+          receive n; free elements that can end a standalone utterance receive y.
+
+      # dependent-on-left/right: wording and the "any one of" list from Adam
+      # Tallman, #318 (2026-10-22); a toolkit extension beyond Tallman et al. 2024.
+      - name: dependent-on-left
+        values: [na, "<position_number>"]
+        description: >
+          For bound elements (free=n) only: the position(s) to the LEFT of this
+          element, at least one of which must be filled for this element to
+          surface in an utterance. List several positions separated by commas when
+          any one of them is enough (e.g. 3, 4). na for free elements or for bound
+          elements with no left dependency. Position numbers must match
+          Position_Number values in the planar structure.
+
+      - name: dependent-on-right
+        values: [na, "<position_number>"]
+        description: >
+          For bound elements (free=n) only: the position(s) to the RIGHT of this
+          element, at least one of which must be filled for this element to
+          surface in an utterance. List several positions separated by commas when
+          any one of them is enough (e.g. 8, 12, 30). na for free elements or for bound
+          elements with no right dependency. Position numbers must match
+          Position_Number values in the planar structure.
+
+  # aspiration is retired as of issue #100 — now handled by segmental
+  # (construction aspiration_prominence). Criteria moved to segmental section below.
+
+  - name: biuniqueness_deviations
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Designed with the coordinator on 2026-10-11
+      (issue #254); Adam's review required before promotion.
+
+      Tests where form and meaning fail to match one-to-one: extended exponence
+      (one meaning, several pieces at once), allomorphy (one meaning, different
+      forms by context), cumulative exponence (two meanings fused in one form) and
+      zero morphs (a meaning with no form). The type of each form is derived from
+      the criteria below, never annotated directly. The domain runs from a
+      morpheme's position to the positions that condition its forms. Replaces the
+      earlier biuniqueness_exponence class and its single `biunique` criterion
+      (retired; no language had coded it). Araona's negation circumfix pi-...-ma
+      is now one morpheme whose two forms co-occur.
+    diagnostic_criteria:
+      - name: has_allomorphs
+        values: [y, n]
+        description: >
+          Prescreening, filled elements only: does this element have more than one
+          form (other than predictable phonological alternation)? Contracted forms
+          count ('ll, 've).
+      - name: members
+        values: ["<free_text>"]
+        description: >
+          Prescreening. For a filled element marked has_allomorphs=y, its variant
+          forms, comma-separated (be: am, are, is). For an open category, only
+          members already known or suspected to have variant forms; blank means
+          "none known", not "none exist".
+      - name: co_exponents
+        values: ["<position_names>"]
+        description: >
+          Prescreening: other position(s) whose element expresses the same meaning
+          at the same time as this one (be at v:progressive with -ing at
+          v:verbinflection). Comma-separated position numbers or names
+          (31 or v:verbinflection); blank if none.
+      - name: syncretism
+        values: ["<free_text>"]
+        description: >
+          [AUTO-DERIVED: NEEDS REVIEW] (Jeff, 2026-12-29). Elements tab: the
+          meanings this one form expresses, comma-separated in the language's
+          gloss labels, when there are several (Chichewa subject a-: 1, 2, 6;
+          ti-: 1stPL, 13); na for a form with one meaning. Count a meaning only
+          if the language distinguishes it somewhere else, e.g. in noun
+          prefixes or another agreement slot (Chichewa class 1a has class 1
+          agreement everywhere, so it is not a meaning of its own; draft rule).
+          How syncretic a slot is, is measured from this at analysis time,
+          never stored: the meanings its elements cover (an na element counts
+          as one) over its number of forms. A syncretic form is also a
+          deviation domain of its own position: though bound to one slot, it is
+          evidence that the slot is inside a word domain. Across positions,
+          nothing is annotated: by morpheme matching, an element (form and
+          morpheme label) found in two positions is syncretic across them
+          when some other element is found in only one of the two, which
+          shows the paradigm distinguishes them (Chichewa subject and object
+          markers: 11 of the subject marker's 12 elements, e.g. li-[5], are
+          shared; a-, wa- and dzi- are not). This works because a morpheme
+          has one label in every position. Limit: an element in one position
+          only may be a value the other lacks (object reflexive dzi-) rather
+          than a different form for the same value (a- vs wa- for classes 2
+          and 6); morpheme matching counts both as evidence (Jeff,
+          2026-12-29). Labels are matched, never read for meaning. Homophony
+          is not syncretism: different morphemes sharing a form are separate
+          elements in the planar, each with its own label (Chichewa agreement
+          ku-[2ndOBJ/15/17] and tense-aspect ku-[PROG]), and are never compared
+          here (Jeff, 2026-12-29; replaces a syncretism_kind criterion, which
+          asked the same question a second time).
+      - name: morpheme_class
+        values: ["<free_text>"]
+        description: >
+          Morphemes tab, optional: a name for a pattern several morphemes share
+          (ablaut_i_a_u). A name, not a registry of members.
+      - name: forms_relation
+        values: [alternate, co-occur]
+        description: >
+          Morphemes tab: alternate = the morpheme's forms replace one another
+          (do / does); co-occur = they appear together (be ... -ing), which makes
+          it extended exponence.
+      - name: occurs_here
+        values: [y, n]
+        description: >
+          Morphs tab: does this form occur at this position? n is a finding ('ll
+          never appears on a fronted will), not a deletion.
+      - name: conditioning_type
+        values: [phonological, morphosyntactic, lexico-constructional, prosodic]
+        description: >
+          Morphs tab: what kind of environment selects this form. phonological =
+          predictable alternation, which keeps the form out of every deviation
+          domain (issue #252).
+      - name: conditioning_features
+        values: ["<free_text>"]
+        description: >
+          Morphs tab: what selects this form, e.g. tense=past or
+          person=3, number=sg; 'elsewhere' marks the default form. Never assumed:
+          a morpheme may have no elsewhere form at all (good/better/best).
+      - name: conditioned_by
+        values: ["<position_names>"]
+        description: >
+          Morphs tab: the position(s) whose content selects this form,
+          comma-separated, by number or name. May name a position left empty
+          when this form appears (went: v:verbinflection).
+      - name: trigger_filled
+        values: [y, n]
+        description: >
+          Morphs tab: is the conditioned_by position filled when this form appears?
+          y gives allomorphy (does: the subject is there); n gives cumulative
+          exponence (went carries PAST itself), or a zero morph when the form is
+          identical to the elsewhere form (past-tense cut).
+
+  - name: repair
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Diagnostic criterion design and span rules were
+      automatically derived from reading Tallman et al. 2024 (langsci/291), ch. 2
+      (Cup'ik) §Repair domain. Verify before use.
+
+      Tests which span speakers restart from when they make a production error.
+      The repair domain is the minimal span such that, when an error occurs at
+      any position within it, the speaker returns to the left edge and restarts
+      from there rather than resuming from the error point. In Cup'ik, the repair
+      domain corresponds to the traditional Verb Word (vbase–pn4). Classified as
+      a phonological domain type (Tallman et al. 2024, discussion ch. 17).
+    diagnostic_criteria:
+      - name: restart
+        values: [y, n]
+        description: >
+          Whether this element's position is within the repair domain. y = an
+          error at this position triggers restart from the domain's left edge.
+
+  - name: pausing
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Diagnostic criterion design was automatically derived from
+      the description in Tallman et al. 2024 (langsci/291), Discussion ch. 17 only —
+      no concrete language data was reviewed. Diagnostic criterion design is speculative.
+      Verify thoroughly before use.
+
+      Tests which spans are delimited by prosodic pause boundaries. The pausing
+      domain is a span where elements cannot be separated by a prosodic pause —
+      the span constitutes a pause unit. Positions outside the domain permit
+      pause insertion. Classified as a phonological domain type (Tallman et al.
+      2024, discussion ch. 17).
+    diagnostic_criteria:
+      - name: pause_domain
+        values: [y, n]
+        description: >
+          Whether this element's position is within the pause domain. y = a
+          pause cannot be inserted between this position and adjacent positions
+          within the domain.
+
+  - name: proform
+    description: >
+      [NEEDS REVIEW] Tests which spans can be replaced by a proform (pro-verb/pro-VP,
+      e.g. "do so"). The proform domain is the span the proform substitutes for.
+      Criterion design confirmed by Adam Tallman (May 2026). Classified as a
+      morphosyntactic domain type (Tallman et al. 2024, discussion ch. 17).
+    diagnostic_criteria:
+      - name: shareable_proform_replace
+        values: [y, n, both, unclear]
+        description: >
+          Whether a proform can replace this element. y = always replaceable (element's
+          position is always within the proform span); n = never replaceable; both =
+          optionally replaceable (e.g. adjuncts that may or may not be included in the
+          "do so" span); unclear = applicability of the test to this position is
+          uncertain at this time.
+
+  - name: play_language
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Diagnostic criterion design was automatically derived from
+      reading Tallman et al. 2024 (langsci/291), Discussion ch. 17 and a brief
+      mention in ch. 8 (Chatino) — no complete language data section was reviewed.
+      Diagnostic criterion design is speculative. Verify thoroughly before use.
+
+      Tests which spans are targeted by play language (ludling) operations —
+      e.g., infixation in pig-Latin-like games, reversal or permutation of
+      elements within a span. The play language domain is the span within which
+      the ludling operation applies. Currently attested in Zenzontepec Chatino
+      (ch. 8). Classified as a phonological domain type (Tallman et al. 2024,
+      discussion ch. 17).
+    diagnostic_criteria:
+      - name: applies
+        values: [y, n]
+        description: >
+          Whether the play language operation targets this element's position.
+          y = this position is within the domain of the ludling operation.
+
+  - name: idiom
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Diagnostic criterion design was automatically derived from
+      the description in Tallman et al. 2024 (langsci/291), Discussion ch. 17 only —
+      no concrete language data was reviewed. Diagnostic criterion design is speculative.
+      Verify thoroughly before use.
+
+      Tests which spans form idiomatic units — spans where the combination of
+      elements has a meaning not predictable from the individual elements.
+      The idiom domain is the span covered by the idiomatic unit. Classified
+      as a morphosyntactic domain type (Tallman et al. 2024, discussion ch. 17).
+    diagnostic_criteria:
+      - name: idiomatic
+        values: [y, n]
+        description: >
+          Whether this element participates in an idiomatic (non-compositional)
+          combination. y = this element is part of an idiomatic unit.
+
+  - name: segmental
+    description: >
+      Tests which span is governed by a segmental (non-prosodic) phonological process.
+      Examples: vowel deletion/coalescence at position junctures (Araona: vowel syncope
+      domain vcore–tamesuf), consonant coalescence (Cup'ik: uvular-velar coalescence
+      domain vbase–pn4), nasality spreading, palatalization, aspiration, flapping. Each
+      process is annotated in its own TSV (one construction per file). Multiple segmental
+      processes in one language may identify different spans. Classified as a phonological
+      domain type (Tallman et al. 2024, discussion ch. 17).
+
+      Criteria are construction-specific. A process whose answers separate the
+      elements that condition it from those that undergo it takes one of the two
+      kinds of phonological rule (rule_kinds in diagnostics_{lang_id}.yaml, which
+      makes the columns): trigger-target (trigger, applies) or environment-target
+      (environment, applies). Otherwise a construction lists its own criteria
+      (construction_criteria): applies alone, aspirated (e.g. aspiration_prominence),
+      or a directional chain (flapping_left, flapping_internal, flapping_right).
+      See paths and span_rule in diagnostic_classes.yaml.
+    diagnostic_criteria:
+      - name: aspirated
+        values: [y, n, both, na]
+        description: >
+          Whether aspiration applies to this element's position. y = this position is
+          within the aspiration domain (aspiration is obligatory or prominent here).
+          both = aspiration is variable at this position (aspirated and unaspirated
+          variants both occur). n = the domain does not continue past this element
+          (it is opaque). na = the element cannot host aspiration and does not
+          interrupt the domain (it is transparent, e.g. a position that
+          categorically never hosts aspirates), so the domain carries on across it.
+
+      - name: flapping_internal
+        values: [y, n, both, na]
+        description: >
+          Whether flapping applies within this position (between elements of the same
+          slot). y = flapping always applies internally. both = flapping variably
+          applies internally (both flapped and unflapped variants occur). n = flapping
+          does not apply internally, and the flapping domain does not continue past
+          this element (it is opaque). na = no evidence: the element has no internal
+          juncture where flapping could apply (e.g. a single-element position), and
+          it does not interrupt the domain; the chain is read from its other
+          criteria.
+
+      - name: flapping_left
+        values: [y, n, both, na]
+        description: >
+          Whether flapping applies at the juncture between this position and the
+          adjacent position to its left. y = flapping always applies at this left
+          juncture. both = flapping variably applies (both flapped and unflapped
+          variants occur at this juncture). n = flapping does not apply, and the
+          flapping domain does not continue past this juncture (opaque). na = no
+          evidence: no left neighbor exists (absolute left edge of the structure) or
+          the juncture cannot host flapping, and it does not interrupt the domain;
+          the chain is read from the element's other criteria.
+
+      - name: flapping_right
+        values: [y, n, both, na]
+        description: >
+          Whether flapping applies at the juncture between this position and the
+          adjacent position to its right. y = flapping always applies at this right
+          juncture. both = flapping variably applies (both flapped and unflapped
+          variants occur at this juncture). n = flapping does not apply, and the
+          flapping domain does not continue past this juncture (opaque). na = no
+          evidence: no right neighbor exists (absolute right edge of the structure)
+          or the juncture cannot host flapping, and it does not interrupt the
+          domain; the chain is read from the element's other criteria.
+
+      - name: applies
+        values: [y, n, both, na]
+        description: >
+          Does the process change this element (does it undergo the process)?
+          y = always; both = sometimes (e.g. only with some neighbours); n = the
+          process does not change it, and does not continue past it (it is
+          opaque, like Turkish -Iyor in vowel harmony), so the domain stops here
+          unless the element is a trigger or part of the environment; na = the
+          element cannot host the process and does not interrupt it (it is
+          transparent, like Finnish neutral vowels), so the domain carries on
+          across it. Whether the element can alternate does not decide between
+          n and na. The domain need not contain the verb root
+          (keystone-agnostic); the root itself is answered y, both or n, never
+          na. On a tab with applies alone (no trigger or environment column),
+          the question is only whether the process applies to the element at
+          all.
+
+      - name: trigger
+        values: [y, n, both]
+        description: >
+          Trigger-target rule (the changed element's result is stated in terms
+          of a feature of this element, alike as in harmony and assimilation or
+          unlike as in dissimilation): does this element bring the change about?
+          y = always (the Chichewa root in vowel harmony, whose vowel the
+          extensions take); both = in some of its uses; n otherwise. A trigger
+          need not change itself: answer applies separately. The domain covers
+          both the triggers and the elements that change.
+
+      - name: environment
+        values: [y, n, both]
+        description: >
+          Environment-target rule (elements make up an environment that allows
+          the change, and the result does not depend on their features): is
+          this element part of the environment? y = always (a vowel-initial
+          tense-aspect marker after the subject marker in hiatus resolution);
+          both = in some of its uses; n otherwise. Answer applies separately:
+          where nothing changes but an element is added between two others
+          (glide insertion), both sides are environment and every applies is n
+          or na. The domain covers both the environment and the elements that
+          change.
+
+  # suprasegmental is retired as of issue #100. Constructions redistributed to:
+  #   metrical (stress_domain) — uses accented/obligatory/independence (blocked-span)
+  #   tonosegmental (tone melody, superhigh-assignment) — uses applies
+  #   tonal (H1-spreading, H3-assignment) — uses applies
+  # See metrical and tonal/tonosegmental sections for criteria.
+
+  - name: tonal
+    description: >
+      [AUTO-DERIVED] Tests which span is governed by a general tonal phonological
+      process (spreading, assignment, sandhi) distinct from tonosegmental melody
+      overlays. Examples: H1-spreading domain (Cherokee), H3-assignment domain
+      (Cherokee). Each process is annotated in its own TSV.
+    diagnostic_criteria:
+      - name: applies
+        values: [y, n, both, na]
+        description: >
+          Does the tonal process change this element (does it undergo the
+          process)? y = always; both = sometimes (the Chichewa subject in tone
+          doubling: in some sentences it is inside); n = the process does not
+          change it and does not continue past it (opaque), so the domain stops
+          here unless the element is a trigger or part of the environment; na =
+          the element cannot host the process and does not interrupt it
+          (transparent), so the domain carries on across it. The domain need
+          not contain the verb root (keystone-agnostic); the root itself is
+          answered y, both or n, never na. On a tab with applies alone (no
+          trigger or environment column), the question is only whether the
+          process applies to the element at all.
+      - name: trigger
+        values: [y, n, both]
+        description: >
+          Trigger-target rule (the changed element's result is stated in terms
+          of this element's tone, alike as in tone doubling or unlike as in
+          Meeussen's Rule): does this element bring the process about (for tone
+          doubling, does it carry the high tone that doubles)? y = always; both
+          = in some of its uses (a high-toned object marker beside low-toned
+          ones); n otherwise. A trigger need not change itself: answer applies
+          separately. The domain covers both, and a context's minimal form
+          must contain a trigger and an element that changes.
+      - name: environment
+        values: [y, n, both]
+        description: >
+          Environment-target rule (elements make up an environment that allows
+          the tonal change, and the result does not depend on their tones): is
+          this element part of the environment? y = always; both = in some of
+          its uses; n otherwise. Answer applies separately. The domain covers
+          both the environment and the elements that change.
+
+  - name: tonosegmental
+    description: >
+      [AUTO-DERIVED] Tests which span is governed by a tonal melody assigned to
+      a segmental span as the surface realisation of a grammatical or semantic
+      feature (e.g., Chatino TAM tone melodies, Cherokee superhigh-assignment).
+      Each melody is annotated in its own TSV. The domain is the union of the
+      elements the melody associates with and its sponsor (issue #70, decided
+      2026-12-29; named for tune-text association, Jeff, 2026-12-31).
+    diagnostic_criteria:
+      - name: associates
+        values: [y, n, both, na]
+        description: >
+          Do the melody's tones associate with this element (land on it)? y =
+          always; both = sometimes (e.g. only when the element is long enough to
+          carry them); n = the melody does not associate with it and does not
+          continue past it (opaque), so the domain stops here unless the element
+          sponsors the melody; na = the element cannot carry the melody and does
+          not interrupt it (transparent), so the domain carries on across it.
+          The root is answered y, both or n, never na.
+      - name: sponsors
+        values: [y, n, both]
+        description: >
+          Does this element sponsor the melody, that is, is it the morpheme
+          whose melody it is (the tense-aspect or negative marker of Chichewa's
+          tone patterns)? y = always; both = only in some of its uses; n
+          otherwise. The word is the field's for a morpheme that brings in a
+          tone or tone pattern (Lionnet, McPherson & Rolle 2023). A sponsor need
+          not carry the melody itself: answer associates separately. The domain
+          covers both. Not trigger: a melody is the sponsor's exponent, and its
+          tones are not stated in terms of a feature of the sponsor, as a
+          trigger-target rule's result is (segmental, tonal).
+
+  - name: intonational
+    description: >
+      [AUTO-DERIVED] Tests which span is governed by an intonational phonological
+      pattern (boundary tone, pitch reset, declination, etc.). Each pattern is
+      annotated in its own TSV.
+    diagnostic_criteria:
+      - name: associates
+        values: [y, n, both, na]
+        description: >
+          Do the tune's tones associate with this element (tune-text
+          association; Jeff, 2026-12-31)? y = always within the intonational
+          domain; both = sometimes (the Chichewa question marker kodi); n = the
+          tune does not continue past this element (opaque), so the domain stops
+          here; na = the element cannot carry the tune and does not interrupt it
+          (transparent), so the domain carries on across it. The root is
+          answered y, both or n, never na.
+
+  - name: coreference
+    description: >
+      [AUTO-DERIVED: NEEDS REVIEW] Tests which spans encompass the binding domains for
+      coreference constructions (reflexive_coreference, pronoun_coreference, np_coreference). Uses a
+      two-stage workflow: upstream prescreening identifies referential elements, then pair
+      rows annotate whether each antecedent-anaphor pair exhibits the relevant binding relation.
+    diagnostic_criteria:
+      - name: referential
+        values: [y, n]
+        description: >
+          Prescreening criterion (prescreening construction only).
+          Whether this element is a referential expression that can participate in a
+          coreference relation (either as antecedent or anaphor).
+          y = element is referential; n = element is not referential.
+          Elements with n are excluded from all pair-row sheets.
+          NP rows come filled in as y; change any that are wrong.
+      - name: reflexive_allowed
+        values: [y, n, untestable]
+        description: >
+          Pair-row criterion (reflexive_coreference construction; Principle A). Whether a reflexive
+          in Element_B's position can be bound by an antecedent in Element_A's position.
+          y = reflexive binding holds for this antecedent-anaphor pair.
+          n = reflexive binding does not hold for this pair.
+      - name: pronoun_allowed
+        values: [y, n, untestable]
+        description: >
+          Pair-row criterion (pronoun_coreference construction; Principle B). Whether a
+          non-reflexive pronoun in Element_B's position can be coreferential with an antecedent in Element_A's position.
+          y = pronominal coreference holds for this pair.
+          n = pronominal coreference does not hold for this pair.
+      - name: np_allowed
+        values: [y, n, untestable]
+        description: >
+          Pair-row criterion (np_coreference construction; Principle C). Whether a full NP
+          in Element_B's position can be coreferential with an antecedent in Element_A's position.
+          y = full NP coreference holds for this pair.
+          n = full NP coreference does not hold for this pair.
+
+# ---------------------------------------------------------------------------
+# SHARED CRITERION VALUES
+# ---------------------------------------------------------------------------
+
+# Values every criterion accepts on top of its own list (not applicable,
+# unknown), read by validate_coding.py. There is deliberately no default list
+# for a criterion whose own values are missing: `default_allowed_values:
+# [y, n, na, "?"]` used to sit here and acted as a silent [y, n] fallback
+# (removed 2026-10-12, Phase 10).
+always_allowed_values: [na, "?"]
+
+# Placeholder values. A criterion value written <like_this> stands for a kind
+# of entry rather than a literal choice. Every placeholder a criterion uses
+# must be declared here; check-codebook fails on an undeclared one, and the
+# code that implements each kind reads its spelling from here
+# (coding.schemas.placeholder). free_entry: true means the cell takes free
+# entry (no dropdown, kept exactly as typed, may be blank) when a criterion's
+# values are only placeholders.
+value_placeholders:
+  position_number:
+    value: "<position_number>"
+    free_entry: false
+    # Spelled singular for history: it takes a list since #318 (2026-10-23).
+    meaning: >-
+      one or more position numbers from the planar, separated by commas (any
+      one of them is enough); & (all of them) is refused until it is needed
+      (planars/position_cells.py)
+  free_text:
+    value: "<free_text>"
+    free_entry: true
+    meaning: anything, kept exactly as typed
+  # Spelled "names" for history: it also takes numbers (2026-10-22). Renaming
+  # the spelling would change every language's diagnostics file and every sheet's tab headers.
+  # sync-planar renumbers the numbers in these cells, and in
+  # <position_number> cells, when the planar's numbers shift
+  # (planars/position_cells.py).
+  position_names:
+    value: "<position_names>"
+    free_entry: true
+    meaning: >-
+      comma-separated positions, each written as its number or its name,
+      checked against the planar
+
+shared_values:
+
+  - value: "y"
+    meaning: Yes — the criterion holds for this element in this construction.
+
+  - value: "n"
+    meaning: No — the criterion does not hold for this element in this construction.
+
+  - value: "NA"
+    meaning: >
+      Not applicable — the criterion does not apply to this position or
+      element in this language. A positive annotation act: the annotator has
+      examined the position and determined that the criterion is linguistically
+      inapplicable (e.g. a root that can only ever have one vowel in a harmony
+      test, or the keystone position in a test where it does not participate).
+      Distinct from blank (not yet examined) and from "?" (examined but
+      answer indeterminate). NA positions are excluded from span computations.
+
+  - value: "?"
+    meaning: >
+      Indeterminate — annotation was attempted but a definitive answer is not
+      possible with currently available information. A positive annotation act,
+      not an absence of annotation: the annotator has examined the position and
+      found the evidence insufficient to decide. The answer may become
+      resolvable as more data or analysis becomes available. Distinct from
+      blank (not yet attempted) and from NA (criterion inapplicable). Treated
+      as missing data; rows with "?" will cause validation warnings on import
+      and are excluded from span computations.
+
+  - value: "untestable"
+    meaning: >
+      Untestable — the construction required to elicit this criterion cannot
+      appear for independent reasons (e.g. a grammatical restriction unrelated
+      to the domain being probed). Distinct from NA (criterion inapplicable by
+      design) and from "?" (annotator uncertain). A positive annotation act.
+      Excluded from span computations.
+
+  - value: "unclear"
+    meaning: >
+      Unclear applicability — it is uncertain whether the test can apply to
+      this position at this time. Distinct from "untestable" (which is a
+      confident negative judgment about applicability) and from "?"
+      (which means the test was attempted but the answer is indeterminate).
+      Indicates that the applicability question itself is unresolved, not just
+      the answer. May become resolvable with more data or analysis. Excluded
+      from span computations. Opt-in: must be listed in a criterion's values
+      to be accepted during validation.
+
+  - value: ""
+    meaning: >
+      Blank — not yet attempted. The annotator has not yet examined this
+      element for this criterion. Distinct from "?" (examined but
+      indeterminate) and from NA (examined and inapplicable). Blank cells
+      trigger a validation warning on import and are excluded from span
+      computations. Do not use "?" as a substitute for a blank cell.

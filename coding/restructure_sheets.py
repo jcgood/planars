@@ -137,6 +137,7 @@ from .make_forms import (
     _read_diagnostics_for_language,
 )
 from .schemas import apply_schema_criteria, free_entry_kind, load_diagnostic_classes
+from planars import co_exponent_sets
 from planars.schema_values import (
     ELEMENT_ROW_COLUMNS,
     PAIR_ROW_SHAPES,
@@ -942,7 +943,8 @@ def _copy_pair_tab_with_rename(
 # like pair tabs, with renames applied to every cell that names a position
 # (Position_Name, Found_At, any <position_names> criterion such as
 # conditioned_by) or an element (Morpheme, Form). A co-exponent label
-# ("be + v:verbinflection") names both. A split element cannot be resolved
+# ("[be]@v:progressive + [-ing]@v:verbinflection", planars.co_exponent_sets)
+# names both, as does the elements tab's co_exponents answer. A split element cannot be resolved
 # automatically: its rows are kept unchanged, flagged with a cell note, and counted
 # for manual review.
 
@@ -956,18 +958,32 @@ def _rename_list_cell(cell: str, rename_map: Dict[str, str]) -> str:
 
 def _rename_co_label(label: str, rename_map: Dict[str, str],
                      element_rename_map: Dict[str, str]) -> str:
-    """'be + v:verbinflection' with element and position renames applied."""
-    if " + " not in label:
-        return element_rename_map.get(label, label)
-    element, positions = label.split(" + ", 1)
-    return (f"{element_rename_map.get(element, element)} + "
-            f"{_rename_list_cell(positions, rename_map)}")
+    """A morpheme label with element and position renames applied: a
+    co-exponent set's ('[be]@v:progressive + [-ing]@v:verbinflection',
+    planars.co_exponent_sets) piece by piece, any other as an element."""
+    if co_exponent_sets.pieces_of_label(label) is not None:
+        return co_exponent_sets.rename_label(label, rename_map, element_rename_map)
+    return element_rename_map.get(label, label)
+
+
+def _label_elements(label: str) -> Set[str]:
+    """The elements a morpheme label names: a set's pieces, or the label itself."""
+    pieces = co_exponent_sets.pieces_of_label(label)
+    return {el for _, el in pieces} if pieces else {label}
+
+
+def _rename_answer(kind: str, cell: str, rename_map: Dict[str, str],
+                   element_rename_map: Dict[str, str]) -> str:
+    """A position-valued answer with renames applied, by its value kind."""
+    if kind == "co_exponent_sets":
+        return co_exponent_sets.rename_cell(cell, rename_map, element_rename_map)
+    return _rename_list_cell(cell, rename_map)
 
 
 def _transform_keyed_rows(
     header: List[str],
     data_rows: List[List[str]],
-    position_param_cols: Set[str],
+    position_param_cols: Dict[str, str],
     rename_map: Dict[str, str],
     element_rename_map: Dict[str, str],
     split_element_map: Dict[str, List[str]],
@@ -991,14 +1007,17 @@ def _transform_keyed_rows(
         if "Position_Name" in idx:
             row[idx["Position_Name"]] = rename_map.get(row[idx["Position_Name"]],
                                                        row[idx["Position_Name"]])
-        for col in list(_POSITION_LIST_COLS) + sorted(position_param_cols):
+        for col in _POSITION_LIST_COLS:
             if col in idx and row[idx[col]]:
                 row[idx[col]] = _rename_list_cell(row[idx[col]], rename_map)
+        for col, kind in sorted(position_param_cols.items()):
+            if col in idx and row[idx[col]]:
+                row[idx[col]] = _rename_answer(kind, row[idx[col]], rename_map,
+                                               element_rename_map)
         changed += sum(1 for a, b in zip(before, row) if a != b)
 
-        touched = {row[idx["Morpheme"]]} if "Morpheme" in idx else set()
-        touched |= {row[idx["Form"]]} if "Form" in idx else set()
-        touched |= {row[idx["Morpheme"]].split(" + ", 1)[0]} if "Morpheme" in idx else set()
+        touched = {row[idx["Form"]]} if "Form" in idx else set()
+        touched |= _label_elements(row[idx["Morpheme"]]) if "Morpheme" in idx else set()
         split_hits = [old for old in split_element_map if old in touched]
         if split_hits:
             notes.append((len(out), 0, "; ".join(
@@ -1009,9 +1028,14 @@ def _transform_keyed_rows(
     return out, changed, flagged, notes
 
 
-def _position_param_cols(param_values: Dict[str, List[str]]) -> Set[str]:
-    return {p for p, vals in (param_values or {}).items()
-            if free_entry_kind(vals) == "position_names"}
+_POSITION_ANSWER_KINDS = ("position_names", "co_exponent_sets")
+
+
+def _position_param_cols(param_values: Dict[str, List[str]]) -> Dict[str, str]:
+    """{criterion: value kind} for the free-entry criteria whose answers name
+    positions (and, for co-exponent sets, elements)."""
+    return {p: kind for p, vals in (param_values or {}).items()
+            if (kind := free_entry_kind(vals)) in _POSITION_ANSWER_KINDS}
 
 
 def _element_rows_for(class_name: str, construction: str, element_index, lang_id: str,
@@ -1030,13 +1054,18 @@ def _element_rows_for(class_name: str, construction: str, element_index, lang_id
 
 def _rename_positions_in_annotations(
     existing: Dict, param_values: Dict[str, List[str]], rename_map: Dict[str, str],
+    element_rename_map: Optional[Dict[str, str]] = None,
 ) -> Dict:
-    """Apply position renames inside <position_names> answers (co_exponents)
-    before they are carried into a rebuilt element tab."""
+    """Apply position renames inside position-valued answers (conditioned_by's
+    <position_names>), and position and element renames inside co_exponents'
+    pieces (<co_exponent_sets>), before they are carried into a rebuilt
+    element tab."""
     cols = _position_param_cols(param_values)
-    if not cols or not rename_map:
+    element_rename_map = element_rename_map or {}
+    if not cols or not (rename_map or element_rename_map):
         return existing
-    return {k: {c: (_rename_list_cell(v, rename_map) if c in cols and v else v)
+    return {k: {c: (_rename_answer(cols[c], v, rename_map, element_rename_map)
+                    if c in cols and v else v)
                 for c, v in vals.items()}
             for k, vals in existing.items()}
 
@@ -1861,8 +1890,8 @@ def main(args: argparse.Namespace | None = None) -> None:
                 rows = _element_rows_for(class_name, construction, element_index, lang_id,
                                          param_names, planar_file)
                 existing = all_annotations.get(construction, {})
-                if class_name == _br.CLASS_NAME:
-                    existing = _rename_positions_in_annotations(existing, param_values, rename_map)
+                existing = _rename_positions_in_annotations(existing, param_values, rename_map,
+                                                            element_rename_map)
                 carried, new_count, dropped_count = _write_tab_with_carryover(
                     new_ss, construction, param_names, param_values, rows, existing,
                     rename_map, element_rename_map,

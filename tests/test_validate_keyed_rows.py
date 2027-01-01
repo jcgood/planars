@@ -108,18 +108,40 @@ def test_element_rows_keep_free_text_members_as_typed():
               "has_allomorphs", "members", "co_exponents", "Source", "Comments"]
     rows = [header, ["be", "v:frontedauxiliary", "3", "Y", "Am, Are, Is", "", "", ""]]
     values = {"has_allomorphs": ["y", "n"], "members": ["<free_text>"],
-              "co_exponents": ["<position_names>"]}
+              "co_exponents": ["<co_exponent_sets>"]}
     records, issues = vc.validate_annotation_rows(
         rows, ["has_allomorphs", "members", "co_exponents"], "elements", values, lang_id="x")
     assert issues == []
     assert records[0]["members"] == "Am, Are, Is" and records[0]["has_allomorphs"] == "y"
 
 
-def test_element_rows_check_co_exponent_positions():
+CO_PLANAR = __import__("pandas").DataFrame([
+    ("x", "3", "v:frontedauxiliary", "be, have"), ("x", "8", "v:tamp", "na-[PST], ku-[PROG], ku-[ITV]"),
+    ("x", "22", "v:progressive", "be"), ("x", "31", "v:verbinflection", "-ed, -s, -ing"),
+], columns=["Language_ID", "Position", "Position_Name", "Elements"])
+
+
+@pytest.mark.parametrize("element, pos, typed, problem", [
+    ("be", "v:progressive", "-ing@v:verbinflection", None),
+    ("be", "v:frontedauxiliary", "-ing@31; -ed@31", None),          # two sets, one row
+    ("be", "v:frontedauxiliary", "na-@8, -ing@31", None),           # label not needed
+    ("be", "v:progressive", "-ing@v:verbinflexion", "v:verbinflexion is not a position"),
+    ("be", "v:progressive", "-en@31", "-en is not listed at v:verbinflection"),
+    ("be", "v:progressive", "v:verbinflection", "is not form@position"),
+    ("be", "v:frontedauxiliary", "ku-@8", "could be [ku-][PROG] or [ku-][ITV]"),
+    ("[-ing]", "v:verbinflection", "be@v:progressive",
+     "enter the set once, on its leftmost piece's row (be at v:progressive)"),
+    ("be", "v:progressive", "-ing@31; -ing@v:verbinflection", "is entered twice"),
+])
+def test_element_rows_check_co_exponent_sets(monkeypatch, element, pos, typed, problem):
+    monkeypatch.setitem(vc._PLANAR_CACHE, "x", CO_PLANAR)
     header = ["Element", "Position_Name", "Position_Number",
               "has_allomorphs", "co_exponents", "Source", "Comments"]
-    rows = [header, ["be", "v:progressive", "22", "n", "v:verbinflexion", "", ""]]
-    values = {"has_allomorphs": ["y", "n"], "co_exponents": ["<position_names>"]}
+    rows = [header, [element, pos, "0", "n", typed, "", ""]]
+    values = {"has_allomorphs": ["y", "n"], "co_exponents": ["<co_exponent_sets>"]}
     _, issues = vc.validate_annotation_rows(rows, ["has_allomorphs", "co_exponents"],
                                             "elements", values, lang_id="x")
-    assert any("v:verbinflexion" in i.message for i in issues)
+    if problem is None:
+        assert issues == []
+    else:
+        assert any(problem in i.message for i in issues), [i.message for i in issues]
