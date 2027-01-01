@@ -1,17 +1,13 @@
 Chichewa Segmental Vowel Harmony
 ================================
 
-NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
-  trigger: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-  applies: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-
 Keystone position: 10 (v:verbstem)
 Criteria: trigger, applies
 
-Segmental domain complete positions: []
-Segmental domain partial positions:  []
+Segmental domain complete positions: [10, 11, 12, 14, 15, 16, 18]
+Segmental domain partial positions:  [10, 11, 12, 14, 15, 16, 18]
 
-Strict complete segmental span: none (no position counts toward the span)
-Loose complete segmental span:  none (no position counts toward the span)
-Strict partial segmental span:  none (no position counts toward the span)
-Loose partial segmental span:   none (no position counts toward the span)
+Strict complete segmental span: positions 10–18  (v:verbstem → v:pass)
+Loose complete segmental span:  positions 10–18  (v:verbstem → v:pass)
+Strict partial segmental span:  positions 10–18  (v:verbstem → v:pass)
+Loose partial segmental span:   positions 10–18  (v:verbstem → v:pass)

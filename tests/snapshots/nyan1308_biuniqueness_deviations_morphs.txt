@@ -3,4 +3,24 @@ Chichewa Biuniqueness Deviations Morphs
 
 Keystone position: 10 (v:verbstem)
 
-No biuniqueness deviations found.
+== extended_exponence ==
+[-an] + v:recp at (all its pieces):
+  deviation span: positions 13–17  (v:recp1 → v:recp)
+[-an] + v:recp1 at (all its pieces):
+  deviation span: positions 13–17  (v:recp1 → v:recp)
+[-e] + v:neg1, v:neg2, v:tamp at (all its pieces):
+  deviation span: positions 5–19  (v:neg1 → v:fv)
+[-ni] + v:om at (all its pieces):
+  deviation span: positions 9–20  (v:om → v:2pl)
+[ku-][2ndOBJ/15/17] + v:2pl at (all its pieces):
+  deviation span: positions 9–20  (v:om → v:2pl)
+[nga-][PERM] + v:fv at (all its pieces):
+  deviation span: positions 8–19  (v:tamp → v:fv)
+[sa-][NEG.SBRD] + v:fv at (all its pieces):
+  deviation span: positions 7–19  (v:neg2 → v:fv)
+[si-][NEG] + v:tamp, v:fv at (all its pieces):
+  deviation span: positions 5–19  (v:neg1 → v:fv)
+
+== allomorphy ==
+[a-][1SBJ/2SBJ/6SBJ] at v:sm:
+  deviation span: positions 6–8  (v:sm → v:tamp)

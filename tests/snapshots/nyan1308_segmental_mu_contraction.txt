@@ -1,17 +1,13 @@
 Chichewa Segmental Mu Contraction
 =================================
 
-NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
-  environment: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-  applies: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-
 Keystone position: 10 (v:verbstem)
 Criteria: environment, applies
 
-Segmental domain complete positions: []
-Segmental domain partial positions:  []
+Segmental domain complete positions: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+Segmental domain partial positions:  [6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
-Strict complete segmental span: none (no position counts toward the span)
-Loose complete segmental span:  none (no position counts toward the span)
-Strict partial segmental span:  none (no position counts toward the span)
-Loose partial segmental span:   none (no position counts toward the span)
+Strict complete segmental span: positions 10–19  (v:verbstem → v:fv)
+Loose complete segmental span:  positions 10–19  (v:verbstem → v:fv)
+Strict partial segmental span:  positions 6–19  (v:sm → v:fv)
+Loose partial segmental span:   positions 6–19  (v:sm → v:fv)

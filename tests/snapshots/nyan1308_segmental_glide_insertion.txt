@@ -1,17 +1,13 @@
 Chichewa Segmental Glide Insertion
 ==================================
 
-NOTE: Some cells are unannotated — spans computed treating blanks as outside the span.
-  environment: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-  applies: ['kodi', 'AD-S', 'NP', 'NP{S,A}', 'AD-S'] … (76 total)
-
 Keystone position: 10 (v:verbstem)
 Criteria: environment, applies
 
-Segmental domain complete positions: []
-Segmental domain partial positions:  []
+Segmental domain complete positions: [6, 8, 9, 10]
+Segmental domain partial positions:  [6, 8, 9, 10]
 
-Strict complete segmental span: none (no position counts toward the span)
-Loose complete segmental span:  none (no position counts toward the span)
-Strict partial segmental span:  none (no position counts toward the span)
-Loose partial segmental span:   none (no position counts toward the span)
+Strict complete segmental span: positions 6–10  (v:sm → v:verbstem)
+Loose complete segmental span:  positions 6–10  (v:sm → v:verbstem)
+Strict partial segmental span:  positions 6–10  (v:sm → v:verbstem)
+Loose partial segmental span:   positions 6–10  (v:sm → v:verbstem)
