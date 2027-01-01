@@ -326,10 +326,12 @@ class Tab:
 
     def examples(self) -> List[List[str]]:
         """Rows the annotator has answered: complete, not an inactive
-        keystone's, and not a Claude draft (which shows Claude's judgement,
-        not theirs)."""
+        keystone's, not a Claude draft (which shows Claude's judgement,
+        not theirs), and not a row still to draft (complete only through
+        the values the tooling wrote when it built the tab, ``given``)."""
         return [r for r in self.rows[1:]
                 if not self.is_skipped_keystone_row(r) and self.is_answered(r)
+                and not self.is_blank(r)
                 and not is_claude_draft(self.cell(r, SOURCE_COLUMN))]
 
 

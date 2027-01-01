@@ -232,6 +232,9 @@ def test_a_cell_the_tooling_prefilled_is_given_not_drafted(env):
     assert "forms_relation=co-occur" in da.questions_text(morphemes)
     lines = da.answers_template(morphemes, "fp").splitlines()
     assert not any(f"\t{n}\t" in ln and "forms_relation" in ln for ln in lines)
+    # Complete only through its pre-fill: still to draft, so not shown as the
+    # annotator's own answered row.
+    assert r not in morphemes.examples()
     # Elements: an open category's NA, written by the builder.
     elements = da.load_tab(LANG, BIU, "elements")
     open_rows = [r for _, r in elements.to_draft() if elements.given(r)]
