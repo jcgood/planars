@@ -159,7 +159,7 @@ BIU = "biuniqueness_deviations"
 def _answers(tab, fill) -> str:
     """answers.tsv for ``tab``'s rows to draft: ``fill(n, row, criterion)``
     gives (answer, confidence) or None to leave the line blank."""
-    fp = file_door.fingerprint(da.questions_text(tab))
+    fp = da.questions_fingerprint(tab)
     lines = ["\t".join(da.COLUMNS[da.ANSWERS])]
     for n, r in tab.to_draft():
         for c in tab.to_fill(r):
@@ -292,6 +292,11 @@ def test_with_drafts_gives_the_rows_the_drafts_will_make(env, tmp_path):
     assert len(new) == 2 and all(tab.cell(r, "Origin") == "open_category" for r in new)
     assert len(tab.rows) == len(plain.rows) + 2 and tab.projected
     assert "rebuilt from the drafts" in da.questions_text(tab)
+    # Once the drafts are written and the tab rebuilt, the same rows are no
+    # longer projected: answers drafted now must still match them.
+    projected_fp = da.questions_fingerprint(tab)
+    tab.projected = False
+    assert da.questions_fingerprint(tab) == projected_fp
     # morphs is built from morphemes, itself built from elements: one file reaches both.
     morphs = da.load_tab(LANG, BIU, "morphs", with_drafts={"elements": text})
     assert {morphs.cell(r, "Form") for r in morphs.rows[1:]} >= {wrap("zork"), wrap("blat")}
@@ -424,7 +429,7 @@ def test_an_active_keystones_row_is_drafted_and_its_na_criteria_checked(env):
     row = _blank_keystone(tab)
     n = next(n for n, r in tab.to_draft() if r is row)
     assert "answered in this tab like any other row" in da.questions_text(tab)
-    fp = file_door.fingerprint(da.questions_text(tab))
+    fp = da.questions_fingerprint(tab)
 
     def answers(first: str) -> str:
         lines = ["\t".join(da.COLUMNS[da.ANSWERS])]

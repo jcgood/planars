@@ -603,9 +603,19 @@ def _instructions(tab: Tab) -> str:
         "this annotator tests each criterion. Do not edit the first four columns.")
 
 
-def questions_text(tab: Tab) -> str:
+def questions_fingerprint(tab: Tab) -> str:
+    """The fingerprint that ties answers to their questions: of the
+    questions text without the note a projected tab carries, so drafts made
+    with --with-drafts still match once the drafts they were built from are
+    written, imported and the tab rebuilt (the same rows, no longer
+    projected)."""
+    return file_door.fingerprint(questions_text(tab, projected_note=False))
+
+
+def questions_text(tab: Tab, projected_note: bool = True) -> str:
     """The questions file. Holds no date or run detail, so the same tab
-    gives the same text: its fingerprint ties answers to it."""
+    gives the same text: its fingerprint (``questions_fingerprint``) ties
+    answers to it."""
     about, defs = _definitions(tab.class_name)
     trailing = [c for c in TRAILING_COLUMNS if c in tab.header]
     answered = tab.examples()
@@ -637,7 +647,7 @@ def questions_text(tab: Tab) -> str:
                             for r in tab.blank_ok_when)
         out += ["", f"A row answered {rules} leaves its other criteria blank: leave those "
                     "lines empty."]
-    if tab.projected:
+    if tab.projected and projected_note:
         out += ["", "These rows are the tab as it is rebuilt from the drafts of the tabs it is "
                     "built from: a row those drafts add is in the sheet only once they are."]
     if tab.kind == ELEMENT_ROWS:
@@ -706,7 +716,7 @@ def write_questions(tab: Tab, out: Path) -> Tuple[int, str]:
     if problems:
         raise Refused("\n".join(problems))
     text = questions_text(tab)
-    fp = file_door.fingerprint(text)
+    fp = questions_fingerprint(tab)
     out.mkdir(parents=True, exist_ok=True)
     (out / QUESTIONS_FILE).write_text(text, encoding="utf-8")
     (out / ANSWERS_FILE).write_text(answers_template(tab, fp), encoding="utf-8")
@@ -786,7 +796,7 @@ def read_answers(tab: Tab, text: str) -> Tuple[List[Draft], List[str], List[str]
         return [], [], [f"{ANSWERS_FILE} must have the columns {list(columns)}; "
                         f"it has {reader.fieldnames}{hint}."]
     lines = list(reader)
-    expected = file_door.fingerprint(questions_text(tab))
+    expected = questions_fingerprint(tab)
     stale = {ln["questions"] for ln in lines} - {expected}
     if stale:
         return [], [], ["the tab has changed since these questions were written (their "
@@ -1058,7 +1068,7 @@ def apply_answers(tab: Tab, answers_text: str, *, by: str, model: str, apply: bo
     target = file_door.drafts(tab.lang_id)
     when = datetime.datetime.now(datetime.timezone.utc).strftime(file_door.CHANGE_LOG_TIME_FORMAT)
     file_door.write(target, log_text(file_door.read(target), tab, drafts, by=by, model=model,
-                                     fingerprint=file_door.fingerprint(questions_text(tab)),
+                                     fingerprint=questions_fingerprint(tab),
                                      when=when),
                     why=f"{len(drafts)} row(s) of {tab.class_name}/{tab.construction} "
                         f"drafted ({tab.mode}) by {model} for {by}")
