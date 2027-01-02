@@ -69,6 +69,19 @@ NEW_VALUES: Dict[str, Dict[Tuple[str, str], str]] = {
         ("[-e]", "v:fv"): "",
         ("[-ni]", "v:2pl"): "",
     },
+    # Settled by Jeff on #362 (2027-01-01). Sets across stacked auxiliaries
+    # (has been destroyed) are left out: #364, tied to #298.
+    "stan1293": {
+        # Fronted progressive and fronted passive (Is he walking? Was it destroyed?).
+        ("be", "v:frontedauxiliary"): "-ing@v:verbinflection; -ed@v:verbinflection",
+        # Fronted perfect (Has he walked?); have vs ha at 3 is on #298.
+        ("have", "v:frontedauxiliary"): "-ed@v:verbinflection",
+        ("ha", "v:perfect"): "-ed@v:verbinflection",
+        ("[be-]", "v:passive"): "-ed@v:verbinflection",
+        ("be", "v:progressive"): "-ing@v:verbinflection",
+        ("[-ed]", "v:verbinflection"): "",
+        ("[-ing]", "v:verbinflection"): "",
+    },
 }
 
 
