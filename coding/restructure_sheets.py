@@ -944,7 +944,9 @@ def _copy_pair_tab_with_rename(
 # (Position_Name, Found_At, any <position_names> criterion such as
 # conditioned_by) or an element (Morpheme, Form). A co-exponent label
 # ("[be]@v:progressive + [-ing]@v:verbinflection", planars.co_exponent_sets)
-# names both, as does the elements tab's co_exponents answer. A split element cannot be resolved
+# names both, as does the elements tab's co_exponents answer. The local TSV
+# gets the same renames, since Position_Name and Morpheme are part of a row's
+# key and the next import would otherwise see the row as lost. A split element cannot be resolved
 # automatically: its rows are kept unchanged, flagged with a cell note, and counted
 # for manual review.
 
@@ -1096,9 +1098,11 @@ def _copy_keyed_tab_with_rename(
     split_element_map: Dict[str, List[str]],
     *,
     trailing: List[str],
+    tsv_target: Optional[file_door.LocalFile] = None,
 ) -> Tuple[int, int, int]:
     """Copy a keyed tab into the recreated sheet with renames applied; its
-    trailing columns become the language's (``trailing``).
+    trailing columns become the language's (``trailing``), and its local TSV
+    (``tsv_target``) gets the same renames (``_rename_keyed_tsv``).
     Returns (rows_copied, cells_changed, rows_flagged)."""
     try:
         all_values = old_ss.worksheet(tab_name).get_all_values()
@@ -1111,7 +1115,31 @@ def _copy_keyed_tab_with_rename(
     ws = _populate_tab_keyed(new_ss, tab_name, keyed["columns"], param_names, param_values,
                              [dict(zip(header, r)) for r in rows], trailing=trailing)
     _add_cell_notes(ws, notes)
+    if tsv_target is not None:
+        _rename_keyed_tsv(tsv_target, param_values, rename_map, element_rename_map,
+                          split_element_map)
     return len(rows), changed, flagged
+
+
+def _rename_keyed_tsv(target: file_door.LocalFile, param_values: Dict[str, List[str]],
+                      rename_map: Dict[str, str], element_rename_map: Dict[str, str],
+                      split_element_map: Dict[str, List[str]]) -> int:
+    """The same renames applied to the tab's local TSV, through the local-file
+    door, so the next import finds each row under its new key (Position_Name
+    and Morpheme are part of it) rather than refusing it as lost. Returns the
+    cells changed."""
+    if not target.path.exists():
+        return 0
+    df = pd.read_csv(target.path, sep="\t", dtype=str, keep_default_na=False)
+    rows, changed, _, _ = _transform_keyed_rows(
+        list(df.columns), df.values.tolist(), _position_param_cols(param_values),
+        rename_map, element_rename_map, split_element_map)
+    if changed:
+        renamed = ", ".join(f"{o} -> {n}" for o, n in {**rename_map, **element_rename_map}.items())
+        file_door.write(target, file_door.frame_text(pd.DataFrame(rows, columns=df.columns)),
+                        why=f"renamed ({renamed})",
+                        drops=f"rows keep their answers under the renamed position or element ({renamed})")
+    return changed
 
 
 # ---------------------------------------------------------------------------
@@ -1861,7 +1889,8 @@ def main(args: argparse.Namespace | None = None) -> None:
                     copied, changed, flagged = _copy_keyed_tab_with_rename(
                         ss, new_ss, construction, keyed, param_names, param_values,
                         rename_map, element_rename_map, split_element_map,
-                        trailing=trailing_columns_for(lang_id))
+                        trailing=trailing_columns_for(lang_id),
+                        tsv_target=file_door.annotation(lang_id, class_name, construction))
                     tab_names.append(construction)
                     msg = f"    [{construction}] (keyed tab) copied {copied} rows, {changed} cell(s) renamed"
                     if flagged:

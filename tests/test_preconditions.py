@@ -43,9 +43,12 @@ def test_generate_sheets_regen_dependents_requires_clean_tree():
     ]
 
 
-def test_generate_sheets_regen_construction_has_no_precondition():
+def test_generate_sheets_regen_construction_needs_only_a_git_identity():
+    # It writes the local TSV after a confirmed drop, and the door commits that.
     args = _ns(apply=False, regen_construction="metrical:stress_domain", regen_dependents=False)
-    assert preconditions.active_preconditions("generate_sheets", args) == []
+    assert preconditions.active_preconditions("generate_sheets", args) == [
+        "coded_data_git_identity_configured"
+    ]
 
 
 # ---------------------------------------------------------------------------

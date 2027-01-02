@@ -43,7 +43,10 @@ intentional (e.g. a prescreening scope change, not a rename/split), add --confir
 --regen-construction rewrites the tab inside drive_door.replacing (_rebuild_tab), carrying
 every answer over by the key the schema declares for the tab (planars.schema_values.row_key).
 A tab whose columns are not the shape the schema gives it is refused too (its answers could
-not be matched) unless --confirm-drop. --regen-construction and --regen-dependents are
+not be matched) unless --confirm-drop. A confirmed drop also takes the dropped answered
+rows out of the tab's local TSV, through the local-file door with the reason
+(_drop_from_local_tsv), or the next import-sheets would refuse them as lost with no
+reason given. --regen-construction and --regen-dependents are
 separate paths from sheet creation and always act live; --apply does not gate them (their own
 guards do).
 
@@ -103,7 +106,7 @@ from . import validate_diagnostics as _val_diag
 from . import biuniqueness_rows as _br
 from . import people as _people
 from . import issues as _issues
-from . import drive_door, drive_ids
+from . import drive_door, drive_ids, file_door
 from .drive import (
     _load_drive_config,
     _save_drive_config,
@@ -1265,6 +1268,8 @@ def _rebuild_tab(spreadsheet: SpreadsheetHandle, lang_id: str, class_name: str,
     try:
         with drive_door.replacing(ws, reason, kept=kept, allow_drop=confirm_drop):
             populate()
+        if confirm_drop:
+            _drop_from_local_tsv(lang_id, class_name, construction_name, kept)
     except drive_door.AnswersWouldBeDropped as exc:
         raise SystemExit(
             f"ABORTED: regenerating {lang_id}/{class_name}/{construction_name} would drop "
@@ -1273,6 +1278,35 @@ def _rebuild_tab(spreadsheet: SpreadsheetHandle, lang_id: str, class_name: str,
             + "\n\n" + if_dropped
             + f"\n  python -m coding generate-sheets --lang {lang_id} --regen-construction "
               f"{class_name}:{construction_name} --confirm-drop")
+
+
+def _drop_from_local_tsv(lang_id: str, class_name: str, construction_name: str,
+                         kept) -> int:
+    """After a confirmed drop (--confirm-drop), take the same answered rows
+    out of the tab's local TSV, through the local-file door with the reason,
+    so the next import-sheets does not refuse the rows as lost with no reason
+    given. Rows still on the tab are left for that import to refresh.
+    Returns the rows removed."""
+    target = file_door.annotation(lang_id, class_name, construction_name)
+    if not target.path.exists():
+        return 0
+    key_cols = row_key(class_name, construction_name)
+    df = pd.read_csv(target.path, sep="\t", dtype=str, keep_default_na=False)
+    if any(k not in df.columns for k in key_cols):
+        return 0
+    kept_keys = {tuple(str(v).strip() for v in k) for k in kept}
+    answer_cols = [c for c in df.columns
+                   if c not in set(row_columns(class_name, construction_name))]
+    keys = df[key_cols].apply(lambda r: tuple(str(v).strip() for v in r), axis=1)
+    answered = df[answer_cols].apply(lambda r: any(str(v).strip() for v in r), axis=1)
+    gone = ~keys.isin(kept_keys) & answered
+    if not gone.any():
+        return 0
+    file_door.write(target, file_door.frame_text(df[~gone]),
+                    why=f"--regen-construction --confirm-drop removed {int(gone.sum())} row(s)",
+                    drops="the coordinator confirmed the drop (--confirm-drop); "
+                          "the rows' source is gone from the earlier tab or the planar")
+    return int(gone.sum())
 
 
 def _regen_keyed_construction(
@@ -1954,7 +1988,8 @@ def _regen_construction(
           f"{len(removed)} removed")
     if removed:
         print("    The next import-sheets --apply drops the removed pairs from the "
-              "local TSV (its previous version is archived).")
+              "local TSV (its previous version is archived); answered ones confirmed "
+              "with --confirm-drop are already gone from it.")
 
 
 def _add_constructions_to_existing_sheet(

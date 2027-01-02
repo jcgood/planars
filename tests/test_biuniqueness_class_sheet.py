@@ -159,6 +159,7 @@ def test_an_answered_row_whose_source_disappears_stops_the_regeneration(created)
     env, _ = created
     _through_morphs(env)
     _set_cell(env, "morphs", {"Morpheme": "do", "Form": "does"}, "occurs_here", "y")
+    import_tab(env, "morphs")                     # the answered row is in the local TSV too
     before = env.tab(LANG, CLASS, "morphs").get_all_values()
 
     # do drops out of morphemes (Adam changed the elements tab and it was re-imported).
@@ -173,6 +174,12 @@ def test_an_answered_row_whose_source_disappears_stops_the_regeneration(created)
     out = regen(env, "morphs", "--confirm-drop")
     assert "[SystemExit:" not in out, out
     assert "do" not in set(tab_df(env, "morphs")["Morpheme"])
+    # The confirmed drop reaches the local TSV as well, so the next import is
+    # not refused for losing an answered row with no reason given.
+    local = pd.read_csv(env.coded / LANG / CLASS / "morphs.tsv", sep="\t", dtype=str,
+                        keep_default_na=False)
+    answered_do = local[(local["Morpheme"] == "do") & (local["Form"] == "does")]
+    assert answered_do.empty and "will" in set(local["Morpheme"])
 
 
 def test_a_row_added_by_hand_survives_regeneration(created):
@@ -293,6 +300,9 @@ def test_restructure_carries_keyed_answers_across_an_element_rename(created, mon
     # put the elements-tab answers in the local TSV.
     _set_cell(env, ELEMENTS, {"Element": "do", "Position_Name": "v:frontedauxiliary"},
               "has_allomorphs", "y")
+    # The morphs tab as an import would leave it locally.
+    local_morphs = env.coded / LANG / CLASS / "morphs.tsv"
+    tab_df(env, "morphs").to_csv(local_morphs, sep="\t", index=False)
 
     planar_path = env.coded / LANG / "lang_setup" / f"planar_{LANG}.tsv"
     planar = pd.read_csv(planar_path, sep="\t", dtype=str, keep_default_na=False)
@@ -323,6 +333,10 @@ def test_restructure_carries_keyed_answers_across_an_element_rename(created, mon
     doo = morphs[(morphs["Morpheme"] == "doo") & (morphs["Form"] == "does")]
     assert doo["occurs_here"].tolist() == ["y"]               # answer carried, name renamed
     assert "do" not in set(morphs["Morpheme"])
+    # The local copy gets the same renames, or the next import would refuse
+    # the renamed rows as lost (the Morpheme is part of the row's key).
+    local = pd.read_csv(local_morphs, sep="\t", dtype=str, keep_default_na=False)
+    assert "do" not in set(local["Morpheme"]) and "doo" in set(local["Morpheme"])
     ps = tab_df(env, ELEMENTS)
     assert ps.loc[ps["Element"] == "doo", "has_allomorphs"].tolist() == ["y"]
 

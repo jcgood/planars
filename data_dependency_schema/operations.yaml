@@ -118,15 +118,19 @@
           --regen-construction after any interruption already recovers on
           its own, since it recomputes the pair list fresh from source data
           every time.
+        - >-
+          with --confirm-drop, the dropped answered rows are also taken out
+          of the tab's local TSV through the local-file door, with the
+          reason, so the next import-sheets does not refuse them as lost
       idempotent: false
       idempotency_note: >-
         Overwrites the live tab every time it runs, by design -- not safe to
         assume a second run is a no-op if annotation happened in between;
         guarded by the annotated-drop check (#241), not by idempotency.
       apply_gate: null
-      preconditions: []
+      preconditions: [coded_data_git_identity_configured]
       writes_to_drive: true
-      writes_locally: false
+      writes_locally: true
       facts_touched:
         - {fact: pair_row_construction_set, role: writes}
         - {fact: dependent_construction_element_scope, role: writes}
