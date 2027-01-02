@@ -43,12 +43,10 @@ Language: stan1293
     [flapping] No changes → coded_data/stan1293/segmental/flapping.tsv
 
   metrical
-    [ERROR] stress_domain row 125 'KEYSTONE': unexpected value 'n' in 'independence' for keystone row (expected 'na')
     [stress_domain] No changes → coded_data/stan1293/metrical/stress_domain.tsv
 
   free_occurrence
-    [general] status: 'in-progress' — importing for backup
-    [general] [backup] No changes → coded_data/stan1293/free_occurrence/general.tsv
+    [general] No changes → coded_data/stan1293/free_occurrence/general.tsv
 
   nonpermutability
     [element_prescreening] No changes → coded_data/stan1293/nonpermutability/element_prescreening.tsv
@@ -75,8 +73,6 @@ Language: stan1293
     [morphemes] No changes → coded_data/stan1293/biuniqueness_deviations/morphemes.tsv
     [morphs] status: 'in-progress' — importing for backup
     [morphs] [backup] No changes → coded_data/stan1293/biuniqueness_deviations/morphs.tsv
-
-  Error report: import_errors/stan1293_20260804_120000.txt
 
 Language: synth0001
 
@@ -140,7 +136,7 @@ Language: synth0001
     [general] status: 'in-progress' — importing for backup
     [general] [backup] No changes → coded_data/synth0001/phrasal_accent/general.tsv
 
-Done. 0 file(s) written, 1 in-progress backup(s), 1 warning(s).
+Done. 0 file(s) written, 1 in-progress backup(s), 0 warning(s).
 
 --- Revalidating sheets ---
 
@@ -156,7 +152,7 @@ arao1248
 stan1293
   [biuniqueness_deviations/elements] no issues
   [biuniqueness_deviations/morphemes] no issues
-  [biuniqueness_deviations/morphs] 396 blank cell(s) — annotation in progress
+  [biuniqueness_deviations/morphs] 291 blank cell(s) — annotation in progress
   [ciscategorial/general] no issues
     worth a second look (3):
       general, N-combines: position 10 v:neg1 (not; row 44) is 'y', but the 2 positions on each side are all 'n'
@@ -169,9 +165,7 @@ stan1293
   [coreference/pronoun_coreference] 38 blank cell(s) — annotation in progress
   [coreference/np_coreference] 38 blank cell(s) — annotation in progress
   [free_occurrence/general] no issues
-  [free_occurrence] every cell answered with no errors, so marked ready-for-review: general
-  [metrical/stress_domain] 1 issue(s):
-    [ERROR] stress_domain row 125 'KEYSTONE': unexpected value 'n' in 'independence' for keystone row (expected 'na')
+  [metrical/stress_domain] no issues
     worth a second look (1):
       stress_domain, independence: position 4 v:frontedauxiliaryinflection ([-n], [-s], [-v]; rows 21, 22, 23) is 'n', but the 2 positions on each side are all 'y'
   [noninterruption/general] no issues
@@ -236,8 +230,8 @@ synth0001
   [subspanrepetition/asyndeticPart] 423 blank cell(s) — annotation in progress
 
 ──────────────────────────────────────────────────
-Validated 50 sheet(s).  Errors: 1
+Validated 50 sheet(s).  Errors: 0
 Worth a second look (the annotation checker; advisory, not errors): 18
-Cell highlighting and each sheet's Status tab updated in Google Sheets.
-Drive door (enforce): checked 116 write(s) to 51 tab(s) or file(s); 0 broke a rule.
+No errors. (Pink highlighting for blank cells, and for invalid values on in-progress tabs, preserved.)
+Drive door (enforce): checked 111 write(s) to 50 tab(s) or file(s); 0 broke a rule.
 Local-file door: changed 1 file(s), previous versions archived and logged.

@@ -1,11 +1,11 @@
 SUMMARY
      6  append_rows
-   145  batch_request
-     5  clear
-     5  update
-   116    └─ repeatCell
+   135  batch_request
+     3  clear
+     3  update
+   108    └─ repeatCell
     18    └─ setDataValidation
-     4    └─ updateDimensionProperties
+     2    └─ updateDimensionProperties
      7    └─ updateSheetProperties
 
 SHEET OPERATIONS
@@ -129,38 +129,12 @@ SHEET OPERATIONS
     repeatCell: col 4 (flapping_internal) rows 0-1
     repeatCell: col 5 (flapping_right) rows 0-1
 
-  stan1293/class:segmental  tab=Instructions
-    clear: 
-    update: anchor A1 raw=True 10x1
-      | ['SEGMENTAL — ANNOTATION INSTRUCTIONS']
-      | ['']
-      | ['WHAT THIS TESTS']
-      | ...
-    repeatCell: col 0 (SEGMENTAL — ANNOTATION INSTRUCTIONS) rows 0-1
-    repeatCell: col 0 (SEGMENTAL — ANNOTATION INSTRUCTIONS) rows 2-3
-    repeatCell: col 0 (SEGMENTAL — ANNOTATION INSTRUCTIONS) rows 5-6
-    repeatCell: (whole sheet)
-    updateDimensionProperties: (whole sheet)
-
   stan1293/class:metrical  tab=stress_domain
     repeatCell: col 3 (accented) rows 0-1
     repeatCell: col 4 (obligatory) rows 0-1
     repeatCell: col 5 (independence) rows 0-1
     repeatCell: col 6 (left-interaction) rows 0-1
     repeatCell: col 7 (right-interaction) rows 0-1
-
-  stan1293/class:metrical  tab=Instructions
-    clear: 
-    update: anchor A1 raw=True 10x1
-      | ['METRICAL — ANNOTATION INSTRUCTIONS']
-      | ['']
-      | ['WHAT THIS TESTS']
-      | ...
-    repeatCell: col 0 (METRICAL — ANNOTATION INSTRUCTIONS) rows 0-1
-    repeatCell: col 0 (METRICAL — ANNOTATION INSTRUCTIONS) rows 2-3
-    repeatCell: col 0 (METRICAL — ANNOTATION INSTRUCTIONS) rows 5-6
-    repeatCell: (whole sheet)
-    updateDimensionProperties: (whole sheet)
 
   stan1293/class:free_occurrence  tab=general
     repeatCell: col 3 (free) rows 0-1

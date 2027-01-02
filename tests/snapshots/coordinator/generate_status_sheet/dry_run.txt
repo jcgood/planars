@@ -24,6 +24,6 @@ DRY RUN — Generating Annotation Status sheet(s)
     phrasal_accent/general (pair-row tab): 1415/2268 filled (62%)
     biuniqueness_deviations/elements: 135/135 filled (100%)
     biuniqueness_deviations/morphemes: 18/18 filled (100%)
-    biuniqueness_deviations/morphs: 0/396 filled (0%)
+    biuniqueness_deviations/morphs: 0/291 filled (0%)
 
 Run with --apply to create/update the sheet(s) on Drive.

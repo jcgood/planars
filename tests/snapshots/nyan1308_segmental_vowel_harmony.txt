@@ -7,7 +7,7 @@ Criteria: trigger, applies
 Segmental domain complete positions: [10, 11, 12, 14, 15, 16, 18]
 Segmental domain partial positions:  [10, 11, 12, 14, 15, 16, 18]
 
-Strict complete segmental span: positions 10–18  (v:verbstem → v:pass)
-Loose complete segmental span:  positions 10–18  (v:verbstem → v:pass)
-Strict partial segmental span:  positions 10–18  (v:verbstem → v:pass)
-Loose partial segmental span:   positions 10–18  (v:verbstem → v:pass)
+Strict complete segmental span: positions 10–18  (v:verbstem → v:pass2)
+Loose complete segmental span:  positions 10–18  (v:verbstem → v:pass2)
+Strict partial segmental span:  positions 10–18  (v:verbstem → v:pass2)
+Loose partial segmental span:   positions 10–18  (v:verbstem → v:pass2)

@@ -117,7 +117,8 @@ _SERVED_ID_KEYS = ("folder_id", "notes_doc_id", "planar_spreadsheet_id",
 _UNSERVED_ID_KEYS = ("planar_spreadsheet_url", "diagnostics_spreadsheet_url",
                      "proposal_spreadsheet_id", "domains_notebook_file_id",
                      "report_notebook_file_id", "report_file_id",
-                     "charts_classes_file_id", "charts_types_file_id")
+                     "charts_classes_file_id", "charts_types_file_id",
+                     "analysis_folder_id", "diagnostics_file")
 
 
 def _saved_ids(fixture_dir: Path) -> Dict[str, Any]:

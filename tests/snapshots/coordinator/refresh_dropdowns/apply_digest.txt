@@ -166,9 +166,9 @@ SHEET OPERATIONS
     setDataValidation: col 4 (forms_relation) rows 1-19 -> ['alternate', 'co-occur'] (strict=False)
 
   stan1293/class:biuniqueness_deviations  tab=morphs
-    setDataValidation: col 4 (occurs_here) rows 1-133 -> ['y', 'n'] (strict=False)
-    setDataValidation: col 5 (conditioning_type) rows 1-133 -> ['phonological', 'morphosyntactic', 'lexico-constructional', 'prosodic'] (strict=False)
-    setDataValidation: col 8 (trigger_filled) rows 1-133 -> ['y', 'n'] (strict=False)
+    setDataValidation: col 4 (occurs_here) rows 1-98 -> ['y', 'n'] (strict=False)
+    setDataValidation: col 5 (conditioning_type) rows 1-98 -> ['phonological', 'morphosyntactic', 'lexico-constructional', 'prosodic'] (strict=False)
+    setDataValidation: col 8 (trigger_filled) rows 1-98 -> ['y', 'n'] (strict=False)
 
   stan1293/class:biuniqueness_deviations  tab=Status
     setDataValidation: col 1 (Status) rows 1-5 -> ['in-progress', 'ready-for-review'] (strict=True)

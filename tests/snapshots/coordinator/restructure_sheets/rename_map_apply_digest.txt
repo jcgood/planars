@@ -937,7 +937,7 @@ SHEET OPERATIONS
     update: anchor A1 raw=True 19x8
       | ['Morpheme', 'Origin', 'Found_At', 'morpheme_class', 'forms_relation', 'Example', 'Source', 'Comments']
       | ['and', 'filled', 'v:leftedge', '', 'alternate', '', '', '']
-      | ['be', 'filled', 'v:frontedauxiliary', '', 'alternate', '', '', '']
+      | ['be', 'filled', 'v:frontedauxiliary, v:progressive', '', 'alternate', '', '', '']
       | ...
 
   fake_ss_0022  tab=sheetId=2
@@ -949,8 +949,8 @@ SHEET OPERATIONS
     repeatCell: col 4 (BEYOND HEADER) rows 0-1
 
   fake_ss_0022  tab=morphs
-    add_worksheet: rows=134, cols=12, index=None, sheet_id=3
-    update: anchor A1 raw=True 133x12
+    add_worksheet: rows=99, cols=12, index=None, sheet_id=3
+    update: anchor A1 raw=True 98x12
       | ['Morpheme', 'Position_Name', 'Form', 'Origin', 'occurs_here', 'conditioning_type', 'conditioning_features', 'conditioned_by', 'trigger_filled', 'Example', 'Source', 'Comments']
       | ['and', 'v:leftedge', 'and', 'filled', '', '', '', '', '', '', '', '']
       | ['and', 'v:leftedge', 'ænd', 'filled', '', '', '', '', '', '', '', '']
@@ -959,11 +959,11 @@ SHEET OPERATIONS
   fake_ss_0022  tab=sheetId=3
     updateSheetProperties: (whole sheet)
     repeatCell: rows 0-1
-    setDataValidation: col 4 (BEYOND HEADER) rows 1-133 -> ['y', 'n'] (strict=False)
-    setDataValidation: col 5 (BEYOND HEADER) rows 1-133 -> ['phonological', 'morphosyntactic', 'lexico-constructional', 'prosodic'] (strict=False)
-    setDataValidation: col 6 (BEYOND HEADER) rows 1-133 -> no dropdown
-    setDataValidation: col 7 (BEYOND HEADER) rows 1-133 -> no dropdown
-    setDataValidation: col 8 (BEYOND HEADER) rows 1-133 -> ['y', 'n'] (strict=False)
+    setDataValidation: col 4 (BEYOND HEADER) rows 1-98 -> ['y', 'n'] (strict=False)
+    setDataValidation: col 5 (BEYOND HEADER) rows 1-98 -> ['phonological', 'morphosyntactic', 'lexico-constructional', 'prosodic'] (strict=False)
+    setDataValidation: col 6 (BEYOND HEADER) rows 1-98 -> no dropdown
+    setDataValidation: col 7 (BEYOND HEADER) rows 1-98 -> no dropdown
+    setDataValidation: col 8 (BEYOND HEADER) rows 1-98 -> ['y', 'n'] (strict=False)
     repeatCell: col 4 (BEYOND HEADER) rows 0-1
     repeatCell: col 5 (BEYOND HEADER) rows 0-1
     repeatCell: col 6 (BEYOND HEADER) rows 0-1

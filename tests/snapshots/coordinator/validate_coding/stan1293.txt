@@ -3,7 +3,7 @@ Connecting to Google APIs...
 stan1293
   [biuniqueness_deviations/elements] no issues
   [biuniqueness_deviations/morphemes] no issues
-  [biuniqueness_deviations/morphs] 396 blank cell(s) — annotation in progress
+  [biuniqueness_deviations/morphs] 291 blank cell(s) — annotation in progress
   [ciscategorial/general] no issues
     worth a second look (3):
       general, N-combines: position 10 v:neg1 (not; row 44) is 'y', but the 2 positions on each side are all 'n'
@@ -16,9 +16,7 @@ stan1293
   [coreference/pronoun_coreference] 38 blank cell(s) — annotation in progress
   [coreference/np_coreference] 38 blank cell(s) — annotation in progress
   [free_occurrence/general] no issues
-  [free_occurrence] every cell answered with no errors, so marked ready-for-review: general
-  [metrical/stress_domain] 1 issue(s):
-    [ERROR] stress_domain row 125 'KEYSTONE': unexpected value 'n' in 'independence' for keystone row (expected 'na')
+  [metrical/stress_domain] no issues
     worth a second look (1):
       stress_domain, independence: position 4 v:frontedauxiliaryinflection ([-n], [-s], [-v]; rows 21, 22, 23) is 'n', but the 2 positions on each side are all 'y'
   [noninterruption/general] no issues
@@ -54,7 +52,7 @@ stan1293
       asyndeticPart, fillable_botheither_conjunct: position 32 v:ad-V3 (AD-V; row 129) is 'n', but the 2 positions on each side are all 'y'
 
 ──────────────────────────────────────────────────
-Validated 23 sheet(s).  Errors: 1
+Validated 23 sheet(s).  Errors: 0
 Worth a second look (the annotation checker; advisory, not errors): 14
-Cell highlighting and each sheet's Status tab updated in Google Sheets.
-Drive door (enforce): checked 34 write(s) to 24 tab(s) or file(s); 0 broke a rule.
+No errors. (Pink highlighting for blank cells, and for invalid values on in-progress tabs, preserved.)
+Drive door (enforce): checked 30 write(s) to 23 tab(s) or file(s); 0 broke a rule.

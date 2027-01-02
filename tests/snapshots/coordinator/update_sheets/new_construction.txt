@@ -34,11 +34,9 @@ Languages: ['arao1248', 'stan1293', 'synth0001']
   segmental
     [aspiration_prominence] up to date
     [flapping] up to date
-    [locked tab] Instructions: refresh (its source has changed)
 
   metrical
     [stress_domain] up to date
-    [locked tab] Instructions: refresh (its source has changed)
 
   free_occurrence
     [general] up to date
@@ -109,4 +107,4 @@ Languages: ['arao1248', 'stan1293', 'synth0001']
     [general] up to date (pair-row tab — row updates skipped)
 
 Done.
-Drive door (enforce): checked 55 write(s) to 44 tab(s) or file(s); 0 broke a rule.
+Drive door (enforce): checked 49 write(s) to 42 tab(s) or file(s); 0 broke a rule.

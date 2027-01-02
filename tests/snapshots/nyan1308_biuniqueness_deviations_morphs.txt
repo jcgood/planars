@@ -1,30 +1,18 @@
 Chichewa Biuniqueness Deviations Morphs
 =======================================
 
-NOTE: Some form rows could not be placed and were skipped:
-  [-an] + v:recp / [-an] at v:recp1: conditioned_by names 'v:recp', which is not in the planar
-  [-an] + v:recp / [-an] at v:recp: position 'v:recp' is not in the planar
-  [-an] + v:recp1 / [-an] at v:recp: position 'v:recp' is not in the planar
-  [-an] + v:recp1 / [-an] at v:recp1: conditioned_by names 'v:recp', which is not in the planar
-
 Keystone position: 10 (v:verbstem)
 
 == extended_exponence ==
-[-an] + v:recp at (all its pieces):
-  deviation span: positions 13–13  (v:recp1 → v:recp1)
-[-an] + v:recp1 at (all its pieces):
-  deviation span: positions 13–13  (v:recp1 → v:recp1)
-[-e] + v:neg1, v:neg2, v:tamp at (all its pieces):
-  deviation span: positions 5–19  (v:neg1 → v:fv)
-[-ni] + v:om at (all its pieces):
+[-an]@v:recp1 + [-an]@v:recp2 at (all its pieces):
+  deviation span: positions 13–17  (v:recp1 → v:recp2)
+[ku-][2ndOBJ/15/17]@v:om + [-ni]@v:2pl at (all its pieces):
   deviation span: positions 9–20  (v:om → v:2pl)
-[ku-][2ndOBJ/15/17] + v:2pl at (all its pieces):
-  deviation span: positions 9–20  (v:om → v:2pl)
-[nga-][PERM] + v:fv at (all its pieces):
+[nga-][PERM]@v:tamp + [-e]@v:fv at (all its pieces):
   deviation span: positions 8–19  (v:tamp → v:fv)
-[sa-][NEG.SBRD] + v:fv at (all its pieces):
+[sa-][NEG.SBRD]@v:neg2 + [-e]@v:fv at (all its pieces):
   deviation span: positions 7–19  (v:neg2 → v:fv)
-[si-][NEG] + v:tamp, v:fv at (all its pieces):
+[si-][NEG]@v:neg1 + [na-][PST]@v:tamp + [-e]@v:fv at (all its pieces):
   deviation span: positions 5–19  (v:neg1 → v:fv)
 
 == allomorphy ==

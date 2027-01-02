@@ -267,9 +267,10 @@ def test_a_version_counts_edits_since_the_baseline(coded, schemas):
                                   ("2026-11-05T00:00:00Z", "reword", "0")]:
         rows.append(source_log.line(source, what="w", by="log-change", why="t", change=change,
                                     layer="taxonomy", answers=answers, when=when))
+    before = versions.version(LANG)   # the frozen data's own log (breaking changes included)
     source_log.append_project_lines(rows)
     assert versions.version(source_log.SCHEMAS) == "1.2.1"
-    assert versions.version(LANG) == "0.0.0"
+    assert versions.version(LANG) == before          # schema edits don't move a language's
 
 
 def test_a_release_waits_while_a_breaking_change_has_annotation_pending(
@@ -279,7 +280,10 @@ def test_a_release_waits_while_a_breaking_change_has_annotation_pending(
         source_log.schema_source("terms.yaml"), what="w", by="log-change",
         why=f"#{number}: removed", change="remove", layer="taxonomy", answers="2 (x 2)",
         when="2026-11-02T00:00:00Z")])
-    [problem] = versions.release_problems()
-    assert f"#{number}" in problem
+    # Only this issue's problem: the frozen data may hold real breaking
+    # changes of its own (English's #362, 2027-01-01).
+    def about_it():
+        return [p for p in versions.release_problems() if f"#{number}" in p]
+    assert len(about_it()) == 1
     github.close_issue(number)
-    assert versions.release_problems() == []
+    assert about_it() == []
