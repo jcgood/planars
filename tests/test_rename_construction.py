@@ -175,3 +175,16 @@ def test_seen_comments_follow_the_tab(env, monkeypatch):
     seen = check_comments._load_state()["stan1293"]["seen"]
     assert seen == {f"{CLS}/{NEW} | NP | 2 | 5 | forward": "a question",
                     f"{CLS}/prescreening | NP | 2": "kept"}
+
+
+def test_the_next_import_goes_through_the_door(env, tmp_path):
+    """The renamed tabs' local copies are where the next import looks, with
+    the same rows (tests/real_import.py)."""
+    from real_import import import_through_the_door
+
+    _doorway, coded, run = env
+    out = run(*SPECS, "--apply")
+    assert "0 broke a rule" in out, out
+    for lang in LANGS:
+        import_through_the_door(lang, config=FakeDriveDoorway.drive_config(), tmp_root=tmp_path)
+        assert not (coded / lang / CLS / f"{OLD}.tsv").exists()

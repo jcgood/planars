@@ -46,7 +46,9 @@ def tab_df(env, construction):
 
 
 def import_tab(env, construction, edit=None):
-    """Stand in for import-sheets: the tab as it is, written to the local TSV."""
+    """Stand in for import-sheets: the tab as it is (or as ``edit`` changes
+    it), written to the local TSV past the door. Whether a command's changes
+    let the real import through is tests/test_import_after_row_changes.py's."""
     df = tab_df(env, construction)
     if edit:
         df = edit(df)

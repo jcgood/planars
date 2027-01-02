@@ -28,7 +28,9 @@ Run from the repo root:
 
     --rename-map takes "old_pos_name:new_pos_name" and can be repeated. Position names
       contain a colon themselves, so v:npsubj1:v:subj1 means v:npsubj1 -> v:subj1.
-    --rename-element takes "old_element:new_element" and can be repeated.
+    --rename-element takes "old_element:new_element" and can be repeated. Pair-row
+      tabs get the new name in their Element_A/Element_B cells, answers kept (until
+      2027-01-02 they kept the old name).
     --split-element takes "old_element:new1,new2,..." (comma-separated, at least 2 targets)
       and can be repeated. There's no principled 1:1 value to carry over from one generic
       old element to several specific new ones, so new rows are left blank as usual — but
@@ -750,6 +752,54 @@ def _apply_split_to_pair_rows(
     return new_rows, n_fanned, n_manual, notes
 
 
+def _apply_element_rename_to_pair_rows(
+    header: List[str], data_rows: List[List[str]], element_rename_map: Dict[str, str],
+) -> Tuple[List[List[str]], int]:
+    """Rename elements in the Element_A/Element_B cells of pair rows (the row
+    keeps its answers: it is the same pair under the element's new name).
+    Returns (new_data_rows, cells_renamed)."""
+    # The element-pairs shape's columns are the element columns any pair shape has.
+    cols = [header.index(c) for c in PAIR_ROW_SHAPES["element_pairs"] if c in header]
+    if not element_rename_map or not cols:
+        return data_rows, 0
+    renamed = 0
+    out = []
+    for row in data_rows:
+        row = list(row)
+        for i in cols:
+            if i < len(row) and row[i] in element_rename_map:
+                row[i] = element_rename_map[row[i]]
+                renamed += 1
+        out.append(row)
+    return out, renamed
+
+
+def _reshape_pair_tsv(target: file_door.LocalFile, element_rename_map: Dict[str, str],
+                      split_element_map: Dict[str, List[str]],
+                      criterion_col: Optional[str]) -> None:
+    """Give a pair tab's local TSV the element renames and splits its Drive tab
+    just got (``_copy_pair_tab_with_rename``), through the local-file door, so
+    the next import is not refused for losing rows it only renamed or fanned
+    out. Position renames reach it separately (``_cascade_rename_pair_tsv``)."""
+    if not target.path.exists() or not (element_rename_map or split_element_map):
+        return
+    df = pd.read_csv(target.path, sep="\t", dtype=str, keep_default_na=False)
+    header = list(df.columns)
+    rows, renamed = _apply_element_rename_to_pair_rows(
+        header, df.values.tolist(), element_rename_map)
+    rows, fanned, _manual, _notes = _apply_split_to_pair_rows(
+        header, rows, split_element_map, criterion_col)
+    if not renamed and not fanned:
+        return
+    what = ", ".join([f"{o} -> {n}" for o, n in element_rename_map.items()]
+                     + [f"{o} split into {', '.join(ns)}" for o, ns in split_element_map.items()])
+    file_door.write(target, file_door.frame_text(pd.DataFrame(rows, columns=header)),
+                    why=f"elements renamed or split ({what})",
+                    drops=(f"a renamed element's rows keep their answers under its new name; "
+                           f"a split element's rows become one blank row per new element, "
+                           f"the old answers quoted in a note on the sheet ({what})"))
+
+
 def _count_pair_rename_impacts(tsv_path: Path, rename_map: Dict[str, str]) -> int:
     """Count how many Position_A/Position_B cells in a local TSV would be renamed."""
     if not tsv_path.exists():
@@ -854,10 +904,14 @@ def _copy_pair_tab_with_rename(
     *,
     class_name: str,
     trailing: List[str],
+    element_rename_map: Optional[Dict[str, str]] = None,
+    tsv_target: Optional[file_door.LocalFile] = None,
 ) -> Tuple[int, int, int, int]:
-    """Copy a pair tab from old_ss to new_ss with rename_map applied to position cells
-    and split_element_map applied to Element_A/Element_B cells (see
-    _apply_split_to_pair_rows, issue #241).
+    """Copy a pair tab from old_ss to new_ss with rename_map applied to position cells,
+    element_rename_map to Element_A/Element_B cells, and split_element_map
+    fanning out rows on a split element (see _apply_split_to_pair_rows, issue #241).
+    ``tsv_target``, the tab's local TSV, gets the same element renames and
+    splits (``_reshape_pair_tsv``), or the next import would be refused.
 
     Used when a class sheet is being archived+recreated and the class has pair
     constructions that should be preserved (not regenerated from the planar structure).
@@ -901,6 +955,9 @@ def _copy_pair_tab_with_rename(
                     renamed += 1
         new_data.append(new_row)
 
+    new_data[1:], elements_renamed = _apply_element_rename_to_pair_rows(
+        header, new_data[1:], element_rename_map or {})
+    renamed += elements_renamed
     new_data[1:], split_fanned, split_manual, split_notes = _apply_split_to_pair_rows(
         header, new_data[1:], split_element_map, criterion_col
     )
@@ -932,6 +989,8 @@ def _copy_pair_tab_with_rename(
         col_start = len(header) - len(trailing) - len(param_names)
     _format_and_validate(ws, len(new_data) - 1, per_col, col_start=col_start)
     _add_cell_notes(ws, split_notes)
+    if tsv_target is not None:
+        _reshape_pair_tsv(tsv_target, element_rename_map or {}, split_element_map, criterion_col)
     return len(new_data) - 1, renamed, split_fanned, split_manual
 
 
@@ -1907,6 +1966,8 @@ def main(args: argparse.Namespace | None = None) -> None:
                         ss, new_ss, construction, rename_map, param_names, param_values,
                         split_element_map=split_element_map, criterion_col=criterion_col,
                         class_name=class_name, trailing=trailing_columns_for(lang_id),
+                        element_rename_map=element_rename_map,
+                        tsv_target=file_door.annotation(lang_id, class_name, construction),
                     )
                     tab_names.append(construction)
                     msg = f"    [{construction}] (pair tab) copied {rows_copied} rows, {cells_renamed} cell(s) renamed"

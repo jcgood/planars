@@ -17,6 +17,10 @@ The snapshots exercise every analysis module registered in `_CLASS_HANDLERS` (`p
 
 Snapshots record what the code gives today; a snapshot diff only says that output moved. **Worked examples** record what a span rule *should* give: small made-up languages in `tests/span_examples/` with the spans worked out by hand when the rule was agreed with the domain expert, checked by `tests/test_span_examples.py`. A failing example means the code is wrong, not the example (layout: `tests/span_examples/README.md`).
 
+## Commands that change a sheet's rows
+
+Every command that changes a class sheet's rows on Drive (restructure-sheets, generate-sheets' rebuilds, update-sheets, sync-params, sync-planar, draft-answers, rename-construction, retire-classes) must leave the local copy so that the next import goes through the local-file door, which refuses an import that would lose an answered row. `tests/test_import_after_row_changes.py` runs each one against the offline Drive stand-in, starting from the frozen local copies, and then the real import (`tests/real_import.py`); a new command of this kind gets a test there. A test that writes the local copy itself, past the door, cannot see this kind of bug: three went unseen that way until 2027-01-02.
+
 ---
 
 ## Synthetic test language
